@@ -1,0 +1,30 @@
+{
+  "previous": {
+    "medianMs": 23531,
+    "peakKiB": 1288264,
+    "html": 482,
+    "indexes": 7,
+    "files": 1481,
+    "bytes": 47875251,
+    "leanFiles": 474,
+    "leanBytes": 552158,
+    "duplicateLeanFiles": 0,
+    "searchBytes": 3946306,
+    "previewBytes": 0,
+    "dialogBytes": 64522
+  },
+  "vize-docs": {
+    "medianMs": 21437,
+    "peakKiB": 1238624,
+    "html": 482,
+    "indexes": 7,
+    "files": 1968,
+    "bytes": 49776429,
+    "leanFiles": 474,
+    "leanBytes": 552188,
+    "duplicateLeanFiles": 0,
+    "searchBytes": 3946306,
+    "previewBytes": 1935898,
+    "dialogBytes": 30487
+  }
+}

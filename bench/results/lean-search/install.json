@@ -1,0 +1,7 @@
+{
+  "platform": "linux-x64",
+  "vue": "3.5.47",
+  "metric": "sum of regular file sizes in the offline npm consumer's node_modules",
+  "previous": 433890677,
+  "vize-docs": 379383550
+}

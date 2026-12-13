@@ -1,0 +1,14 @@
+{"id":"1-previous","mode":"previous","round":1,"ok":true,"ms":30157,"peakKiB":1301440,"bytes":47875251,"html":482,"files":1481}
+{"id":"1-vize-docs","mode":"vize-docs","round":1,"ok":true,"ms":22487,"peakKiB":1201964,"bytes":49776429,"html":482,"files":1968}
+{"id":"2-vize-docs","mode":"vize-docs","round":2,"ok":true,"ms":23079,"peakKiB":1056732,"bytes":49776429,"html":482,"files":1968}
+{"id":"2-previous","mode":"previous","round":2,"ok":true,"ms":24059,"peakKiB":1230136,"bytes":47875251,"html":482,"files":1481}
+{"id":"3-previous","mode":"previous","round":3,"ok":true,"ms":23498,"peakKiB":1326052,"bytes":47875251,"html":482,"files":1481}
+{"id":"3-vize-docs","mode":"vize-docs","round":3,"ok":true,"ms":18779,"peakKiB":1260772,"bytes":49776429,"html":482,"files":1968}
+{"id":"4-vize-docs","mode":"vize-docs","round":4,"ok":true,"ms":20101,"peakKiB":1238624,"bytes":49776429,"html":482,"files":1968}
+{"id":"4-previous","mode":"previous","round":4,"ok":true,"ms":23531,"peakKiB":1288264,"bytes":47875251,"html":482,"files":1481}
+{"id":"5-previous","mode":"previous","round":5,"ok":true,"ms":28063,"peakKiB":1272616,"bytes":47875251,"html":482,"files":1481}
+{"id":"5-vize-docs","mode":"vize-docs","round":5,"ok":true,"ms":23676,"peakKiB":1089696,"bytes":49776429,"html":482,"files":1968}
+{"id":"6-vize-docs","mode":"vize-docs","round":6,"ok":true,"ms":21437,"peakKiB":1328376,"bytes":49776429,"html":482,"files":1968}
+{"id":"6-previous","mode":"previous","round":6,"ok":true,"ms":19480,"peakKiB":1233216,"bytes":47875251,"html":482,"files":1481}
+{"id":"7-previous","mode":"previous","round":7,"ok":true,"ms":20029,"peakKiB":1369600,"bytes":47875251,"html":482,"files":1481}
+{"id":"7-vize-docs","mode":"vize-docs","round":7,"ok":true,"ms":19744,"peakKiB":1389736,"bytes":49776429,"html":482,"files":1968}
