@@ -184,11 +184,11 @@ export async function scaffold({
   const hasVue = [userPkg.dependencies, userPkg.devDependencies].some(
     (entries) => isObject(entries) && Object.hasOwn(entries, 'vue'),
   )
+  const dir = root ? ' ' + slash(root) : ''
   const prefix = addNpmScriptsPrefix ? `${npmScriptsPrefix}:` : ''
   if (injectNpmScripts) {
     const scripts = userPkg.scripts ?? {}
     if (!isObject(scripts)) throw Error('Expected a scripts object in package.json.')
-    const dir = root ? ' ' + slash(root) : ''
     for (const command of ['dev', 'build', 'preview']) {
       const name = prefix + command
       const line = `vizedocs ${command}${dir}`
