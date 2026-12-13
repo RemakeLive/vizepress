@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="T extends DefaultTheme.NavItem">
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 
 import VPMenuGroup from './VPMenuGroup.vue'
 import VPMenuLink from './VPMenuLink.vue'

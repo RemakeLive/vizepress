@@ -2,7 +2,13 @@
   "name": "@tiktools/vize-docs",
   "version": "0.1.0-alpha.0",
   "private": true,
-  "description": "Static Markdown documentation with Vite and Vize",
+  "description": "Build static documentation with Vite, Vue and Vize, with a migration path from VitePress",
+  "homepage": "https://github.com/nglmercer/vize-docs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nglmercer/vize-docs.git"
+  },
+  "bugs": "https://github.com/nglmercer/vize-docs/issues",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -14,6 +20,8 @@
     "client.d.ts",
     "theme.d.ts",
     "theme-without-fonts.d.ts",
+    "MIGRATION.md",
+    "CONFIGURATION.md",
     "THIRD-PARTY-NOTICES.md"
   ],
   "bin": {

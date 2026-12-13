@@ -1,5 +1,5 @@
 import type { SidepanelProps } from '@docsearch/sidepanel-js'
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 
 import type { DocSearchAskAi } from '../../../../types/docsearch.js'
 import { isObject } from '../../shared.js'
@@ -63,7 +63,7 @@ export function resolveMode(
       // Force hybrid - keyword search must be configured
       if (!hasKeyword) {
         console.error(
-          '[vitepress] mode: "hybrid" requires keyword search credentials (appId, apiKey, indexName).'
+          '[Vize Docs] mode: "hybrid" requires keyword search credentials (appId, apiKey, indexName).'
         )
       }
       return {

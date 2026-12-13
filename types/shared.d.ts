@@ -174,7 +174,7 @@ export interface SiteData<ThemeConfig = any> {
    */
   base: string
   /**
-   * Whether VitePress generates URLs without a trailing `.html`.
+   * Whether Vize Docs generates URLs without a trailing `.html`.
    * @default false
    */
   cleanUrls?: boolean
@@ -191,7 +191,7 @@ export interface SiteData<ThemeConfig = any> {
   dir: 'ltr' | 'rtl' | 'auto'
   /**
    * The title of the site.
-   * @default 'VitePress'
+   * @default 'Vize Docs'
    */
   title: string
   /**
@@ -201,7 +201,7 @@ export interface SiteData<ThemeConfig = any> {
   titleTemplate?: string | boolean
   /**
    * The description of the site.
-   * @default 'A VitePress site'
+   * @default 'Documentation built with Vize Docs'
    */
   description: string
   /**
@@ -625,3 +625,6 @@ export interface MarkdownEnv {
    */
   eagerInterpolations?: { expression: string; value: string }[]
 }
+
+/** Reactive page data. The original interface remains available for augmentation. */
+export type VizeDocsData<T = any> = VitePressData<T>

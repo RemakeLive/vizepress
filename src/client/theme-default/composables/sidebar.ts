@@ -1,5 +1,5 @@
-import { useRoute } from 'vitepress'
-import type { DefaultTheme } from 'vitepress/theme'
+import { useRoute } from '@tiktools/vize-docs'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 import {
   computed,
   nextTick,

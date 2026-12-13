@@ -1,4 +1,4 @@
-import { withBase } from 'vitepress'
+import { withBase } from '@tiktools/vize-docs'
 
 import { isExternal, isRelativeBase, treatAsHtml } from '../../shared.js'
 import { useData } from '../composables/data.js'

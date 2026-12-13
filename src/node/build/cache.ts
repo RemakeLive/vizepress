@@ -30,7 +30,9 @@ export async function openCache(config: SiteConfig) {
         : []
     const key = JSON.stringify(
       [
-        'v5',
+        'v6',
+        process.env.VIZEDOCS_MANIFEST,
+        config.metaChunk,
         config.vue,
         config.assetsBase,
         config.assetsDir,

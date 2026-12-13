@@ -74,6 +74,11 @@ export function benchmark({
       VIZEDOCS_OUTPUT: '1',
     }
   }
+  if (process.argv.includes('--manifest')) {
+    assert.ok(process.argv.includes('--pipeline'))
+    modes.previous = { ...modes['vize-docs'] }
+    modes['vize-docs'].VIZEDOCS_MANIFEST = '1'
+  }
   const page = join(cwd, 'content/en/user/preferences/faq.md')
   const original = readFileSync(page, 'utf8')
   const probe = 'LibraryInvalidationExample'

@@ -24,6 +24,7 @@ export type {
   Route,
   SiteData,
   SSGContext,
+  VizeDocsData,
   VitePressData
 } from '../../types/shared.js'
 
@@ -422,7 +423,7 @@ function reportConfigLayers(path: string, layers: Partial<SiteData>[]) {
 
   const summary = layers.map((c, i, arr) => {
     const n = i + 1
-    if (n === arr.length) return `${n}. .vitepress/config (root)`
+    if (n === arr.length) return `${n}. Site config (root)`
     return `${n}. ${(c as any)?.[VP_SOURCE_KEY] ?? '(Unknown Source)'}`
   })
 

@@ -1,24 +1,24 @@
 import { setupDevToolsPlugin } from '@vue/devtools-api'
 import type { App } from 'vue'
 
-import type { VitePressData } from './data.js'
+import type { VizeDocsData } from './data.js'
 import type { Router } from './router.js'
 
-const COMPONENT_STATE_TYPE = 'VitePress'
+const COMPONENT_STATE_TYPE = 'Vize Docs'
 
 export const setupDevtools = (
   app: App,
   router: Router,
-  data: VitePressData
+  data: VizeDocsData
 ): void => {
   setupDevToolsPlugin(
     {
       // fix recursive reference
       app: app as any,
-      id: 'org.vuejs.vitepress',
-      label: 'VitePress',
-      packageName: 'vitepress',
-      homepage: 'https://vitepress.dev',
+      id: 'org.tiktools.vize-docs',
+      label: 'Vize Docs',
+      packageName: '@tiktools/vize-docs',
+      homepage: 'https://github.com/nglmercer/vize-docs',
       componentStateTypes: [COMPONENT_STATE_TYPE]
     },
     (api) => {

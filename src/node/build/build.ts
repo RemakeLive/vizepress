@@ -1,3 +1,4 @@
+import { externalSearch } from '../plugins/localSearchPlugin.js'
 import { prepareAssets, finishAssets } from '../../libraries/docs-assets.ts'
 import { startOutput, finishOutput, output } from './output.ts'
 import { checkpoint, openCache, serverKeys } from './cache.ts'
@@ -224,7 +225,7 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
   finish()
 }
 
-// link vitepress' vue unless the user installed their own
+// link the renderer's Vue package unless the user installed their own
 async function linkVue(): Promise<() => Promise<void>> {
   const root = await packageDirectory()
   if (root) {
@@ -482,11 +483,19 @@ async function generateMetadataScript(
     JSON.stringify(serializeFunctions({ ...config.site, head: [] }, fns))
   )
 
-  const metadataContent = `window.__VP_HASH_MAP__=JSON.parse(${hashMapString});${
-    fns.length
-      ? `${deserializeFunctions};window.__VP_SITE_DATA__=deserializeFunctions(JSON.parse(${siteDataString}),[${fns.join(',')}]);`
-      : `window.__VP_SITE_DATA__=JSON.parse(${siteDataString});`
-  }`
+  const independent = externalSearch(config)
+  const manifest = independent
+    ? 'window.__VD_SEARCH__=JSON.parse(' +
+      JSON.stringify(JSON.stringify(independent.manifest)) +
+      ');'
+    : ''
+  const metadataContent =
+    manifest +
+    `window.__VP_HASH_MAP__=JSON.parse(${hashMapString});${
+      fns.length
+        ? `${deserializeFunctions};window.__VP_SITE_DATA__=deserializeFunctions(JSON.parse(${siteDataString}),[${fns.join(',')}]);`
+        : `window.__VP_SITE_DATA__=JSON.parse(${siteDataString});`
+    }`
 
   if (config.metaChunk === false) {
     // HTML parses the script boundary before the browser decodes the
@@ -501,10 +510,12 @@ async function generateMetadataScript(
   const metadataFile = path.join(
     config.assetsDir,
     'chunks',
-    `metadata.${createHash('sha256')
-      .update(metadataContent)
-      .digest('hex')
-      .slice(0, 8)}.js`
+    independent
+      ? 'metadata.js'
+      : `metadata.${createHash('sha256')
+          .update(metadataContent)
+          .digest('hex')
+          .slice(0, 8)}.js`
   )
 
   const resolvedMetadataFile = path.join(config.outDir, metadataFile)

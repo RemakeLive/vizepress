@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="T extends DefaultTheme.NavItemWithLink">
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 import { inject } from 'vue'
 
 import {

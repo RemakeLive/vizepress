@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useIcon } from 'vitepress'
+import { useIcon } from '@tiktools/vize-docs'
 import { useTemplateRef } from 'vue'
 
 const props = defineProps<{

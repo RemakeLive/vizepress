@@ -34,7 +34,7 @@ export async function buildMPAClient(
     },
     plugins: [
       {
-        name: 'vitepress-mpa-client',
+        name: 'vizedocs-mpa-client',
         resolveId(id) {
           if (id === virtualEntry) {
             return id

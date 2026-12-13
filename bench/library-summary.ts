@@ -40,6 +40,7 @@ function quantile(values: number[], fraction = 0.5) {
 }
 const trials = read<Sample>('libraries.jsonl')
 const pipeline = process.argv.includes('--pipeline')
+const manifest = process.argv.includes('--manifest')
 assert.equal(trials.length, pipeline ? 42 : 84)
 if (pipeline) {
   const order = trials.filter((r) => r.phase === 'cold').map((r) => r.mode)
@@ -85,7 +86,11 @@ for (const mode of pipeline
             assert.equal(c.clientBundleHits, 1)
             assert.equal(c.outputWritten, 0)
           } else {
-            assert.equal(c.clientModuleHits, 229)
+            if (manifest) {
+              assert.equal(c.independentIndexes, 7)
+              assert.equal(c.clientBundleHits, 1)
+              assert.ok(c.outputWritten < 10)
+            } else assert.equal(c.clientModuleHits, 229)
             assert.equal(c.diskSearchHits, 480)
             assert.equal(c.localeHits, 6)
           }
@@ -116,7 +121,7 @@ for (const mode of pipeline
   }
 }
 const browser = []
-for (const file of process.argv.slice(3).filter((arg) => arg !== '--pipeline')) {
+for (const file of process.argv.slice(3).filter((arg) => !arg.startsWith('--'))) {
   const rows = read<Query>(file)
   const control = rows.filter((r) => r.mode === 'previous')
   for (const mode of ['previous', 'vize-docs']) {

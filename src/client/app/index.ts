@@ -40,8 +40,8 @@ function resolveThemeExtends(theme: typeof RawTheme): typeof RawTheme {
 
 const Theme = resolveThemeExtends(RawTheme)
 
-const VitePressApp = defineComponent({
-  name: 'VitePressApp',
+const VizeDocsApp = defineComponent({
+  name: 'VizeDocsApp',
   setup() {
     const { site, lang, dir } = useData()
 
@@ -70,7 +70,7 @@ const VitePressApp = defineComponent({
 })
 
 export async function createApp() {
-  ;(globalThis as any).__VITEPRESS__ = true
+  Object.assign(globalThis, { __VIZEDOCS__: true, __VITEPRESS__: true })
 
   const router = newRouter()
 
@@ -127,8 +127,8 @@ export async function createApp() {
 
 function newApp(): App {
   return import.meta.env.PROD
-    ? createSSRApp(VitePressApp)
-    : createClientApp(VitePressApp)
+    ? createSSRApp(VizeDocsApp)
+    : createClientApp(VizeDocsApp)
 }
 
 function newRouter(): Router {

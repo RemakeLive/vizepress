@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core'
-import { onContentUpdated } from 'vitepress'
-import type { DefaultTheme } from 'vitepress/theme'
+import { onContentUpdated } from '@tiktools/vize-docs'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 import { nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 
 import { useData } from '../composables/data'

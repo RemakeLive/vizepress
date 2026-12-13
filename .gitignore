@@ -3,6 +3,8 @@ dist/
 *.tgz
 .vizedocs-*/
 
+**/.vizedocs/cache/
+**/.vizedocs/.temp/
 **/.vitepress/cache/
 **/.vitepress/.temp/
 __tests__/base/fixture/.vitepress/dist-*/

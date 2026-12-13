@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 import { inject } from 'vue'
 
 import { navInjectionKey, useNavItemLink } from '../composables/nav'

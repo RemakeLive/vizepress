@@ -16,11 +16,11 @@ import {
   resolveSiteDataByRoute,
   type Route,
   type SiteData,
-  type VitePressData
+  type VizeDocsData
 } from '../shared.js'
 
-export const dataSymbol: InjectionKey<VitePressData> = Symbol()
-export type { VitePressData } from '../shared.js'
+export const dataSymbol: InjectionKey<VizeDocsData> = Symbol()
+export type { VizeDocsData, VitePressData } from '../shared.js'
 
 // site data is a singleton
 export const siteDataRef: Ref<SiteData> = shallowRef(
@@ -28,7 +28,7 @@ export const siteDataRef: Ref<SiteData> = shallowRef(
 )
 
 // per-app data
-export function initData(route: Route): VitePressData {
+export function initData(route: Route): VizeDocsData {
   const site = computed(() =>
     resolveSiteDataByRoute(
       siteDataRef.value,
@@ -68,10 +68,10 @@ export function initData(route: Route): VitePressData {
   }
 }
 
-export function useData<T = any>(): VitePressData<T> {
+export function useData<T = any>(): VizeDocsData<T> {
   const data = inject(dataSymbol)
   if (!data) {
-    throw new Error('vitepress data not properly injected in app')
+    throw new Error('Vize Docs data is missing from the app')
   }
   return data
 }

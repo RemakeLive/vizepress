@@ -1,3 +1,4 @@
+import { buildSearchAssets } from '../plugins/localSearchPlugin.js'
 import { reuseShell } from '../../libraries/docs-incremental.ts'
 import { detach } from './content.ts'
 import { output } from './output.ts'
@@ -22,7 +23,7 @@ import {
 
 import { APP_PATH } from '../alias.js'
 import type { SiteConfig } from '../config.js'
-import { createVitePressPlugin, type PageMeta } from '../plugin.js'
+import { createVizeDocsPlugin, type PageMeta } from '../plugin.js'
 import {
   RELATIVE_BASE_SENTINEL,
   escapeRegExp,
@@ -53,7 +54,7 @@ const excludedModules = [
 const cache = new Map<string, boolean>()
 const cacheTheme = new Map<string, boolean>()
 
-// bundles the VitePress app for both client AND server.
+// bundles the Vize Docs app for both client AND server.
 export async function bundle(
   config: SiteConfig,
   options: BuildOptions,
@@ -87,6 +88,8 @@ export async function bundle(
     config.markdown?.cache !== false &&
     !config.assetsShards &&
     !options.rolldownOptions?.plugins &&
+    !options.rollupOptions?.plugins &&
+    !config.vite?.build?.rollupOptions?.plugins &&
     !config.vite?.build?.rolldownOptions?.plugins
   const plan = enabled ? await detach(config, pageMetaMap) : undefined
   const detached = plan?.detached ?? []
@@ -136,7 +139,7 @@ export async function bundle(
     // renderPage swaps for each page's ../-prefix
     base: ssr && relativeBase ? RELATIVE_BASE_SENTINEL : config.site.base,
     logLevel: config.vite?.logLevel ?? 'warn',
-    plugins: await createVitePressPlugin(
+    plugins: await createVizeDocsPlugin(
       config,
       ssr,
       pageToHashMap,
@@ -210,11 +213,24 @@ export async function bundle(
     plan &&
     !plan.invalid &&
     !process.env.VIZEDOCS_RECORDS
+  const separate =
+    canReuse &&
+    plan &&
+    process.env.VIZEDOCS_MANIFEST === '1' &&
+    config.metaChunk &&
+    !config.assetsBase &&
+    !relativeBase &&
+    config.site.themeConfig?.search?.provider === 'local' &&
+    !process.env.VIZEDOCS_NATIVE &&
+    !process.env.VIZEDOCS_WASM
+      ? await buildSearchAssets(config, plan.search)
+      : undefined
+  plan?.search.pages.clear()
   async function run(ssr: boolean) {
     const stop = startSpan(ssr ? 'serverBundle' : 'clientBundle')
     const watch: string[] = []
     const search = !ssr && config.site.themeConfig?.search?.provider === 'local'
-    if (search)
+    if (search && !separate)
       for (const article of detached) watch.push(...article.result.includes)
     const shell =
       canReuse && disk
@@ -223,7 +239,8 @@ export async function bundle(
             options,
             config.vite?.build,
             config.vite?.resolve,
-            search
+            !!separate,
+            search && !separate
               ? detached.map((item) => [
                   item.modules.digest,
                   createHash('sha256').update(item.raw).digest('hex')
@@ -239,7 +256,7 @@ export async function bundle(
     const dir = ssr ? config.tempDir : config.outDir
     let result: Rolldown.RolldownOutput
     if (restored) {
-      if (search) {
+      if (search && !separate) {
         disk?.retain('index:')
         disk?.retain('records:')
       }
@@ -268,6 +285,7 @@ export async function bundle(
           body: item.type === 'chunk' ? item.code : item.source
         })
     }
+    if (separate && !ssr) files.push(...separate.assets)
     const synthetic = (fileName: string, source: string) => {
       if (!ssr || process.env.BUNDLE_ONLY)
         files.push({ name: fileName, body: source })

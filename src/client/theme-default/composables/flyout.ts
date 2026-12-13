@@ -1,4 +1,4 @@
-import { inBrowser } from 'vitepress'
+import { inBrowser } from '@tiktools/vize-docs'
 import { onUnmounted, readonly, type TemplateRef, ref, watch } from 'vue'
 
 interface UseFlyoutOptions {

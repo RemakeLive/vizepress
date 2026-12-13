@@ -1,9 +1,9 @@
-// exports in this file are exposed to themes and md files via 'vitepress'
-// so the user can do `import { useRoute, useData } from 'vitepress'`
+// exports in this file are exposed to themes and md files via '@tiktools/vize-docs'
+// so the user can do `import { useRoute, useData } from '@tiktools/vize-docs'`
 
 // generic types
 export type { Router } from './app/router.js'
-export type { Route, VitePressData } from './shared.js'
+export type { Route, VizeDocsData, VitePressData } from './shared.js'
 
 // theme types
 export type { EnhanceAppContext, Theme } from './app/theme.js'

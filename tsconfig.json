@@ -16,6 +16,8 @@
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "paths": {
+      "@tiktools/vize-docs": ["./src/client/index.ts"],
+      "@tiktools/vize-docs/theme": ["./types/default-theme.d.ts"],
       "vitepress": [
         "./src/client/index.ts"
       ],

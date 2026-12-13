@@ -10,7 +10,7 @@ import {
 } from '@vueuse/core'
 import type { SearchResult } from 'minisearch'
 import type { LocalHit } from '../support/native-search'
-import { useRouter, withBase } from 'vitepress'
+import { useRouter, withBase } from '@tiktools/vize-docs'
 import {
   computed,
   markRaw,

@@ -1,4 +1,4 @@
-import { inBrowser } from 'vitepress'
+import { inBrowser } from '@tiktools/vize-docs'
 
 import { isShell } from '../../shared.js'
 

@@ -1,5 +1,5 @@
 import MiniSearch from 'minisearch'
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 
 import { tokenizeSearchText } from '../../shared.js'
 

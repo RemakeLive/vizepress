@@ -22,11 +22,14 @@ function localTypes(file: string, source: string) {
       if (/\.(?:[mc]?js|json|css)$/.test(path)) return original
       return 'from ' + quote + path + '.js' + quote
     })
-    .replace(/from (['"])vitepress(\/theme)?\1/g, (_, quote: string, theme?: string) => {
-      const target = theme ? 'types/default-theme.js' : 'dist/client/index.js'
-      const path = relative(dirname(file), target).split(sep).join('/')
-      return 'from ' + quote + (path.startsWith('.') ? path : './' + path) + quote
-    })
+    .replace(
+      /from (['"])(?:vitepress|@tiktools\/vize-docs)(\/theme)?\1/g,
+      (_, quote: string, theme?: string) => {
+        const target = theme ? 'types/default-theme.js' : 'dist/client/index.js'
+        const path = relative(dirname(file), target).split(sep).join('/')
+        return 'from ' + quote + (path.startsWith('.') ? path : './' + path) + quote
+      },
+    )
 }
 
 async function compile(output: string) {

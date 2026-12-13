@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRoute } from 'vitepress'
+import { useRoute } from '@tiktools/vize-docs'
 import { computed } from 'vue'
 
 import { runtimeBase } from '../../app/utils'

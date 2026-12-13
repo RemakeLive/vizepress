@@ -1,5 +1,5 @@
 import { useMediaQuery } from '@vueuse/core'
-import { inBrowser } from 'vitepress'
+import { inBrowser } from '@tiktools/vize-docs'
 import {
   inject,
   onScopeDispose,

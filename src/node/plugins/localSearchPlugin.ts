@@ -1,3 +1,4 @@
+import type { SearchManifest } from '../../client/theme-default/support/manifest-search.ts'
 import { checkpoint } from '../build/cache.ts'
 import { encodeLocale } from '../../libraries/search-encoder.ts'
 import { hash } from 'node:crypto'
@@ -26,7 +27,7 @@ import {
 } from '../shared.js'
 import { readTextFile } from '../utils/fs.js'
 
-const debug = createDebug('vitepress:local-search')
+const debug = createDebug('vizedocs:local-search')
 
 const previewId = '@localSearchPreview'
 const previewPath = '/' + previewId
@@ -53,9 +54,48 @@ interface IndexedPage {
   records: IndexObject[]
   includes: string[]
 }
+export interface SearchOutput {
+  assets: { name: string; body: string }[]
+  manifest: SearchManifest
+}
+
+const external = new WeakMap<SiteConfig, SearchOutput>()
+
+export function externalSearch(config: SiteConfig) {
+  return external.get(config)
+}
+
+export async function buildSearchAssets(
+  config: SiteConfig<DefaultTheme.Config>,
+  source: SearchSource,
+) {
+  const output: SearchOutput = { assets: [], manifest: Object.create(null) }
+  await createSearchPlugin(config, source, output)
+  external.set(config, output)
+  return output
+}
+
 export async function localSearchPlugin(
   siteConfig: SiteConfig<DefaultTheme.Config>,
   source?: SearchSource,
+): Promise<Plugin> {
+  if (!source?.ssr && externalSearch(siteConfig)) {
+    return {
+      name: 'vizedocs:manifest-search',
+      config: () => ({ optimizeDeps: { include: ['minisearch'] } }),
+      resolveId(id) {
+        if (id === LOCAL_SEARCH_INDEX_ID)
+          return slash(path.join(DEFAULT_THEME_PATH, 'support/manifest-search.js'))
+      },
+    }
+  }
+  return createSearchPlugin(siteConfig, source)
+}
+
+async function createSearchPlugin(
+  siteConfig: SiteConfig<DefaultTheme.Config>,
+  source?: SearchSource,
+  output?: SearchOutput,
 ): Promise<Plugin> {
   const search = siteConfig.site.themeConfig?.search
   if (search?.provider !== 'local' || source?.ssr) {
@@ -258,19 +298,108 @@ export async function localSearchPlugin(
     const json = JSON.stringify(indexFor(locale))
     return JSON.stringify(compact ? encodeLocale(json) : json)
   }
+  function prepareIndexes(emit: (name: string, source: string) => void) {
+    for (const locale of locales()) {
+      const cache = checkpoint(siteConfig)
+      if (cache) {
+        const docs = [...pages.values()]
+          .filter((entry) => entry.locale === locale)
+          .flatMap((entry) => entry.records)
+        const id = 'index:' + locale
+        const key = hash('sha256', JSON.stringify([compact, docs]))
+        let value = cache.get<string>(id, key)
+        if (value === undefined) {
+          indexFor(locale).addAll(docs)
+          value = serialize(locale)
+          cache.set(id, key, value)
+        } else count('localeHits')
+        replacements.set(token(locale), value)
+      } else replacements.set(token(locale), serialize(locale))
+      if (details) manifests.set(previewToken(locale), Object.create(null))
+    }
+    if (!details) return
+    const emitted = new Set<string>()
+    for (const { locale, records } of pages.values()) {
+      if (!records.length) continue
+      const route = records[0].id.split('#')[0]
+      const texts: Record<string, string> = Object.create(null)
+      for (const { id, text } of records) {
+        const value = normalizeText(text)
+        if (value) texts[id.slice(route.length)] = value
+      }
+      if (!Object.keys(texts).length) continue
+      const source = JSON.stringify(texts)
+      const digest = hash('sha256', source).slice(0, 20)
+      const name = path.posix.join(
+        siteConfig.assetsDir,
+        'search',
+        digest.slice(0, 2),
+        digest + '.json',
+      )
+      if (!emitted.has(name)) {
+        emit(name, source)
+        emitted.add(name)
+      }
+      manifests.get(previewToken(locale))![route] = name
+    }
+  }
+  async function renderer(publicDir: string) {
+    return createMarkdownRenderer(
+      siteConfig.srcDir,
+      mergeMarkdownLocales(siteConfig.markdown, siteConfig.site.locales),
+      siteConfig.site.base,
+      siteConfig.logger,
+      publicDir,
+    )
+  }
+  if (output) {
+    deferred = true
+    compact = process.env.VIZEDOCS_SEARCH === 'gzip'
+    md = await renderer(siteConfig.publicDir)
+    await measure('search', scan)
+    prepareIndexes((name, body) => output.assets.push({ name, body }))
+    const folder = path.posix.join(siteConfig.assetsDir, 'chunks')
+    const emit = (id: string, body: string) => {
+      const digest = hash('sha256', body).slice(0, 20)
+      const name = path.posix.join(folder, id + '.' + digest + '.js')
+      output.assets.push({ name, body })
+      return siteConfig.site.base + name
+    }
+    for (const locale of locales()) {
+      const payload = replacements.get(token(locale))
+      if (!payload) throw Error('Missing locale index for ' + locale)
+      const suffix = encodeURIComponent(locale).replaceAll('.', '_')
+      const index = emit(
+        LOCAL_SEARCH_INDEX_ID + suffix,
+        'const data=' + payload + ';export default data',
+      )
+      const files = manifests.get(previewToken(locale))
+      if (!files) {
+        output.manifest[locale] = { index }
+        continue
+      }
+      const relative = Object.fromEntries(
+        Object.entries(files).map(([route, name]) => [
+          route,
+          path.posix.relative(folder, name),
+        ]),
+      )
+      const preview = emit(
+        previewId + suffix,
+        'export const base=import.meta.url;export default ' + JSON.stringify(relative),
+      )
+      output.manifest[locale] = { index, preview }
+    }
+    count('independentIndexes', locales().length)
+    return { name: 'vizedocs:search-assets' }
+  }
   return {
     name: 'vitepress:local-search',
     async configResolved(config) {
       deferred = !!source?.pages && config.command === 'build'
       if (deferred) native = queryAssets()
       compact = deferred && !native && process.env.VIZEDOCS_SEARCH === 'gzip'
-      md = await createMarkdownRenderer(
-        siteConfig.srcDir,
-        mergeMarkdownLocales(siteConfig.markdown, siteConfig.site.locales),
-        siteConfig.site.base,
-        siteConfig.logger,
-        config.publicDir,
-      )
+      md = await renderer(config.publicDir)
     },
     config() {
       return {
@@ -384,49 +513,9 @@ export async function localSearchPlugin(
         }
         return
       }
-      for (const locale of locales()) {
-        const cache = checkpoint(siteConfig)
-        if (cache) {
-          const docs = [...pages.values()]
-            .filter((entry) => entry.locale === locale)
-            .flatMap((entry) => entry.records)
-          const id = 'index:' + locale
-          const key = hash('sha256', JSON.stringify([compact, docs]))
-          let value = cache.get<string>(id, key)
-          if (value === undefined) {
-            indexFor(locale).addAll(docs)
-            value = serialize(locale)
-            cache.set(id, key, value)
-          } else count('localeHits')
-          replacements.set(token(locale), value)
-        } else replacements.set(token(locale), serialize(locale))
-        if (details) manifests.set(previewToken(locale), Object.create(null))
-      }
-      if (!details) return
-      const emitted = new Set<string>()
-      for (const { locale, records } of pages.values()) {
-        if (!records.length) continue
-        const route = records[0].id.split('#')[0]
-        const texts: Record<string, string> = Object.create(null)
-        for (const { id, text } of records) {
-          const value = normalizeText(text)
-          if (value) texts[id.slice(route.length)] = value
-        }
-        if (!Object.keys(texts).length) continue
-        const source = JSON.stringify(texts)
-        const digest = hash('sha256', source).slice(0, 20)
-        const name = path.posix.join(
-          siteConfig.assetsDir,
-          'search',
-          digest.slice(0, 2),
-          digest + '.json',
-        )
-        if (!emitted.has(name)) {
-          this.emitFile({ type: 'asset', fileName: name, source })
-          emitted.add(name)
-        }
-        manifests.get(previewToken(locale))![route] = name
-      }
+      prepareIndexes((name, source) => {
+        this.emitFile({ type: 'asset', fileName: name, source })
+      })
     },
     renderChunk(code, chunk) {
       if (

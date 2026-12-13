@@ -21,7 +21,7 @@ import { createRequire } from 'node:module'
 const root = await mkdtemp(join(tmpdir(), 'vd-pipeline-'))
 const media = process.argv.includes('--media')
 const src = (file: string, body: string) => writeFile(join(root, file), body)
-const dist = join(root, '.vitepress/dist')
+const dist = join(root, '.vizedocs/dist')
 const read = (name: string) => readFile(join(dist, name), 'utf8')
 const profile = join(root, 'profile.json')
 const build = async (fails = false) => {
@@ -33,6 +33,7 @@ const build = async (fails = false) => {
       VIZEDOCS_INCREMENTAL: 'test',
       VIZEDOCS_COMPILER: '1',
       VIZEDOCS_OUTPUT: '1',
+      VIZEDOCS_MANIFEST: '1',
       VIZEDOCS_CONTENT: '1',
       VIZEDOCS_WORKERS: '2',
       VIZEDOCS_ADDON: process.env.VIZEDOCS_ADDON ?? resolve('target/release/docs.node'),
@@ -51,7 +52,7 @@ const api: typeof import('../src/index.ts') = await import(
   pathToFileURL(resolve('dist/index.js')).href
 )
 try {
-  await mkdir(join(root, '.vitepress'))
+  await mkdir(join(root, '.vizedocs'))
   await mkdir(join(root, 'node_modules'))
   await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'dir')
   await src('package.json', '{"type":"module"}')
@@ -102,7 +103,7 @@ try {
     srcExclude: ['_*.md'],
     ...assets,
   }
-  await src('.vitepress/config.ts', 'export default ' + JSON.stringify(config))
+  await src('.vizedocs/config.ts', 'export default ' + JSON.stringify(config))
   await src(
     'index.md',
     '# Welcome\n\n[Open guide](./guide.md)\n\n[Vue](./demo.md)\n' +
@@ -146,6 +147,9 @@ try {
     await stat(join(dist, 'guide.html.gz'))
     await stat(join(dist, 'guide.html.br'))
   }
+  const stable = await read('index.html')
+  const metadata = await read('assets/chunks/metadata.js')
+  assert.match(metadata, /__VD_SEARCH__/)
   const warm = await build()
   assert.equal(warm.clientBundleHits, 1)
   assert.equal(warm.serverBundleHits, 1)
@@ -153,7 +157,11 @@ try {
   await src('_part.md', '## Newtoken')
   const edit = await build()
   assert.equal(edit.serverBundleHits, 1)
-  assert.equal(edit.clientBundleHits, undefined)
+  assert.equal(edit.clientBundleHits, 1)
+  assert.equal(edit.independentIndexes, 1)
+  assert.equal(await read('index.html'), stable)
+  assert.notEqual(await read('assets/chunks/metadata.js'), metadata)
+  assert.ok(edit.outputWritten < 10)
   assert.match(await read('guide.html'), /Newtoken/)
   assert.match(await read('markdown/guide.md'), /Newtoken/)
   assert.equal(edit.diskSearchHits, 3)

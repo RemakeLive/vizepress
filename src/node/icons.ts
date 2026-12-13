@@ -13,7 +13,7 @@ type IconifyJSON = Parameters<typeof getIconsCSSData>[0]
 const { dependencies } = pkg
 const require = createRequire(import.meta.url)
 
-// collections vitepress itself depends on, resolvable even when the project
+// collections Vize Docs itself depends on, resolvable even when the project
 // doesn't install them
 const ownCollections = new Set(
   Object.keys(dependencies)
@@ -58,7 +58,7 @@ async function loadCollection(
   const key = `${root}\0${name}`
   let cached = collectionCache.get(key)
   if (!cached) {
-    // falls back to vitepress's own dependencies for the collections it ships
+    // falls back to the renderer's own dependencies for the collections it ships
     cached = loadCollectionFromFS(name, false, '@iconify-json', root)
       .catch(() => undefined)
       .then(

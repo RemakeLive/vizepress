@@ -36,6 +36,7 @@ export async function detach(config: SiteConfig, meta?: Record<string, PageMeta>
     !!config.cleanUrls,
     config,
   )
+  const sources = new Map<string, { raw: string; result: MarkdownCompileResult }>()
   const dynamic = new Map<string, string>()
   let invalid = false
   const pages = await pMap(
@@ -48,6 +49,7 @@ export async function detach(config: SiteConfig, meta?: Record<string, PageMeta>
         invalid = true
         return
       }
+      if (process.env.VIZEDOCS_MANIFEST === '1') sources.set(page, { raw, result })
       const key = hash('sha256', result.vueSrc)
       const id = 'article:' + page
       const cached = disk?.get<StaticArticle | null>(id, key)
@@ -88,5 +90,6 @@ export async function detach(config: SiteConfig, meta?: Record<string, PageMeta>
     detached: pages.filter((p) => p !== undefined),
     dynamic: [...dynamic].sort(([a], [b]) => a.localeCompare(b)),
     invalid,
+    search: { ssr: false, pages: sources, compile },
   }
 }

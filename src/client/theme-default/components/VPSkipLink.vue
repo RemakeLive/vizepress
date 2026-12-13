@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { useRoute } from 'vitepress'
+import { useRoute } from '@tiktools/vize-docs'
 import { useTemplateRef, watch } from 'vue'
 
 import { useData } from '../composables/data'

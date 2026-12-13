@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { onKeyStroke } from '@vueuse/core'
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
 
 import { useData } from '../composables/data'

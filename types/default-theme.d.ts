@@ -3,11 +3,11 @@ import type { ComputedRef, ShallowRef } from 'vue'
 
 import type { DocSearchProps } from './docsearch.js'
 import type { LocalSearchTranslations } from './local-search.js'
-import type { Header, PageData, Route, VitePressData } from './shared.js'
+import type { Header, PageData, Route, VizeDocsData } from './shared.js'
 
 export namespace DefaultTheme {
   /**
-   * The layout state returned by `useLayout` from `vitepress/theme`.
+   * The layout state returned by `useLayout` from `@tiktools/vize-docs/theme`.
    */
   export interface Layout {
     isHome: ComputedRef<boolean>
@@ -217,7 +217,7 @@ export namespace DefaultTheme {
   }
 
   export type I18nRouting = (
-    data: VitePressData<Config>,
+    data: VizeDocsData<Config>,
     route: Route,
     targetLocale: string
   ) => string
@@ -340,7 +340,7 @@ export namespace DefaultTheme {
     /**
      * Pattern for edit link.
      *
-     * @example 'https://github.com/vuejs/vitepress/edit/main/docs/:path'
+     * @example 'https://github.com/example/manual/edit/main/docs/:path'
      * @example ({ filePath }) => { ... }
      */
     pattern: string | ((payload: PageData) => string)

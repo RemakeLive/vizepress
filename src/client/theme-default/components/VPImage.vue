@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { withBase } from 'vitepress'
-import type { DefaultTheme } from 'vitepress/theme'
+import { withBase } from '@tiktools/vize-docs'
+import type { DefaultTheme } from '@tiktools/vize-docs/theme'
 
 defineProps<{
   image: DefaultTheme.ThemeableImage
