@@ -23,6 +23,7 @@ Choose the guide that matches your workload. Keep private caches per checkout, r
 | Goal | Implementation guide | Evidence |
 | --- | --- | --- |
 | Reuse unchanged bundles and static articles across builds | [Incremental pipeline](incremental-pipeline.md) | [Cold, warm, edit and capacity measurements](incremental-results.md) |
+| Update local search independently after a text edit | [Cache requirements](incremental-pipeline.md#separate-search-assets) | [Manifest comparison](manifest-results.md) |
 | Try persistent caching, dependency tracking, SSR workers, static block compression or compact search data | [Five build libraries](build-libraries.md) | [Individual and combined results](build-library-results.md) |
 | Measure syntax highlighting and search previews | [Shiki and search settings](../CONFIGURATION.md#optional-features) | [Install, build and browser results](lean-search.md) |
 | Compare the default build with the upstream renderer | [Production build protocol](../bench/README.md#compare-production-site-builds) | [Production comparison](static-build.md) |

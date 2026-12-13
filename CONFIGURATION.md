@@ -32,6 +32,8 @@ Run `npx --no-install vizedocs --help` in a project where the archive is install
 
 Use `--port 5174` to select a development or preview port. For a nested mount, use the same `--base /manual/` for all three site commands, or put `base` in the config. Configure your static host to serve extensionless paths from the matching HTML files if you enable `cleanUrls`.
 
+When creating a new site, `init` checks generated files and script names before writing. If a script already uses your chosen name, select another prefix or skip script generation. For an existing site, follow the [migration guide](MIGRATION.md).
+
 ## Configure navigation and content
 
 This example assumes `docs/index.md` and `docs/guide/setup.md`. Save it as `docs/.vizedocs/config.ts`. Navigation links start at the site root. The renderer applies `base`.

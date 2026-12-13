@@ -2,20 +2,22 @@
 
 Build a searchable static site from Markdown and Vue components. Vite serves the development site and bundles the browser and server code. Vize compiles Vue components, including the ones generated from Markdown. Vue renders HTML for each page and hydrates interactive examples in the browser.
 
-**Local alpha** · `@tiktools/vize-docs` is available from this checkout as an npm archive. The package remains private and unpublished. A site can use it without a TikTools checkout or a Rust toolchain.
+**Source alpha** · `@tiktools/vize-docs` is available from this checkout as an npm archive. The package remains private and unpublished. A site can use it without a TikTools checkout or a Rust toolchain.
 
 [Run the showcase](#run-the-showcase) · [Create a site](#create-a-site) · [Migrate an existing site](MIGRATION.md) · [Configure a project](CONFIGURATION.md) · [Review benchmarks](specs/README.md)
 
 ## Run the showcase
 
-Use Node.js 22.18 or newer and Bun. From the root of this checkout, install the locked dependencies and start the development server.
+Use Node.js 22.18 or newer and Bun. Clone the repository once, then install the locked dependencies and start the development server.
 
 ```sh
+git clone https://github.com/nglmercer/vize-docs.git
+cd vize-docs
 bun ci
 npm run example
 ```
 
-Use `bun ci --offline` if the cache is populated. The example command builds the renderer and starts Vite. Open the URL it prints, usually [http://localhost:5173/](http://localhost:5173/). To select a port, run `npm run example -- --host 127.0.0.1 --port 5174`.
+If you already have this checkout, start at `bun ci`. Use `bun ci --offline` if the cache is populated. The example command builds the renderer and starts Vite. Open the URL it prints, usually [http://localhost:5173/](http://localhost:5173/). To select a port, run `npm run example -- --host 127.0.0.1 --port 5174`.
 
 1. Choose **Get started**, then **Vue components**. Click **Add one** to see the count change.
 2. Press Ctrl+K or Command+K and search for `slots`. Select a result with the arrow keys and press Enter.
@@ -32,13 +34,13 @@ The site is in `examples/showcase/.vizedocs/dist/`. Preview listens on [http://1
 
 ## Create a site
 
-In the renderer checkout, run `npm pack --offline`. Copy the generated `.tgz` file into an empty project directory. Run these commands in that directory with a populated npm cache.
+In the renderer checkout, run `npm pack --offline`. Copy the generated `.tgz` file into an empty project directory. Run these commands in that directory. On an offline machine with all dependencies cached, add `--offline` to each install command.
 
 ```sh
 npm init -y
 npm pkg set type=module
-npm install --offline vue@3.5.47
-npm install --offline --save-dev ./tiktools-vize-docs-0.1.0-alpha.0.tgz
+npm install vue@3.5.47
+npm install --save-dev ./tiktools-vize-docs-0.1.0-alpha.0.tgz
 npx --no-install vizedocs init docs
 npx --no-install vizedocs dev docs
 ```

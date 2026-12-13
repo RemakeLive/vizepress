@@ -1,0 +1,66 @@
+{
+  "previous": {
+    "all": {
+      "files": 1968,
+      "raw": 49722554,
+      "gzip": 9044146
+    },
+    "other": {
+      "files": 524,
+      "raw": 4138106,
+      "gzip": 2077193
+    },
+    "html": {
+      "files": 482,
+      "raw": 27583750,
+      "gzip": 3773576
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 13532282,
+      "gzip": 2113676
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 522110,
+      "gzip": 284503
+    },
+    "index": {
+      "files": 7,
+      "raw": 3946306,
+      "gzip": 795198
+    }
+  },
+  "vize-docs": {
+    "all": {
+      "files": 1968,
+      "raw": 49719431,
+      "gzip": 9040115
+    },
+    "other": {
+      "files": 524,
+      "raw": 4139230,
+      "gzip": 2077585
+    },
+    "html": {
+      "files": 482,
+      "raw": 27579412,
+      "gzip": 3769109
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 13532282,
+      "gzip": 2113676
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 522110,
+      "gzip": 284503
+    },
+    "index": {
+      "files": 7,
+      "raw": 3946397,
+      "gzip": 795242
+    }
+  }
+}

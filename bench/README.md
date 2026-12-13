@@ -116,3 +116,19 @@ The two modes use the same four SSR workers, persistent cache version and local 
 The scale command generates separate single-language sites of 1,000, 5,000 and 10,000 small articles. Pass sizes after the output directory to override these defaults. Each size gets a single cold, warm and one-page edit sequence. The runner checks HTML counts, edited content and reuse counters. Treat these as capacity checks, independent of decisions on the real corpus.
 
 To measure the regular-file bytes of the offline guide consumer with Vue and Node types, run `DOCS_INSTALL_REPORT="$lab/install.json" npm run test:pack`. The test checks that image and SVG tools stay out of the default dependency tree. Run `node bench/packages.ts "$lab"` after rebuilding the package and native artifacts to record archive and optional binary sizes separately.
+
+### Compare separate search assets
+
+Use two copies of the same renderer revision in an unused scratch directory. Prepare the addon as described above and keep the machine idle during timing.
+
+```sh
+lab=/tmp/vizedocs-search-manifest
+LIBRARY_CASES=previous,vize-docs \
+  node bench/build-only.ts "$lab" /path/to/local/Tiktok-Live-APPv3 36be5e5 2e70516 2e70516 --libraries --pipeline --manifest
+node bench/verify-libraries.ts "$lab" --pipeline
+node bench/library-summary.ts "$lab" --pipeline --manifest
+```
+
+For the follow-up file sizes, change the directory, use `8fa44c6` for both renderer arguments and add `LIBRARY_ROUNDS=1` to the build command. Run the parity check, then `node bench/library-bytes.ts "$lab" --pipeline` and `node bench/search.ts "$lab" 7 previous,vize-docs detailed.jsonl --details`. The summary requires seven paired rounds. The [report](../specs/manifest-results.md) distinguishes the measured builds from the packaging check.
+
+Recheck the [saved data](results/manifest) with `node bench/library-summary.ts bench/results/manifest --pipeline --manifest detailed.jsonl`. The summary combines the original build timing sample with browser checks on the final packaging revision. The two input files identify their respective commits.

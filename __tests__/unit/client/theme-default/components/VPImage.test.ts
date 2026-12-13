@@ -3,7 +3,7 @@ import VPImage from 'client/theme-default/components/VPImage.vue'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
-vi.mock('vitepress', () => ({ withBase: (path: string) => path }))
+vi.mock('@tiktools/vize-docs', () => ({ withBase: (path: string) => path }))
 
 const images = [
   { name: 'string', image: 'logo.svg', fallback: '', count: 1 },

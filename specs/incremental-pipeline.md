@@ -23,7 +23,7 @@ The commands use Node's built-in hashing and compression by default. To use the 
 | Module | Opt in | Work avoided |
 | --- | --- | --- |
 | `docs-content` | `VIZEDOCS_CONTENT=1` | Render Markdown with the existing plugins and Shiki. If Vue's parser reduces the entire generated article to a single static group, emit its page data and HTML directly. The router uses Vue static nodes for hydration and navigation. |
-| `docs-incremental` | `VIZEDOCS_INCREMENTAL=your-version` plus `VIZEDOCS_CONTENT=1` | Save the client and server build outputs separately. Each unchanged target skips the Vite build. A changed static article can reuse the server bundle. Local search requires a new client bundle on a text edit. |
+| `docs-incremental` | `VIZEDOCS_INCREMENTAL=your-version` plus `VIZEDOCS_CONTENT=1` | Save the client and server build outputs separately. Each unchanged target skips the Vite build. A changed static article can reuse the server bundle. By default, local search requires a new client bundle on a text edit. See [separate search assets](#separate-search-assets) to reuse both bundles. |
 | `docs-compiler` | `VIZEDOCS_COMPILER=1` with the incremental or existing disk cache | Cache self-contained Markdown module code separately for each Vize target. Inputs include generated source and media settings. Styles, external components, user scripts and unsupported transformations stay with Vize. |
 | `docs-output` | `VIZEDOCS_OUTPUT=1` | Compare generated files with a content manifest using BLAKE3 in the addon or SHA-256 in Node. Attempt a copy-on-write clone, verify the result byte for byte and regenerate missing or damaged files. |
 | `docs-assets` | `assetPipeline` in site config | Generate selected responsive images and font subsets, trim SVG, share identical files and produce compressed sidecars. |
@@ -34,6 +34,16 @@ The incremental version enables the [persistent cache](build-libraries.md). Use 
 Vite and Rolldown still create changed bundles. The checkpoint saves output needed by the renderer and the input fingerprints. It holds no running server or native compiler handles. A fresh CLI process reads it on the next build. A Vue component or stylesheet edit invalidates targets that tracked that file. Pages with Vue bindings, custom scripts or media that needs asset resolution keep their component path. Source maps, dynamic routes, multipage mode, custom Vite plugins and several other overrides disable the static split. Configurations with custom HTML transformations use the ordinary writer.
 
 The output manifest covers client assets and generated page HTML. The stage still needs a complete file tree. Public files, metadata, hooks and other outputs can incur I/O even when the profile reports zero `outputWritten`. A changed hash map can update HTML on many pages. Files removed from the site disappear on successful replacement. An unsuccessful render leaves the previous site intact. The writer never shares a writable inode with the previous site.
+
+## Separate search assets
+
+Add `VIZEDOCS_MANIFEST=1` to the subshell above to test this option with MiniSearch. A static text edit can change the localized index, preview text, article and navigation map without bundling the entire client again. The same Markdown records, custom search renderer, exclusions and tokenizer feed both modes. Only the current locale's index loads on search, and the preview loader still fetches documents on demand.
+
+The mode requires the incremental checkpoint, the static split, local search, the default external metadata script and a root-absolute base. It falls back to normal bundling with relative bases, a custom asset origin, native search, records export or an ineligible build. Dynamic Vue or theme edits can still require a bundle rebuild.
+
+**Hosting requirement**. Revalidate HTML, `hashmap.json` and `assets/chunks/metadata.js` on every navigation using `Cache-Control: no-cache` or equivalent. Replace `assets` with your configured assets directory. The metadata URL stays stable so unchanged HTML can be reused. It points at content-hashed page modules and locale files, which can use immutable caching. The local preview server applies this rule. Keep the option off on hosts that force immutable caching on all scripts. Deploy the full output together if you later enable this setting in production.
+
+The [manifest comparison](manifest-results.md) records the trade-offs. Roll back by removing `VIZEDOCS_MANIFEST` and rebuilding. The regular client then uses fingerprinted metadata and Vite's bundled search loaders.
 
 ## Optional media and navigation
 

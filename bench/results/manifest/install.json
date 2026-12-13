@@ -1,0 +1,9 @@
+{
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v26.15.0",
+  "consumer": "guide",
+  "regularFileBytes": 379473342,
+  "vue": "3.5.47",
+  "nodeTypes": "26.6.11"
+}
