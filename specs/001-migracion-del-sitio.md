@@ -14,6 +14,14 @@ Use the same archive for every consumer in a run of `npm run test:pack`. A tempo
 | Showcase | `/book/` | Scoped install, props, slots, math, clean URLs, mobile menu, dark mode, no-script reading, 404 page, generated scaffold and rollback after a failing `buildEnd` |
 | Showcase with legacy imports | `/manual/` | Install as `vitepress` and test its CLI, scaffold, scroll offset, layout composables, old menu components and icon imports, outline, copy text, inline metadata and search options |
 
+## VizePress migration check
+
+On 13 December 2026, we tested VizePress `46fd68a` against VitePress `2.0.0-alpha.21` on Linux x64 with Node.js 26.15.0, Vite 8.4.2 and Vue 3.5.47. A disposable local checkout of TikTools `36be5e576` supplied 481 Markdown files, with 80 per language (English, Spanish, French, Portuguese, Japanese and Chinese) and a shared entry page. We kept the application configuration, theme and imports unchanged. We built the original site, moved its output and cache aside, then pointed the local `vitepress` dependency at VizePress and rebuilt.
+
+[The HTML comparison](../tests/compare.ts) matched all 482 routes, 5,537 heading IDs and 34,621 links, including their order. Metadata, code text and normalized article text also matched. Both builds warned about chunks above 500 kB. Other local checks ran concurrently, so this trial establishes output parity only. Use the [serialized build trials](../bench/README.md) for timing comparisons.
+
+A clean checkout passed `bun ci --offline`, `npm run check`, `npm test` and `npm run test:compat`. TypeScript 7.1.0-beta checked the source, declarations, examples, benchmark tools and test fixtures. Vize and TypeScript checked 107 Vue components. The five archive consumers passed, and the showcase passed keyboard, hydration and accessibility checks in Chromium, Firefox and WebKit.
+
 ## Reference comparison
 
 The source reference is [vuejs/vitepress v2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). The [source archive](https://codeload.github.com/vuejs/vitepress/tar.gz/refs/tags/v2.0.0-alpha.21) used for the port had SHA-256 `62f8951423d96b80a81b3a8180eff38d6101b811872f77b4c494d66b047b87f7`. Keep its [license](../LICENSE) and [notices](../THIRD-PARTY-NOTICES.md) with the derived work.
@@ -30,11 +38,11 @@ This comparison covers server output and selected browser paths. It does not est
 
 ## Compatibility suites
 
-`npm run test:compat` creates a temporary alias pointing to this package for fixture imports. The tests are adapted from the reference tag. They exercise the Vize compiler, TypeScript-only scaffolds and Playwright Chromium. The base suite covers nested mounts, relative URLs, local CDN simulation, asset sharding and multipage builds.
+`npm run test:compat` maps fixture imports to this package. New projects load `@remakelive/vizepress`. The base and browser fixtures use a local `vitepress` alias to test older imports without installing the upstream renderer. The tests are adapted from the reference tag. They exercise the Vize compiler, TypeScript-only scaffolds and Playwright Chromium. The base suite covers nested mounts, relative URLs, local CDN simulation, asset sharding and multipage builds.
 
 | Suite | Local result |
 | --- | --- |
-| Unit | 555 passed, two Windows-specific cases skipped on Linux |
+| Unit | 559 passed, two Windows-specific cases skipped on Linux |
 | Scaffold | Three TypeScript theme modes passed |
 | Base paths | 42 passed |
 | Development browser | 76 passed, five production-only cases skipped |
