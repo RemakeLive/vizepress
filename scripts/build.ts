@@ -17,6 +17,7 @@ import { dirname, join, relative, sep } from 'node:path'
 // Keep type imports relative to the archive, independent of the import name.
 function localTypes(file: string, source: string) {
   return source
+    .replace(/((?:from |import\()(['"])\.[^'"]+)\.ts\2/g, '$1.js$2')
     .replace(/from (['"])(\.[^'"]+)\1/g, (original, quote: string, path: string) => {
       if (/\.(?:[mc]?js|json|css)$/.test(path)) return original
       return 'from ' + quote + path + '.js' + quote

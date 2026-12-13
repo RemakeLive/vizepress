@@ -28,7 +28,7 @@ export class OutputSession {
     this.destination = resolve(destination)
     if (previous) this.previous = previous
   }
-  async emit(entries: { name: string; body: string | Uint8Array }[]) {
+  async emit(entries: readonly { name: string; body: string | Uint8Array }[]) {
     for (let i = 0; i < entries.length; i += 128) {
       const batch = entries.slice(i, i + 128)
       const buffers = batch.map((e) => Buffer.from(e.body))
@@ -37,6 +37,9 @@ export class OutputSession {
       await pMap(
         batch,
         async ({ name }, j) => {
+          const buffer = buffers[j]
+          const digest = digests[j]
+          if (!buffer || !digest) throw Error('Incomplete output batch for ' + name)
           const target = resolve(this.staging, name)
           const key = inside(this.staging, target)
           if (this.created.has(key)) throw Error('Duplicate output ' + key)
@@ -45,13 +48,13 @@ export class OutputSession {
           if (!this.directories.has(dir))
             this.directories.set(dir, mkdir(dir, { recursive: true }))
           await this.directories.get(dir)
-          this.manifest[key] = digests[j]
-          if (this.previous[key] === digests[j]) {
+          this.manifest[key] = digest
+          if (this.previous[key] === digest) {
             try {
               const old = join(this.destination, key)
               if ((await realpath(old)) === old) {
                 await copyFile(old, target, constants.COPYFILE_FICLONE)
-                if ((await readFile(target)).equals(buffers[j])) {
+                if ((await readFile(target)).equals(buffer)) {
                   this.reused++
                   return
                 }
@@ -60,7 +63,7 @@ export class OutputSession {
               /* Missing or moved output is regenerated below. */
             }
           }
-          await writeFile(target, buffers[j])
+          await writeFile(target, buffer)
           this.written++
         },
         { concurrency: 32 },

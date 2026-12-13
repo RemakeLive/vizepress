@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, rm, cp, writeFile, readFile, readdir } from 'node:fs/promises'
+import { mkdtemp, rm, cp, writeFile, readFile, readdir, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -127,7 +127,36 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
     if (name === 'guide') {
       const modules = await readdir(resolve(root, 'node_modules'))
+      const installReport = process.env.DOCS_INSTALL_REPORT
+      if (installReport) {
+        const files = await readdir(resolve(root, 'node_modules'), {
+          recursive: true,
+          withFileTypes: true,
+        })
+        let bytes = 0
+        for (const entry of files)
+          if (entry.isFile())
+            bytes += (await stat(resolve(entry.parentPath, entry.name))).size
+        await writeFile(
+          installReport,
+          JSON.stringify(
+            {
+              platform: process.platform,
+              arch: process.arch,
+              node: process.version,
+              consumer: 'guide',
+              regularFileBytes: bytes,
+              vue: '3.5.47',
+              nodeTypes: '26.6.11',
+            },
+            null,
+            2,
+          ) + '\n',
+        )
+      }
       for (const dep of [
+        'sharp',
+        'svgo',
         'mathjax-full',
         'markdown-it-mathjax3',
         'mark.js',
@@ -164,6 +193,8 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         compilerKey('source', 'worker', {})
         const cache = await BuildCache.open('file', 'version')
         const shell = reuseShell(cache, true, [])
+        // @ts-expect-error A plain object cannot replace the cache instance.
+        reuseShell({}, true, [])
         const page: string | undefined = cache.get<string>('id','key')
         const graph = new DependencyGraph()
         graph.track('page',['template'])

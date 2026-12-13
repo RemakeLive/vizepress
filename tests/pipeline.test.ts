@@ -76,7 +76,7 @@ test('output verifies previous bytes and never links to live files', async (t) =
   const files = [
     { name: 'a.txt', body: 'a'.repeat(2000) },
     { name: 'b.txt', body: 'b'.repeat(2000) },
-  ]
+  ] as const
   const cold = new OutputSession(live, join(root, 'absent'))
   await cold.emit(files)
   await writeFile(join(live, 'b.txt'), 'corrupt')

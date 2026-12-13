@@ -16,12 +16,13 @@ export function staticArticle(source: string): StaticArticle | undefined {
   )
     return
   const page = preparePage(source, 'page.md', false, new Map(), true)
-  if (page.blocks.length !== 1) return
+  const [html] = page.blocks
+  if (page.blocks.length !== 1 || html === undefined) return
   const group =
     /<template><div>\s*<component :is="__vdStatic\('__VD_BLOCK_[a-f0-9]{64}_0__',(\d+)\)"\/>\s*<\/div><\/template>$/.exec(
       page.source,
     )
-  return group ? { html: page.blocks[0], nodes: Number(group[1]) } : undefined
+  return group ? { html, nodes: Number(group[1]) } : undefined
 }
 
 export function articleModules(article: StaticArticle, metadata: unknown) {

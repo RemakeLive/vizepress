@@ -11,6 +11,7 @@ import {
   readdir,
   stat,
   copyFile,
+  rename,
 } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -34,7 +35,7 @@ const build = async (fails = false) => {
       VIZEDOCS_OUTPUT: '1',
       VIZEDOCS_CONTENT: '1',
       VIZEDOCS_WORKERS: '2',
-      VIZEDOCS_ADDON: resolve('target/release/docs.node'),
+      VIZEDOCS_ADDON: process.env.VIZEDOCS_ADDON ?? resolve('target/release/docs.node'),
     },
   })
   if (fails) {
@@ -161,6 +162,22 @@ try {
   assert.equal(vue.serverBundleHits, undefined)
   assert.equal(vue.clientBundleHits, undefined)
   assert.match(await read('demo.html'), /Total 0/)
+  await src('Counter.vue', component('Total').replace('color:red', 'color:#123456'))
+  const css = await build()
+  assert.equal(css.clientBundleHits, undefined)
+  const styles = (await readdir(join(dist, 'assets'))).filter((f) => f.endsWith('.css'))
+  const cssText = await Promise.all(styles.map((f) => read('assets/' + f)))
+  assert.match(cssText.join(''), /#123456/)
+  await src('spare.md', '# Temporarypage')
+  await build()
+  assert.match(await read('spare.html'), /Temporarypage/)
+  await rename(join(root, 'spare.md'), join(root, 'moved.md'))
+  await build()
+  await assert.rejects(read('spare.html'), { code: 'ENOENT' })
+  assert.match(await read('moved.html'), /Temporarypage/)
+  await rm(join(root, 'moved.md'))
+  await build()
+  await assert.rejects(read('moved.html'), { code: 'ENOENT' })
   const before = await read('guide.html')
   await src('guide.md', '# Broken\n\n[Gone](./gone.md)')
   await build(true)
