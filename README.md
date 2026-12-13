@@ -11,7 +11,7 @@ Build a searchable static site from Markdown and Vue components. Vite serves the
 Use Node.js 22.18 or newer and Bun. Clone the repository once, then install the locked dependencies and start the development server.
 
 ```sh
-git clone https://github.com/nglmercer/vize-docs.git
+git clone https://github.com/RemakeLive/vize-docs.git
 cd vize-docs
 bun ci
 npm run example

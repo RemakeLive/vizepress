@@ -18,7 +18,7 @@ export const setupDevtools = (
       id: 'org.tiktools.vize-docs',
       label: 'Vize Docs',
       packageName: '@tiktools/vize-docs',
-      homepage: 'https://github.com/nglmercer/vize-docs',
+      homepage: 'https://github.com/RemakeLive/vize-docs',
       componentStateTypes: [COMPONENT_STATE_TYPE]
     },
     (api) => {

@@ -3,12 +3,12 @@
   "version": "0.1.0-alpha.0",
   "private": true,
   "description": "Build static documentation with Vite, Vue and Vize, with a migration path from VitePress",
-  "homepage": "https://github.com/nglmercer/vize-docs#readme",
+  "homepage": "https://github.com/RemakeLive/vize-docs#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nglmercer/vize-docs.git"
+    "url": "git+https://github.com/RemakeLive/vize-docs.git"
   },
-  "bugs": "https://github.com/nglmercer/vize-docs/issues",
+  "bugs": "https://github.com/RemakeLive/vize-docs/issues",
   "type": "module",
   "engines": {
     "node": ">=22.18"
