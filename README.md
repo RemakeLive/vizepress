@@ -42,6 +42,8 @@ Use the same `--base` for development, build and preview. For example, run `node
 
 ## Evaluate local build performance
 
+Try the [five experimental build libraries](specs/build-libraries.md) for persistent caching, dependency tracking, parallel Vue rendering, smaller static navigation modules and compact search files. The [measured results](specs/build-library-results.md) compare individual options with the combined build.
+
 The [Shiki and local search report](specs/lean-search.md) compares two fork revisions on TikTools and measures the default installation, site output and browser transfers separately.
 
 The [production build comparison](specs/static-build.md) covers this fork and VitePress on the same six-language site, including elapsed time, peak memory and emitted bytes.

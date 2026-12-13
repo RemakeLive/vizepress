@@ -1,0 +1,130 @@
+{
+  "previous": {
+    "all": {
+      "files": 1968,
+      "raw": 49776429,
+      "gzip": 9097582
+    },
+    "other": {
+      "files": 524,
+      "raw": 4133841,
+      "gzip": 2074451
+    },
+    "html": {
+      "files": 482,
+      "raw": 27581734,
+      "gzip": 3770313
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 13562360,
+      "gzip": 2145942
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 552188,
+      "gzip": 311678
+    },
+    "index": {
+      "files": 7,
+      "raw": 3946306,
+      "gzip": 795198
+    }
+  },
+  "dictionary": {
+    "all": {
+      "files": 1968,
+      "raw": 44192826,
+      "gzip": 9021785
+    },
+    "other": {
+      "files": 524,
+      "raw": 4133841,
+      "gzip": 2074434
+    },
+    "html": {
+      "files": 482,
+      "raw": 27581734,
+      "gzip": 3769875
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 7978757,
+      "gzip": 2070600
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 552188,
+      "gzip": 311678
+    },
+    "index": {
+      "files": 7,
+      "raw": 3946306,
+      "gzip": 795198
+    }
+  },
+  "search": {
+    "all": {
+      "files": 1968,
+      "raw": 46895173,
+      "gzip": 9104908
+    },
+    "other": {
+      "files": 524,
+      "raw": 4134970,
+      "gzip": 2074849
+    },
+    "html": {
+      "files": 482,
+      "raw": 27581734,
+      "gzip": 3770131
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 13562330,
+      "gzip": 2146740
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 552158,
+      "gzip": 311648
+    },
+    "index": {
+      "files": 7,
+      "raw": 1063981,
+      "gzip": 801540
+    }
+  },
+  "vize-docs": {
+    "all": {
+      "files": 1968,
+      "raw": 41311570,
+      "gzip": 9029284
+    },
+    "other": {
+      "files": 524,
+      "raw": 4134970,
+      "gzip": 2074825
+    },
+    "html": {
+      "files": 482,
+      "raw": 27581734,
+      "gzip": 3769925
+    },
+    "navigation": {
+      "files": 481,
+      "raw": 7978727,
+      "gzip": 2071346
+    },
+    "hydration": {
+      "files": 474,
+      "raw": 552158,
+      "gzip": 311648
+    },
+    "index": {
+      "files": 7,
+      "raw": 1063981,
+      "gzip": 801540
+    }
+  }
+}

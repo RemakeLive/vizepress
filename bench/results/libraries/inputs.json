@@ -1,0 +1,21 @@
+{
+  "revision": "36be5e576a652273aa532167cc7ba47bf9c75dd8",
+  "custom": "71ca4d848580a71849f8a763fbbed976be5072f8",
+  "baseline": "34947792adfcffc9b2634d34af6fcfb46d08a17a",
+  "node": "v26.15.0",
+  "cpu": "AMD BC-250",
+  "vue": "3.5.47",
+  "vite": "8.4.2",
+  "pages": {
+    "en": 80,
+    "es": 80,
+    "fr": 80,
+    "pt": 80,
+    "ja": 80,
+    "zh": 80
+  },
+  "total": 481,
+  "command": "vitepress build .",
+  "cwd": "docs",
+  "config": "original"
+}

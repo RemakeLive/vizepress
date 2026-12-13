@@ -21,6 +21,29 @@ node bench/search.ts /tmp/vizedocs-pair 1 previous,vize-docs checks.jsonl
 node bench/search.ts /tmp/vizedocs-pair 1 previous,vize-docs previews.jsonl --details
 ```
 
+### Measure the five optional libraries
+
+Use the same Linux checkout, locked caches, local browser and Rust prerequisites as the native tests. The addon comes from the current working tree. Build the matching Rust revision before running this comparison. Use a fresh directory with space for nine output snapshots. The script clones the app locally. No remote repository is needed.
+
+```sh
+npm run native:build
+npm run bench:check
+lab=/tmp/vizedocs-libraries
+LIBRARY_CASES=cache,vize-docs,previous,workers,dictionary,search \
+node bench/build-only.ts "$lab" /path/to/local/Tiktok-Live-APPv3 36be5e5 71ca4d8 3494779 --libraries
+node bench/verify-libraries.ts "$lab"
+node bench/library-bytes.ts "$lab"
+node bench/search.ts "$lab" 7 previous,vize-docs compact.jsonl
+node bench/search.ts "$lab" 7 previous,vize-docs detailed.jsonl --details
+node bench/library-summary.ts "$lab" compact.jsonl detailed.jsonl
+```
+
+Each round runs six configurations serially. The runner reverses the order every other round and rotates the starting case every two rounds. The previous fork, cache plus graph and full combination also get an immediate warm rebuild and an edit to the same English FAQ. The edit appends a unique word, checks it appears in the rendered document, then restores the disposable source. The other cases isolate the worker pool, navigation dictionary and search encoding on cold builds. Set `LIBRARY_ROUNDS=1` for a smoke run. The summary requires the full 84 builds.
+
+All builds record the child process wall time, process high-water RSS and instrumented phase timings. The timer includes process startup, staging, cache reads and writes, and output replacement. It excludes inventory checks and snapshot copies. Cache and output directories are cleared between configurations. The OS file cache stays warm. The profile intervals overlap. The summary compares timings within each phase and never adds overlapping spans.
+
+The verifier compares page metadata and decoded search JSON, then compares HTML bytes or the rendered content when asset paths differ. The browser runs alternate the order by query and locale. The summary checks ranking, anchor navigation and page request counts. Search transfer uses gzip level 6 on loopback. The browser timer ends at the first visible result, before detailed previews finish loading. The report uses the nearest-rank 95th percentile.
+
 ## Native experiments
 
 The [decision report](../specs/native-results.md) compares each experiment with single-pass TypeScript. The application and this repository have separate histories. All examples here use local files. No registry publishing, Pages deployment or CI job is involved.

@@ -57,6 +57,7 @@
     "test:compat": "npm run build && node scripts/compat.ts",
     "native:build": "node bench/build-native.ts",
     "test:search": "node tests/search-parity.ts",
+    "test:libraries": "npm run build && npm run native:build && node tests/build-libraries.ts",
     "test:native": "cargo test --locked --workspace && npm run native:build && npm run build && node tests/search-parity.ts --native",
     "bench:check": "tsc -p bench/tsconfig.json",
     "bench:native": "node bench/suite.ts",

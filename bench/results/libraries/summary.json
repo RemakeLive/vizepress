@@ -1,0 +1,226 @@
+{
+  "builds": [
+    {
+      "mode": "previous",
+      "phase": "cold",
+      "median": 19041,
+      "range": [
+        17945,
+        28076
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1235240,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "previous",
+      "phase": "warm",
+      "median": 18803,
+      "range": [
+        17214,
+        28472
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1262236,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "previous",
+      "phase": "edit",
+      "median": 20111,
+      "range": [
+        17098,
+        26215
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1224712,
+      "bytes": 49776568,
+      "searchBytes": 3946353,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "cache",
+      "phase": "cold",
+      "median": 19667,
+      "range": [
+        16608,
+        22876
+      ],
+      "reductionPercent": -3.3,
+      "faster": 4,
+      "peakKiB": 1501556,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 151039123
+    },
+    {
+      "mode": "cache",
+      "phase": "warm",
+      "median": 7409,
+      "range": [
+        6284,
+        10755
+      ],
+      "reductionPercent": 60.6,
+      "faster": 7,
+      "peakKiB": 1177616,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 151039123
+    },
+    {
+      "mode": "cache",
+      "phase": "edit",
+      "median": 8004,
+      "range": [
+        7129,
+        9503
+      ],
+      "reductionPercent": 60.2,
+      "faster": 7,
+      "peakKiB": 1247344,
+      "bytes": 49776568,
+      "searchBytes": 3946353,
+      "cacheBytes": 151040431
+    },
+    {
+      "mode": "workers",
+      "phase": "cold",
+      "median": 15205,
+      "range": [
+        14187,
+        20831
+      ],
+      "reductionPercent": 20.1,
+      "faster": 6,
+      "peakKiB": 1559872,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "dictionary",
+      "phase": "cold",
+      "median": 18477,
+      "range": [
+        17147,
+        27446
+      ],
+      "reductionPercent": 3,
+      "faster": 4,
+      "peakKiB": 1297520,
+      "bytes": 44192826,
+      "searchBytes": 3946306,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "search",
+      "phase": "cold",
+      "median": 18204,
+      "range": [
+        15860,
+        29856
+      ],
+      "reductionPercent": 4.4,
+      "faster": 5,
+      "peakKiB": 1263256,
+      "bytes": 46895173,
+      "searchBytes": 1063981,
+      "cacheBytes": 0
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "cold",
+      "median": 17469,
+      "range": [
+        14867,
+        23061
+      ],
+      "reductionPercent": 8.3,
+      "faster": 6,
+      "peakKiB": 1858620,
+      "bytes": 41311570,
+      "searchBytes": 1063981,
+      "cacheBytes": 143909685
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "warm",
+      "median": 7702,
+      "range": [
+        7046,
+        10444
+      ],
+      "reductionPercent": 59,
+      "faster": 7,
+      "peakKiB": 1142768,
+      "bytes": 41311570,
+      "searchBytes": 1063981,
+      "cacheBytes": 143909685
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "edit",
+      "median": 9154,
+      "range": [
+        7548,
+        11301
+      ],
+      "reductionPercent": 54.5,
+      "faster": 7,
+      "peakKiB": 1181916,
+      "bytes": 41311678,
+      "searchBytes": 1063997,
+      "cacheBytes": 143910905
+    }
+  ],
+  "browser": [
+    {
+      "file": "compact.jsonl",
+      "mode": "previous",
+      "firstBytes": 318263,
+      "initialRequests": 18,
+      "searchBytes": 107523,
+      "p95Ms": 424,
+      "jumps": 42,
+      "rankOne": 38
+    },
+    {
+      "file": "compact.jsonl",
+      "mode": "vize-docs",
+      "firstBytes": 318526,
+      "initialRequests": 18,
+      "searchBytes": 109227,
+      "p95Ms": 463,
+      "jumps": 42,
+      "rankOne": 38
+    },
+    {
+      "file": "detailed.jsonl",
+      "mode": "previous",
+      "firstBytes": 318263,
+      "initialRequests": 18,
+      "searchBytes": 130446,
+      "p95Ms": 447,
+      "jumps": 42,
+      "rankOne": 38
+    },
+    {
+      "file": "detailed.jsonl",
+      "mode": "vize-docs",
+      "firstBytes": 318526,
+      "initialRequests": 18,
+      "searchBytes": 132398,
+      "p95Ms": 445,
+      "jumps": 42,
+      "rankOne": 38
+    }
+  ]
+}

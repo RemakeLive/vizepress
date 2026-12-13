@@ -1,0 +1,127 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import assert from 'node:assert/strict'
+
+interface Sample {
+  mode: string
+  phase: string
+  round: number
+  ms: number
+  bytes: number
+  cacheBytes: number
+  peakKiB: number
+  searchBytes: number
+  counters: Record<string, number>
+}
+interface Query {
+  ok: boolean
+  issues: string[]
+  mode: string
+  locale: string
+  query: string
+  round: number
+  firstMs: number
+  searchBytes: number
+  firstBytes: number
+  firstRequests: number
+  rank: number
+  jumped: boolean
+  top: string
+  pageRequests: number
+}
+function read<T>(name: string): T[] {
+  return readFileSync(join(process.argv[2], name), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line) as T)
+}
+function quantile(values: number[], fraction = 0.5) {
+  return values.toSorted((a, b) => a - b)[Math.ceil(fraction * values.length) - 1]
+}
+const trials = read<Sample>('libraries.jsonl')
+assert.equal(trials.length, 84)
+const builds = []
+for (const mode of [
+  'previous',
+  'cache',
+  'workers',
+  'dictionary',
+  'search',
+  'vize-docs',
+]) {
+  for (const phase of ['cold', 'warm', 'edit']) {
+    const rows = trials.filter((r) => r.mode === mode && r.phase === phase)
+    if (
+      !rows.length &&
+      phase !== 'cold' &&
+      !['previous', 'cache', 'vize-docs'].includes(mode)
+    )
+      continue
+    assert.deepEqual(
+      rows.map((r) => r.round),
+      [1, 2, 3, 4, 5, 6, 7],
+    )
+    const control = trials.filter((r) => r.mode === 'previous' && r.phase === phase)
+    const times = rows.map((r) => r.ms)
+    const median = quantile(times)
+    const baseline = quantile(control.map((r) => r.ms))
+    for (const row of rows) {
+      assert.equal(row.bytes, rows[0].bytes)
+      assert.ok(!row.counters.workerFallback && !row.counters.cacheSaveFailed)
+      if (mode !== 'previous' && phase !== 'cold') {
+        for (const key of [
+          'diskMarkdownHits',
+          'diskSearchHits',
+          'preparedHits',
+          'ssrCacheHits',
+        ])
+          assert.equal(row.counters[key], phase === 'warm' ? 481 : 480)
+        assert.equal(row.counters.localeHits, phase === 'warm' ? 7 : 6)
+      }
+    }
+    builds.push({
+      mode,
+      phase,
+      median,
+      range: [Math.min(...times), Math.max(...times)],
+      reductionPercent: Math.round(((baseline - median) * 1000) / baseline) / 10,
+      faster: times.filter((ms, i) => ms < control[i].ms).length,
+      peakKiB: quantile(rows.map((r) => r.peakKiB)),
+      bytes: rows[0].bytes,
+      searchBytes: rows[0].searchBytes,
+      cacheBytes: quantile(rows.map((r) => r.cacheBytes)),
+    })
+  }
+}
+const browser = []
+for (const file of process.argv.slice(3)) {
+  const rows = read<Query>(file)
+  const control = rows.filter((r) => r.mode === 'previous')
+  for (const mode of ['previous', 'vize-docs']) {
+    const queries = rows.filter((r) => r.mode === mode)
+    assert.equal(queries.length, 42)
+    for (const q of queries) {
+      const before = control.find((r) => r.round === q.round && r.locale === q.locale)
+      assert.ok(before && q.ok && !q.issues.length)
+      assert.equal(q.top, before.top)
+      assert.equal(q.jumped, before.jumped)
+      assert.equal(q.rank, before.rank)
+      assert.equal(q.firstRequests, before.firstRequests)
+      assert.equal(q.pageRequests, 0)
+    }
+    browser.push({
+      file,
+      mode,
+      firstBytes: quantile(queries.map((q) => q.firstBytes)),
+      initialRequests: quantile(queries.map((q) => q.firstRequests)),
+      searchBytes: quantile(queries.map((q) => q.searchBytes)),
+      p95Ms: quantile(
+        queries.map((q) => q.firstMs),
+        0.95,
+      ),
+      jumps: queries.filter((q) => q.jumped).length,
+      rankOne: queries.filter((q) => q.rank === 1).length,
+    })
+  }
+}
+console.log(JSON.stringify({ builds, browser }, null, 2))

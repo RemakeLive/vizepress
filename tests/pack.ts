@@ -143,6 +143,23 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         `
         import {buildSite, type Options} from '@tiktools/vize-docs'
         import {VPButton, VPImage} from '@tiktools/vize-docs/theme'
+        import { BuildCache } from '@tiktools/vize-docs/docs-cache'
+        import { DependencyGraph } from '@tiktools/vize-docs/docs-graph'
+        import { renderPool } from '@tiktools/vize-docs/docs-ssr'
+        import { compactBlocks } from '@tiktools/vize-docs/docs-static'
+        import { decodeLocale } from '@tiktools/vize-docs/docs-search'
+        import { encodeLocale } from '@tiktools/vize-docs/search-encoder'
+        const cache = await BuildCache.open('file', 'version')
+        const page: string | undefined = cache.get<string>('id','key')
+        const graph = new DependencyGraph()
+        graph.track('page',['template'])
+        const dirty: Set<string> = graph.affected(['template'])
+        const pool = renderPool('entry',2,async content=>({content,vpIcons:new Set<string>()}))
+        const html: string = (await pool.render('/')).content
+        const source: string | undefined = compactBlocks([html])[0]
+        const json: string = await decodeLocale(encodeLocale('{}'))
+        // @ts-expect-error Worker count must be numeric.
+        renderPool('entry','2',async content=>({content,vpIcons:new Set<string>()}))
         type ButtonProps = InstanceType<typeof VPButton>['$props']
         type ImageProps = InstanceType<typeof VPImage>['$props']
         const button: ButtonProps = {size: 'medium'}
