@@ -131,7 +131,9 @@ function newApp(): App {
 }
 
 function newRouter(): Router {
-  let isInitialPageLoad = inBrowser
+  // Dynamic-only pages have no separately emitted hydration bundle.
+  let isInitialPageLoad =
+    inBrowser && !document.getElementById('app')?.hasAttribute('data-vp-full')
 
   return createRouter((path) => {
     let pageFilePath = pathToFile(path)

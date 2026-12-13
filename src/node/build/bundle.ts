@@ -1,3 +1,4 @@
+import type { PreparedPages } from '../staticPage.js'
 import { startSpan } from '../profile.js'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
@@ -57,6 +58,7 @@ export async function bundle(
   serverResult: Rolldown.RolldownOutput
   pageToHashMap: Record<string, string>
 }> {
+  const preparedPages: PreparedPages = new Map()
   const pageToHashMap = Object.create(null) as Record<string, string>
   const clientJSMap = Object.create(null) as Record<string, string>
 
@@ -110,7 +112,9 @@ export async function bundle(
       ssr,
       pageToHashMap,
       clientJSMap,
-      pageMetaMap
+      pageMetaMap,
+      undefined,
+      options.sourcemap || config.vite?.build?.sourcemap ? undefined : preparedPages
     ),
     ssr: { noExternal: ['vitepress', '@tiktools/vize-docs', '@docsearch/css'] },
     build: {

@@ -18,7 +18,13 @@ function inspect(mode: string) {
     fences = 0
   const digests = files.map((file) => {
     const html = readFileSync(join(root, file), 'utf8')
-    const body = html.slice(html.indexOf('<body>')).replace(/ data-v-[a-f0-9]+/g, '')
+    // Compare actual content independently of hydration bundle selection
+    // and the two equivalent apostrophe encodings in heading labels.
+    const body = html
+      .slice(html.indexOf('<body>'))
+      .replace(/ data-v-[a-f0-9]+/g, '')
+      .replace('<div id="app" data-vp-full>', '<div id="app">')
+      .replaceAll('&#39;', "'")
     headings += (body.match(/<h[1-6]\b/g) ?? []).length
     links += (body.match(/<a\b[^>]* href=/g) ?? []).length
     fences += (body.match(/<pre\b/g) ?? []).length

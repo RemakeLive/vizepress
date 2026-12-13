@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -92,6 +93,20 @@ async function keyboard(page: Page, url: string) {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 }
 
+// The home page is driven by frontmatter. The Vue article mixes static
+// prose with a live component, so it needs both forms of its page module.
+const assets = resolve('examples/showcase/.vitepress/dist/assets')
+const files = await readdir(assets)
+assert.ok(files.some((file) => /^index\.md\.[\w-]+\.js$/.test(file)))
+assert.ok(!files.some((file) => /^index\.md\..*\.lean\.js$/.test(file)))
+assert.ok(files.some((file) => /^guide_vue\.md\..*\.lean\.js$/.test(file)))
+for (const file of files.filter((file) => file.endsWith('.lean.js'))) {
+  const lean = await readFile(resolve(assets, file))
+  const full = await readFile(resolve(assets, file.replace(/\.lean\.js$/, '.js')))
+  assert.ok(lean.length < full.length, file)
+  assert.ok(!lean.includes('__VD_BLOCK_') && !full.includes('__VD_BLOCK_'), file)
+}
+
 const server = await previewSite({ root: resolve('examples/showcase'), port: 0 })
 try {
   const address = server.httpServer.address()
@@ -112,6 +127,10 @@ try {
         if (url.origin === origin) return route.continue()
         errors.push(url.href)
         return route.abort()
+      })
+      page.on('response', (response) => {
+        if (response.status() >= 400 && response.url().includes('.md.'))
+          errors.push(response.url())
       })
       page.on('pageerror', (err) => errors.push(err.message))
       page.on('console', (message) => {

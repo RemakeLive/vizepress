@@ -1,3 +1,4 @@
+import { insertBlocks, type PreparedPages } from './staticPage.js'
 import { documentationCompiler } from './vize.js'
 import path from 'node:path'
 
@@ -55,10 +56,6 @@ const startsWithThemeRE = /^@theme(?:\/|$)/
 const docsearchRE = /\bdocsearch\b/ // narrow it if any issue arises
 
 const hashRE = /\.([-\w]+)\.js$/
-const staticInjectMarkerRE = /\bcreateStaticVNode\((?:(".*")|('.*')), (\d+)\)/g
-const staticStripRE = /['"`]__VP_STATIC_START__[^]*?__VP_STATIC_END__['"`]/g
-const staticRestoreRE = /__VP_STATIC_(START|END)__/g
-
 // matches client-side js blocks in MPA mode.
 // in the future we may add different execution strategies like visible or
 // media queries.
@@ -87,7 +84,8 @@ export async function createVitePressPlugin(
   pageToHashMap?: Record<string, string>,
   clientJSMap?: Record<string, string>,
   pageMetaMap?: Record<string, PageMeta>,
-  restartServer?: () => Promise<void>
+  restartServer?: () => Promise<void>,
+  preparedPages?: PreparedPages
 ) {
   const {
     srcDir,
@@ -107,7 +105,7 @@ export async function createVitePressPlugin(
       ? new Map<string, { raw: string; result: MarkdownCompileResult }>()
       : undefined
 
-  const compilers = documentationCompiler(ssr, userVuePluginOptions)
+  const compilers = documentationCompiler(ssr, userVuePluginOptions, preparedPages)
 
   const processClientJS = (code: string, id: string) => {
     return scriptClientRE.test(code)
@@ -364,24 +362,6 @@ export async function createVitePressPlugin(
       }
     },
 
-    renderChunk(code, chunk) {
-      if (!ssr && isPageChunk(chunk)) {
-        // For each page chunk, inject marker for start/end of static strings.
-        // we do this here because in generateBundle the chunks would have been
-        // minified and we won't be able to safely locate the strings.
-        // Using a regexp relies on specific output from Vue compiler core,
-        // which is a reasonable trade-off considering the massive perf win over
-        // a full AST parse.
-        code = code.replace(staticInjectMarkerRE, (_, str1, str2, flag) => {
-          const str = str1 || str2
-          const quote = str[0]
-          return `createStaticVNode(${quote}__VP_STATIC_START__${str.slice(1, -1)}__VP_STATIC_END__${quote}, ${flag})`
-        })
-        return code
-      }
-      return null
-    },
-
     generateBundle: {
       order: ssr ? null : 'post',
       handler(_options, bundle) {
@@ -394,8 +374,12 @@ export async function createVitePressPlugin(
           return
         }
 
-        // client build:
-        // for each .md entry chunk, adjust its name to its correct path.
+        // Resolve by content digest, even if a plugin moves an imported
+        // Markdown module into a shared chunk. Only strip the entry itself.
+        const blocks: PreparedPages = new Map()
+        preparedPages?.forEach((page) => {
+          if (page.blocks.length) blocks.set(page.digest, page)
+        })
         for (const name in bundle) {
           const chunk = bundle[name]
           if (isPageChunk(chunk)) {
@@ -408,16 +392,18 @@ export async function createVitePressPlugin(
             pageToHashMap![chunk.name.toLowerCase()] =
               dir === '.' ? hash : `${dir}/${hash}`
 
-            // inject another chunk with the content stripped
-            this.emitFile({
-              type: 'asset',
-              name: name + '-lean',
-              fileName: chunk.fileName.replace(/\.js$/, '.lean.js'),
-              source: chunk.code.replace(staticStripRE, `""`)
-            })
-
-            // remove static markers from original code
-            chunk.code = chunk.code.replace(staticRestoreRE, '')
+            const page = chunk.facadeModuleId && preparedPages?.get(chunk.facadeModuleId)
+            if (page && page.blocks.length && chunk.code.includes(page.digest)) {
+              this.emitFile({
+                type: 'asset',
+                name: name + '-lean',
+                fileName: chunk.fileName.replace(/\.js$/, '.lean.js'),
+                source: insertBlocks(chunk.code, blocks, page.digest)
+              })
+            }
+          }
+          if (chunk.type === 'chunk' && blocks.size) {
+            chunk.code = insertBlocks(chunk.code, blocks)
           }
         }
       }

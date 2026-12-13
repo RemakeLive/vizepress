@@ -204,6 +204,18 @@ async function render(
   const clientOutput: (Rolldown.OutputChunk | Rolldown.OutputAsset)[] =
     clientResult?.output || []
 
+  // Look up each page and its hydration asset once by emitted path.
+  // MPA scripts have only a source ID, with no client-side page hash.
+  const clientFiles = new Map<string, Rolldown.OutputChunk | Rolldown.OutputAsset>()
+  for (const file of clientOutput) {
+    if (siteConfig.mpa) {
+      if (file.type === 'chunk' && file.facadeModuleId)
+        clientFiles.set(file.facadeModuleId, file)
+    } else {
+      clientFiles.set(file.fileName, file)
+    }
+  }
+
   const resultOutput: (Rolldown.OutputChunk | Rolldown.OutputAsset)[] =
     (siteConfig.mpa ? serverResult : clientResult)?.output || []
 
@@ -265,7 +277,7 @@ async function render(
         render,
         siteConfig,
         siteConfig.rewrites.map[page] || page,
-        clientResult,
+        clientFiles,
         appChunk,
         cssChunk,
         assets,

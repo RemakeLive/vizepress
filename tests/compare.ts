@@ -18,10 +18,15 @@ async function inspect(root: string, file: string) {
   const articleLinks: string[] = []
   const prose: string[] = []
   const metadata: string[] = []
-  function visit(node: DefaultTreeAdapterMap['node'], inside = false) {
+  const code: string[] = []
+  function visit(node: DefaultTreeAdapterMap['node'], inside = false, pre = false) {
     if ('tagName' in node) {
       const attr = (name: string) => node.attrs.find((a) => a.name === name)?.value
       if (node.tagName === 'main') inside = true
+      if (inside && node.tagName === 'pre') {
+        pre = true
+        code.push('')
+      }
       if (node.tagName === 'html') metadata.push(attr('lang') ?? '', attr('dir') ?? '')
       if (node.tagName === 'meta' && attr('name') === 'description')
         metadata.push(attr('content') ?? '')
@@ -33,12 +38,16 @@ async function inspect(root: string, file: string) {
       }
       if (inside && /^h[1-6]$/.test(node.tagName)) anchors.push(attr('id') ?? '')
     }
-    if (inside && 'value' in node) prose.push(node.value)
-    if ('childNodes' in node) for (const child of node.childNodes) visit(child, inside)
+    if (inside && 'value' in node) {
+      prose.push(node.value)
+      if (pre) code[code.length - 1] += node.value
+    }
+    if ('childNodes' in node) for (const child of node.childNodes) visit(child, inside, pre)
   }
   visit(document)
   return {
     metadata,
+    code,
     anchors,
     links,
     articleLinks,
@@ -57,6 +66,7 @@ for (const file of files) {
   const b = await inspect(candidate, file)
   for (const key of [
     'metadata',
+    'code',
     'anchors',
     'links',
     'articleLinks',

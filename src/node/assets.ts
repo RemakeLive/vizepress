@@ -10,11 +10,29 @@ const media: Record<string, string[]> = {
   use: ['href', 'xlink:href'],
 }
 
+const frozenAttribute = /\sv-pre(?:=""|='')?(?=[\s>])/
+
+// Keep literal code intact, including repeated spaces, entities and Vue
+// examples. The same bytes belong in the static and dynamic render paths.
+export function frozenContent(source: string) {
+  const opening = /^<(?:pre|code|mjx-container)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/i.exec(
+    source,
+  )?.[0]
+  if (!opening || !frozenAttribute.test(opening)) return
+  const close = source.lastIndexOf('</')
+  if (close < opening.length) return
+  return {
+    opening,
+    content: source.slice(opening.length, close),
+    closing: source.slice(close),
+  }
+}
+
 // Vize leaves root-relative URLs literal. Give Vite explicit URL imports so
 // client, SSR, relative hosts and custom renderBuiltUrl hooks use one graph.
 export function bindMedia(source: string, assets = true) {
   if (!/<(?:img|video|audio|source|image|use)\s|\sv-pre\b/i.test(source)) return source
-  const { descriptor } = parse(source)
+  const { descriptor } = parse(source, { sourceMap: false })
   const root = descriptor.template?.ast
   if (!root) return source
   const edits: { start: number; end: number; value: string }[] = []
@@ -26,24 +44,19 @@ export function bindMedia(source: string, assets = true) {
       // Shiki and MathJax mark immutable content v-pre. Lower it to one
       // literal binding before Vize's SSR pass. Otherwise template-looking
       // text such as {{ example }} can invalidate its frozen element map.
-      const opening = /^<(?:pre|code|mjx-container)\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/i.exec(
-        el.loc.source,
-      )?.[0]
-      if (opening && /\sv-pre(?:=""|='')?(?=[\s>])/.test(opening)) {
-        const close = el.loc.source.lastIndexOf('</')
-        if (close >= opening.length) {
-          const index = literals.push(el.loc.source.slice(opening.length, close)) - 1
-          edits.push({
-            start: el.loc.start.offset,
-            end: el.loc.end.offset,
-            value:
-              opening.replace(
-                /\sv-pre(?:=""|='')?(?=[\s>])/,
-                ' v-html="__vd_frozen[' + index + ']"',
-              ) + el.loc.source.slice(close),
-          })
-          continue
-        }
+      const frozen = frozenContent(el.loc.source)
+      if (frozen) {
+        const index = literals.push(frozen.content) - 1
+        edits.push({
+          start: el.loc.start.offset,
+          end: el.loc.end.offset,
+          value:
+            frozen.opening.replace(
+              frozenAttribute,
+              ' v-html="__vd_frozen[' + index + ']"',
+            ) + frozen.closing,
+        })
+        continue
       }
       if (!assets) {
         visit(el.children)
@@ -100,7 +113,12 @@ export function bindMedia(source: string, assets = true) {
         declarations +
         '</script>\n',
     })
-  for (const { start, end, value } of edits.sort((a, b) => b.start - a.start))
-    source = source.slice(0, start) + value + source.slice(end)
-  return source
+  const parts: string[] = []
+  let cursor = 0
+  for (const { start, end, value } of edits.sort((a, b) => a.start - b.start)) {
+    parts.push(source.slice(cursor, start), value)
+    cursor = end
+  }
+  parts.push(source.slice(cursor))
+  return parts.join('')
 }

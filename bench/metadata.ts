@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 export function metadata(root: string) {
   const pages = new Map<string, unknown>()
   const folder = join(root, 'assets')
-  for (const name of readdirSync(folder).filter((n) => n.endsWith('.lean.js'))) {
+  for (const name of readdirSync(folder).filter((n) => /\.md\.[\w-]+\.js$/.test(n))) {
     const code = readFileSync(join(folder, name), 'utf8')
     for (const node of parseAst(code).body) {
       if (node.type !== 'VariableDeclaration') continue
