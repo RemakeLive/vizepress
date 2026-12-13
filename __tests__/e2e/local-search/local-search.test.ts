@@ -54,7 +54,7 @@ describe('local search', () => {
 
     const searchResults = page.locator('#localsearch-list')
 
-    expect(await searchResults.locator('li[role=option]').count()).toBe(1)
+    expect(await searchResults.locator('a[role=option]').count()).toBe(1)
 
     expect(
       await searchResults.filter({ hasText: 'Local search included' }).count()
@@ -182,7 +182,7 @@ function waitForSearchResults(condition: {
 }) {
   return page.waitForFunction(({ text, count, minCount }) => {
     const options = [
-      ...document.querySelectorAll('#localsearch-list li[role=option]')
+      ...document.querySelectorAll('#localsearch-list a[role=option]')
     ]
 
     return (

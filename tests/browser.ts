@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { chromium, firefox, webkit, type Page } from 'playwright'
+import type axe from 'axe-core'
+
+declare global {
+  interface Window {
+    axe?: typeof axe
+  }
+}
+
+const { previewSite }: typeof import('../src/index.ts') = await import(
+  pathToFileURL(resolve('dist/index.js')).href
+)
+const browsers = [chromium, firefox, webkit]
+const names = process.argv.slice(2)
+const selected = names.length
+  ? browsers.filter((b) => names.includes(b.name()))
+  : browsers
+assert.ok(
+  !names.length || selected.length === names.length,
+  'Select chromium, firefox or webkit',
+)
+const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js')
+
+async function audit(page: Page, stage: string) {
+  await page.addScriptTag({ path: axePath })
+  const violations = await page.evaluate(async () => {
+    if (!window.axe) throw Error('Axe did not load')
+    const { violations } = await window.axe.run({
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+    })
+    return violations.map(({ id, nodes }) => ({
+      id,
+      targets: nodes.slice(0, 3).map((node) => node.target),
+      count: nodes.length,
+    }))
+  })
+  assert.deepEqual(
+    violations,
+    [],
+    stage + ' accessibility failures ' + JSON.stringify(violations),
+  )
+}
+
+async function open(page: Page, url: string) {
+  const response = await page.goto(url)
+  assert.equal(response?.status(), 200)
+  await page.waitForFunction(() =>
+    Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'),
+  )
+  await page.evaluate(async () => {
+    await document.fonts.ready
+  })
+}
+
+async function keyboard(page: Page, url: string) {
+  await open(page, url)
+  await page.keyboard.press('Tab')
+  await page.locator('.VPSkipLink:focus').waitFor()
+  await page.keyboard.press('Enter')
+  await page.locator('#VPContent:focus').waitFor()
+  await audit(page, 'Home')
+  await page.keyboard.press('Control+k')
+  await page.locator('#localsearch-input:focus').waitFor()
+  await page.keyboard.type('slots')
+  await page.locator('#localsearch-list [role=option]').first().waitFor()
+  await audit(page, 'Search')
+  await page.keyboard.press('Enter')
+  await page.waitForURL(/\/guide\/vue(?:#.*)?$/)
+  const increment = page.getByRole('button', { name: 'Add one' })
+  await increment.focus()
+  await page.keyboard.press('Space')
+  await page.getByText('Count: 4').waitFor()
+  await open(page, url + 'guide/vue')
+  await page.getByText('Count: 3').waitFor()
+  await page.locator('.VPNavBarAppearance button').focus()
+  await page.keyboard.press('Enter')
+  await page.locator('html.dark').waitFor()
+  await audit(page, 'Dark article')
+  await page.setViewportSize({ width: 390, height: 820 })
+  const menu = page.locator('.VPNavBarHamburger')
+  await menu.focus()
+  await page.keyboard.press('Enter')
+  await page.locator('.VPNavScreen').waitFor()
+  await audit(page, 'Mobile menu')
+  await page.keyboard.press('Escape')
+  await page.locator('.VPNavScreen').waitFor({ state: 'hidden' })
+  assert.ok(await menu.evaluate((el) => el === document.activeElement))
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+}
+
+const server = await previewSite({ root: resolve('examples/showcase'), port: 0 })
+try {
+  const address = server.httpServer.address()
+  assert.ok(address && typeof address !== 'string')
+  const origin = 'http://127.0.0.1:' + address.port
+  for (const engine of selected) {
+    const browser = await engine.launch()
+    try {
+      const page = await browser.newPage({
+        colorScheme: 'light',
+        reducedMotion: 'reduce',
+        viewport: { width: 1400, height: 900 },
+      })
+      const errors: string[] = []
+      page.setDefaultTimeout(8000)
+      await page.route('**/*', (route) => {
+        const url = new URL(route.request().url())
+        if (url.origin === origin) return route.continue()
+        errors.push(url.href)
+        return route.abort()
+      })
+      page.on('pageerror', (err) => errors.push(err.message))
+      page.on('console', (message) => {
+        if (/hydration/i.test(message.text())) errors.push(message.text())
+      })
+      await keyboard(page, origin + '/')
+      assert.deepEqual(errors, [])
+      console.log(
+        'Passed keyboard, accessibility and hydration checks in',
+        engine.name(),
+        browser.version(),
+      )
+    } finally {
+      await browser.close()
+    }
+  }
+} finally {
+  await server.close()
+}

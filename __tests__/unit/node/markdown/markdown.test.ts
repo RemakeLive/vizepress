@@ -103,6 +103,13 @@ describe('node/markdown/markdown', () => {
       const enabled = await render(src, { image: { lazyLoad: true } })
       expect(enabled).toContain('loading="lazy"')
 
+      const legacy = await render(src, { image: { lazyLoading: true } })
+      expect(legacy).toContain('loading="lazy"')
+      const explicit = await render(src, {
+        image: { lazyLoading: true, lazyLoad: false }
+      })
+      expect(explicit).not.toContain('loading="lazy"')
+
       const disabled = await render(src, { image: false })
       expect(disabled).not.toContain('loading="lazy"')
     })

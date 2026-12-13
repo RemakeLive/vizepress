@@ -377,6 +377,17 @@ describe('node/markdown/plugins/include', () => {
     expect(html).toContain('@include: ./b.md')
   })
 
+  test('preserves missing includes in code samples and expands them once created', async () => {
+    const example = '~~~~md\n<!--@include: ./parts/basics.md{2,}-->\n~~~~\n'
+    const sample = await render(example)
+    expect(sample.html).toContain('parts/basics.md{2,}')
+    await write('parts/basics.md', 'first\nsecond\n')
+    const actual = await render(example)
+    expect(actual.html).toContain('second')
+    expect(actual.html).not.toContain('parts/basics.md')
+    await expect(render(example + '\n<!--@include: ./absent.md-->')).rejects.toThrow('Include file not found')
+  })
+
   test('throws when the file is missing, recording it as a dependency', async () => {
     const env: MarkdownEnv = {
       path: path.join(root, 'index.md'),

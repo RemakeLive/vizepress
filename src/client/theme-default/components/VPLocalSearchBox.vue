@@ -113,7 +113,8 @@ const showDetailedList = useLocalStorage(
 const disableDetailedView = computed(() => {
   return (
     theme.value.search?.provider === 'local' &&
-    theme.value.search.options?.detailedView === false
+    (theme.value.search.options?.disableDetailedView === true ||
+      theme.value.search.options?.detailedView === false)
   )
 })
 
@@ -348,17 +349,10 @@ onKeyStroke(['n', 'N'], (event) => {
 const router = useRouter()
 
 onKeyStroke('Enter', (e) => {
-  if (e.isComposing) return
-
-  if (e.target instanceof HTMLButtonElement && e.target.type !== 'submit')
-    return
+  if (e.isComposing || e.target !== searchInput.value) return
+  e.preventDefault()
 
   const selectedPackage = results.value[selectedIndex.value]
-  if (e.target instanceof HTMLInputElement && !selectedPackage) {
-    e.preventDefault()
-    return
-  }
-
   if (selectedPackage) {
     router.go(withBase(selectedPackage.id))
     emit('close')
@@ -451,10 +445,8 @@ function onMouseMove(e: MouseEvent) {
   <Teleport to="body">
     <div
       ref="el"
-      role="button"
-      :aria-owns="results?.length ? 'localsearch-list' : undefined"
-      aria-expanded="true"
-      aria-haspopup="listbox"
+      role="dialog"
+      aria-modal="true"
       aria-labelledby="localsearch-label"
       class="VPLocalSearchBox"
     >
@@ -472,9 +464,11 @@ function onMouseMove(e: MouseEvent) {
             for="localsearch-input"
           >
             <span aria-hidden="true" class="vpi-search search-icon local-search-icon" />
+            <span class="visually-hidden">{{ translate('button.buttonText') }}</span>
           </label>
           <div class="search-actions before">
             <button
+              type="button"
               class="back-button"
               :title="translate('modal.backButtonTitle')"
               @click="$emit('close')"
@@ -485,8 +479,10 @@ function onMouseMove(e: MouseEvent) {
           <input
             ref="searchInput"
             v-model="filterText"
-            :aria-activedescendant="selectedIndex > -1 ? 'localsearch-item-' + selectedIndex : undefined"
-            aria-autocomplete="both"
+            role="combobox"
+            :aria-expanded="results.length > 0"
+            :aria-activedescendant="results[selectedIndex] ? 'localsearch-item-' + selectedIndex : undefined"
+            aria-autocomplete="list"
             :aria-controls="results?.length ? 'localsearch-list' : undefined"
             aria-labelledby="localsearch-label"
             autocapitalize="off"
@@ -513,6 +509,7 @@ function onMouseMove(e: MouseEvent) {
               v-if="!disableDetailedView"
               class="toggle-layout-button"
               type="button"
+              :aria-pressed="showDetailedList"
               :class="{ 'detailed-list': showDetailedList }"
               :title="translate('modal.displayDetails')"
               @click="
@@ -546,11 +543,13 @@ function onMouseMove(e: MouseEvent) {
           <li
             v-for="(p, index) in results"
             :key="p.id"
-            :id="'localsearch-item-' + index"
-            :aria-selected="selectedIndex === index ? 'true' : 'false'"
-            role="option"
+            role="presentation"
           >
             <a
+              :id="'localsearch-item-' + index"
+              :aria-selected="selectedIndex === index ? 'true' : 'false'"
+              role="option"
+              tabindex="-1"
               :href="withBase(p.id)"
               class="result"
               :class="{
@@ -598,22 +597,25 @@ function onMouseMove(e: MouseEvent) {
 
         <div class="search-keyboard-shortcuts">
           <span>
-            <kbd :aria-label="translate('modal.footer.navigateUpKeyAriaLabel')">
-              <span class="vpi-arrow-up navigate-icon" />
+            <kbd>
+              <span class="visually-hidden">{{ translate('modal.footer.navigateUpKeyAriaLabel') }}</span>
+              <span aria-hidden="true" class="vpi-arrow-up navigate-icon" />
             </kbd>
-            <kbd :aria-label="translate('modal.footer.navigateDownKeyAriaLabel')">
-              <span class="vpi-arrow-down navigate-icon" />
+            <kbd>
+              <span class="visually-hidden">{{ translate('modal.footer.navigateDownKeyAriaLabel') }}</span>
+              <span aria-hidden="true" class="vpi-arrow-down navigate-icon" />
             </kbd>
             {{ translate('modal.footer.navigateText') }}
           </span>
           <span>
-            <kbd :aria-label="translate('modal.footer.selectKeyAriaLabel')">
-              <span class="vpi-corner-down-left navigate-icon" />
+            <kbd>
+              <span class="visually-hidden">{{ translate('modal.footer.selectKeyAriaLabel') }}</span>
+              <span aria-hidden="true" class="vpi-corner-down-left navigate-icon" />
             </kbd>
             {{ translate('modal.footer.selectText') }}
           </span>
           <span>
-            <kbd :aria-label="translate('modal.footer.closeKeyAriaLabel')">esc</kbd>
+            <kbd><span aria-hidden="true">esc</span><span class="visually-hidden">{{ translate('modal.footer.closeKeyAriaLabel') }}</span></kbd>
             {{ translate('modal.footer.closeText') }}
           </span>
         </div>

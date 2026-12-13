@@ -150,7 +150,7 @@ export async function createVitePressPlugin(
           __VP_LOCAL_SEARCH__: site.themeConfig?.search?.provider === 'local',
           __ALGOLIA__:
             site.themeConfig?.search?.provider === 'algolia' ||
-            !!site.themeConfig?.algolia, // legacy
+            (!site.themeConfig?.search && !!site.themeConfig?.algolia),
           __CARBON__: !!site.themeConfig?.carbonAds,
           __ASSETS_DIR__: JSON.stringify(siteConfig.assetsDir),
           __ASSETS_BASE__: JSON.stringify(siteConfig.assetsBase ?? ''),

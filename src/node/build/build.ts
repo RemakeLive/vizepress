@@ -350,6 +350,13 @@ async function generateMetadataScript(
       : `window.__VP_SITE_DATA__=JSON.parse(${siteDataString});`
   }`
 
+  if (config.metaChunk === false) {
+    // HTML parses the script boundary before the browser decodes the
+    // embedded JSON. Escape a literal closing tag even in a trusted title.
+    const safe = metadataContent.replace(/<\/script/gi, (tag) => '<\\/' + tag.slice(2))
+    return { html: `<script>${safe}</script>`, inHead: false }
+  }
+
   const metadataFile = path.join(
     config.assetsDir,
     'chunks',

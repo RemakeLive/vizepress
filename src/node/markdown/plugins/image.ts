@@ -16,12 +16,14 @@ export interface Options {
    * @default false
    */
   lazyLoad?: boolean
+  /** VitePress 1.x spelling. The explicit lazyLoad setting takes precedence. */
+  lazyLoading?: boolean
 }
 
 export const imagePlugin = (
   md: MarkdownItAsync,
   publicDir: string,
-  { lazyLoad }: Options = {}
+  { lazyLoading, lazyLoad = lazyLoading }: Options = {}
 ) => {
   const imageRule = md.renderer.rules.image!
   md.renderer.rules.image = (tokens, idx, options, env: MarkdownEnv, self) => {

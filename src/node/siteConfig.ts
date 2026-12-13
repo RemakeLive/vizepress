@@ -244,6 +244,8 @@ export interface UserConfig<
    * @see https://vitepress.dev/guide/mpa-mode
    */
   mpa?: boolean
+  /** Emit page metadata in its own module. Set false for VitePress 1.x inline metadata. */
+  metaChunk?: boolean
   /**
    * Don't fail builds due to dead links. Accepts `true` (ignore all),
    * `'localhostLinks'` (only ignore localhost links), or an array of
@@ -354,6 +356,7 @@ export interface SiteConfig<ThemeConfig = any> extends Pick<
   | 'shouldPreload'
   | 'router'
   | 'mpa'
+  | 'metaChunk'
   | 'lastUpdated'
   | 'ignoreDeadLinks'
   | 'cleanUrls'

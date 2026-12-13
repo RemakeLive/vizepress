@@ -24,7 +24,7 @@ const provider = __ALGOLIA__ ? 'algolia' : __VP_LOCAL_SEARCH__ ? 'local' : ''
 
 const algoliaOptions = smartComputed<DefaultTheme.AlgoliaSearchOptions>(() => {
   return resolveOptionsForLanguage(
-    theme.value.search?.options || {},
+    theme.value.search?.options ?? theme.value.algolia ?? {},
     localeIndex.value,
     lang.value
   )
@@ -158,7 +158,7 @@ function isEditingContent(event: KeyboardEvent): boolean {
 </script>
 
 <template>
-  <div class="VPNavBarSearch">
+  <div class="VPNavBarSearch" :id="provider === 'local' ? 'local-search' : undefined">
     <template v-if="provider === 'algolia'">
       <VPNavBarSearchButton
         v-if="resolvedMode.showKeywordSearch"

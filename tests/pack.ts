@@ -57,25 +57,47 @@ try {
       )
       await writeFile(
         configPath,
-        (await readFile(configPath, 'utf8')).replace(
-          'cleanUrls: true,',
-          'cleanUrls: true, scrollOffset: 80,',
-        ),
+        (await readFile(configPath, 'utf8'))
+          .replace(
+            'cleanUrls: true,',
+            'cleanUrls: true, scrollOffset: 80, metaChunk: false,',
+          )
+          .replace('math: true', `math: true, codeCopyButtonTitle: 'Copy "example"'`)
+          .replace(
+            "outline: { level: [2, 3], label: 'On this page' }",
+            "outlineTitle: 'Legacy outline', legacyProbe: 'Before</script>after'",
+          )
+          .replace(
+            "provider: 'local'",
+            "provider: 'local', options: { disableDetailedView: true }",
+          ),
       )
       await writeFile(
         resolve(root, 'legacy.md'),
         `# Legacy theme
 
 <script setup lang="ts">
-import { getScrollOffset } from 'vitepress'
-import { useSidebar, useLocalNav } from 'vitepress/theme'
+import { getScrollOffset, useData } from 'vitepress'
+import { useSidebar } from 'vitepress/dist/client/theme-default/composables/sidebar.js'
+import { useLocalNav } from 'vitepress/dist/client/theme-default/composables/local-nav.js'
+import { useAside } from 'vitepress/dist/client/theme-default/composables/aside.js'
+import BarMenu from 'vitepress/dist/client/theme-default/components/VPNavBarMenuGroup.vue'
+import ScreenMenu from 'vitepress/dist/client/theme-default/components/VPNavScreenMenuGroup.vue'
+import Moon from 'vitepress/dist/client/theme-default/components/icons/VPIconMoon.vue'
 const { hasSidebar } = useSidebar()
 const { hasLocalNav } = useLocalNav()
+const { theme } = useData()
+const { isAsideEnabled } = useAside()
+const items = [{ text: 'Read the guide', link: '/guide/start' }]
 </script>
 
 ## Section
 
-<p id="state">{{ getScrollOffset() }} {{ hasSidebar }} {{ hasLocalNav }}</p>
+<p id="state">{{ getScrollOffset() }} {{ hasSidebar }} {{ hasLocalNav }} {{ isAsideEnabled }}</p>
+<p id="site-value">{{ theme.legacyProbe }}</p>
+<Moon id="legacy-icon" />
+<BarMenu :item="{ text: 'Desktop versions', items }" />
+<ScreenMenu text="Mobile versions" :items="items" />
 `,
       )
     }
@@ -168,7 +190,7 @@ const { hasLocalNav } = useLocalNav()
     )
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('console', (msg) => {
-      if (/hydration/i.test(msg.text())) errors.push(msg.text())
+      if (/hydration/i.test(msg.text())) errors.push(page.url() + ' ' + msg.text())
     })
     page.on('request', (req) => {
       if (
@@ -184,6 +206,7 @@ const { hasLocalNav } = useLocalNav()
         Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'),
       )
       if (configured) {
+        assert.equal((await read('index.html')).includes('chunks/metadata.'), !legacy)
         await page.locator('.VPHero img').first().waitFor()
         assert.ok(
           await page
@@ -228,8 +251,35 @@ const { hasLocalNav } = useLocalNav()
         await page.locator('main mjx-container svg').first().waitFor()
         assert.match(await read('guide/markdown.html'), /<mjx-container/)
         if (legacy) {
+          await page.setViewportSize({ width: 1440, height: 920 })
+          await page
+            .locator('.outline-title', { hasText: 'Legacy outline' })
+            .first()
+            .waitFor()
+          assert.equal(
+            await page.locator('button.copy').first().getAttribute('title'),
+            'Copy "example"',
+          )
+          await page.keyboard.press('Control+k')
+          await page.locator('#localsearch-input').waitFor()
+          assert.equal(await page.locator('.toggle-layout-button').count(), 0)
+          await page.keyboard.press('Escape')
           await page.goto(url + 'legacy')
-          await page.locator('#state', { hasText: '80 true true' }).waitFor()
+          await page.locator('#state', { hasText: '80 true true true' }).waitFor()
+          await page.locator('svg#legacy-icon').waitFor({ state: 'attached' })
+          assert.match(
+            await page.locator('#site-value').innerText(),
+            /Before<\/script>after/,
+          )
+          for (const name of ['Desktop versions', 'Mobile versions']) {
+            const button = page.getByRole('button', { name })
+            await button.press('Enter')
+            const group = button.locator('..')
+            const link = group.getByRole('link', { name: 'Read the guide' })
+            await link.waitFor()
+            assert.equal(await link.getAttribute('href'), base + 'guide/start')
+            await button.press('Enter')
+          }
         }
       } else if (name === 'guide') {
         await page.getByText('Read the guide').click()

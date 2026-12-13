@@ -15,6 +15,7 @@ async function inspect(root: string, file: string) {
   const document = parse(await readFile(join(root, file), 'utf8'))
   const anchors: string[] = []
   const links: string[] = []
+  const articleLinks: string[] = []
   const prose: string[] = []
   const metadata: string[] = []
   function visit(node: DefaultTreeAdapterMap['node'], inside = false) {
@@ -26,14 +27,24 @@ async function inspect(root: string, file: string) {
         metadata.push(attr('content') ?? '')
       if (node.tagName === 'title')
         metadata.push(node.childNodes.map((n) => ('value' in n ? n.value : '')).join(''))
-      if (node.tagName === 'a' && attr('href')) links.push(attr('href')!)
+      if (node.tagName === 'a' && attr('href')) {
+        links.push(attr('href')!)
+        if (inside) articleLinks.push(attr('href')!)
+      }
       if (inside && /^h[1-6]$/.test(node.tagName)) anchors.push(attr('id') ?? '')
     }
     if (inside && 'value' in node) prose.push(node.value)
     if ('childNodes' in node) for (const child of node.childNodes) visit(child, inside)
   }
   visit(document)
-  return { metadata, anchors, links, prose: prose.join('').replace(/\s+/g, ' ').trim() }
+  return {
+    metadata,
+    anchors,
+    links,
+    articleLinks,
+    destinations: [...new Set(links)].sort(),
+    prose: prose.join('').replace(/\s+/g, ' ').trim(),
+  }
 }
 const files = await routes(original)
 assert.ok(files.length)
@@ -44,7 +55,14 @@ const failures = new Map<string, string[]>()
 for (const file of files) {
   const a = await inspect(original, file)
   const b = await inspect(candidate, file)
-  for (const key of ['metadata', 'anchors', 'links', 'prose'] as const) {
+  for (const key of [
+    'metadata',
+    'anchors',
+    'links',
+    'articleLinks',
+    'destinations',
+    'prose',
+  ] as const) {
     if (JSON.stringify(a[key]) !== JSON.stringify(b[key])) {
       if (!failures.has(key)) failures.set(key, [])
       const errors = failures.get(key)!

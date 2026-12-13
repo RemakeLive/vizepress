@@ -65,6 +65,8 @@ export namespace DefaultTheme {
      * @default 2
      */
     outline?: Outline | Outline['level'] | false
+    /** @deprecated Use outline.label. */
+    outlineTitle?: string
 
     /**
      * The nav items.
@@ -92,6 +94,8 @@ export namespace DefaultTheme {
     editLink?: EditLink
 
     lastUpdated?: LastUpdatedOptions
+    /** @deprecated Use lastUpdated.text. */
+    lastUpdatedText?: string
 
     /**
      * Set custom prev/next labels.
@@ -172,6 +176,8 @@ export namespace DefaultTheme {
     search?:
       | { provider: 'local'; options?: LocalSearchOptions }
       | { provider: 'algolia'; options: AlgoliaSearchOptions }
+    /** @deprecated Use search.provider and search.options. */
+    algolia?: AlgoliaSearchOptions
 
     /**
      * The carbon ads options. Leave it undefined to disable the ads feature.
@@ -420,6 +426,8 @@ export namespace DefaultTheme {
      * @default 'auto'
      */
     detailedView?: boolean | 'auto'
+    /** @deprecated Use detailedView: false. */
+    disableDetailedView?: boolean
 
     /**
      * @default false

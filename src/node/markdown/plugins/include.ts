@@ -78,6 +78,8 @@ async function processIncludes(
     const [m, , rawOffset] = args
     let [, m1] = args
     if (!m1.length) return m
+    const offset = Number(rawOffset)
+    const inFence = fenced || isInsideFence(src, offset)
 
     const fail = (message: string): string => {
       if (!options.silent) throw new Error(message)
@@ -108,6 +110,10 @@ async function processIncludes(
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
       if (code === 'ENOENT') {
+        // A fenced example can document an include that only exists in
+        // the reader's project. Keep it literal, but keep watching the
+        // dependency so a real snippet can replace it on the next edit.
+        if (inFence) return m
         return fail(`Include file not found: ${includePath}`)
       }
       if (code === 'EISDIR') {
@@ -155,10 +161,6 @@ async function processIncludes(
       }
       lines = lines.slice(start - 1, end)
     }
-
-    // everything included from inside a fence is code, at any depth
-    const offset = rawOffset as unknown as number
-    const inFence = fenced || isInsideFence(src, offset)
 
     // recursively process includes in the content
     const expanded = await processIncludes(

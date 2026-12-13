@@ -14,6 +14,7 @@ export function resolveTitle(theme: DefaultTheme.Config): string {
     (typeof theme.outline === 'object' &&
       !Array.isArray(theme.outline) &&
       theme.outline.label) ||
+    theme.outlineTitle ||
     'On this page'
   )
 }

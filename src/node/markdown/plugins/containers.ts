@@ -1,4 +1,4 @@
-import { container } from '@mdit/plugin-container'
+import { container } from './containerBlock.js'
 import type { MarkdownItAsync } from 'markdown-it-async'
 import type { RenderRule } from 'markdown-it/lib/renderer.mjs'
 import type Token from 'markdown-it/lib/token.mjs'

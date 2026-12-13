@@ -158,3 +158,6 @@ export function useSidebarItemControl(
     toggle
   }
 }
+
+// Compatibility with themes that import the VitePress 1.x module directly.
+export { useSidebar } from './layout.js'

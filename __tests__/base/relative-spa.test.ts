@@ -53,13 +53,13 @@ describe('relative base served from a deep subpath', () => {
     await t.page.click('.VPNavBarSearchButton')
     const input = await t.page.waitForSelector('input#localsearch-input')
     await input.type('xylophone')
-    await t.page.waitForSelector('#localsearch-list li[role=option] a')
+    await t.page.waitForSelector('#localsearch-list a[role=option]')
     const href = await t.page.getAttribute(
-      '#localsearch-list li[role=option] a',
+      '#localsearch-list a[role=option]',
       'href'
     )
     expect(href).toBe(`${SUB_PREFIX}sub/deep/page2.html#deep-heading`)
-    await t.page.click('#localsearch-list li[role=option] a')
+    await t.page.click('#localsearch-list a[role=option]')
     await t.page.waitForFunction(() =>
       document.querySelector('h1')?.textContent?.includes('Deep page')
     )

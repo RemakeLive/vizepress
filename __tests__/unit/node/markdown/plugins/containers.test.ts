@@ -24,6 +24,28 @@ async function render(
 }
 
 describe('node/markdown/plugins/containers', () => {
+  test('keeps an indented closing marker out of the article', async () => {
+    const html = await render('::: warning\n   body\n   :::\n\nafter')
+    expect(html).not.toContain(':::')
+    expect(html).toContain('<p>body</p>\n</div>\n<p>after</p>')
+  })
+
+  test('keeps closing markers literal inside fenced examples', async () => {
+    for (const fence of ['```', '~~~~']) {
+      const html = await render([
+        '::: details', fence + 'md', '::: tip', 'code', ':::', fence,
+        '', 'still inside', ':::', 'after'
+      ].join('\n'))
+      expect(html).toContain('::: tip\ncode\n:::')
+      expect(html).toContain('<p>still inside</p>\n</details>\n<p>after</p>')
+    }
+  })
+
+  test('pairs nested containers and respects marker width', async () => {
+    const html = await render(':::: details\n::: tip\nbody\n:::\n\ntail\n::::\nafter')
+    expect(html).toContain('<p>body</p>\n</div>\n<p>tail</p>\n</details>\n<p>after</p>')
+  })
+
   test('renders built-in containers with default titles', async () => {
     const src = [
       'tip',

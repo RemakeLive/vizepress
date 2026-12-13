@@ -51,9 +51,9 @@ describe('assetsBase with a separate cdn origin', () => {
     await t.page.click('.VPNavBarSearchButton')
     const input = await t.page.waitForSelector('input#localsearch-input')
     await input.type('xylophone')
-    await t.page.waitForSelector('#localsearch-list li[role=option] a')
+    await t.page.waitForSelector('#localsearch-list a[role=option]')
     expect(
-      await t.page.getAttribute('#localsearch-list li[role=option] a', 'href')
+      await t.page.getAttribute('#localsearch-list a[role=option]', 'href')
     ).toBe('/sub/deep/page2.html#deep-heading')
   })
 

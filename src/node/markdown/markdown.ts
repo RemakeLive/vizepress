@@ -198,6 +198,8 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
    * @default { tooltipText: 'Copy code', copiedText: 'Copied' }
    */
   codeCopyButton?: CodeCopyButtonOptions
+  /** @deprecated Use codeCopyButton.tooltipText. */
+  codeCopyButtonTitle?: string
   /**
    * Custom language labels for display.
    * Overrides the default language label shown in code blocks.
@@ -393,7 +395,7 @@ export async function createMarkdownRenderer(
 
   const theme = options.theme ?? { light: 'github-light', dark: 'github-dark' }
   const codeCopyButton = {
-    tooltipText: options.codeCopyButton?.tooltipText || 'Copy code',
+    tooltipText: options.codeCopyButton?.tooltipText || options.codeCopyButtonTitle || 'Copy code',
     copiedText: options.codeCopyButton?.copiedText || 'Copied'
   }
 

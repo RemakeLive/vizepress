@@ -43,8 +43,8 @@ export function preWrapperPlugin(md: MarkdownItAsync, options: Options) {
 
     return (
       `<div class="language-${lang}${active}" dir="ltr">` +
-      `<button title="${tooltipText}" data-copied="${copiedText}" class="copy"></button>` +
-      `<span class="lang">${label}</span>` +
+      `<button title="${md.utils.escapeHtml(tooltipText)}" data-copied="${md.utils.escapeHtml(copiedText)}" class="copy"></button>` +
+      `<span class="lang">${md.utils.escapeHtml(label)}</span>` +
       fence(...args) +
       '</div>'
     )
