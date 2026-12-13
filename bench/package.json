@@ -1,6 +1,0 @@
-{
-  "name": "vizedocs-benchmarks",
-  "private": true,
-  "type": "module",
-  "dependencies": {"pagefind": "1.4.0"}
-}

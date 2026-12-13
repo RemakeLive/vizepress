@@ -50,11 +50,10 @@ The [decision report](../specs/native-results.md) compares each experiment with 
 
 ### Run the experiments
 
-Use the locked Bun dependencies, Node with built-in TypeScript support, Chromium from Playwright, and a Rust toolchain with the `wasm32-unknown-unknown` target. Install the benchmark-only Pagefind dependency separately. The normal package does not depend on Pagefind or Cargo. Run from the repository root.
+Use the locked Bun dependencies, Node with built-in TypeScript support, Chromium from Playwright, and a Rust toolchain with the `wasm32-unknown-unknown` target. The root lockfile pins Pagefind as a development dependency for these experiments. The normal package does not depend on Pagefind or Cargo. Run from the repository root.
 
 ```sh
 bun ci
-(cd bench && bun ci --ignore-scripts)
 rustup target add wasm32-unknown-unknown
 npm run bench:native -- /tmp/vizedocs-run /path/to/local/Tiktok-Live-APPv3
 ```
