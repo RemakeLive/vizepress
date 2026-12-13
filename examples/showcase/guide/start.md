@@ -4,17 +4,17 @@ Build a small handbook with a home page, a setup guide and local search. If you 
 
 ## Install the archive
 
-Use Node.js 22.18 or newer. Run `npm pack --offline` in the prepared Vize Docs checkout. Copy the generated archive to a new project directory. In that directory, run the following commands with the dependencies cached.
+Use Node.js 22.18 or newer. Run `npm pack --offline` in the prepared VizePress checkout. Copy the generated archive to a new project directory. In that directory, run the following commands with the dependencies cached.
 
 ```sh
 npm init -y
 npm pkg set type=module
 npm install --offline vue@3.5.47
-npm install --offline --save-dev ./tiktools-vize-docs-0.1.0-alpha.0.tgz
+npm install --offline --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tgz
 ```
 
 ::: tip Prefer a generated project?
-Run `npx --no-install vizedocs init docs`, accept the default source directory and choose the default theme. Then skip to [Start the server](#start-the-server). The remaining tutorial creates the files by hand.
+Run `npx --no-install vizepress init docs`, accept the default source directory and choose the default theme. Then skip to [Start the server](#start-the-server). The remaining tutorial creates the files by hand.
 :::
 
 ## Create a page
@@ -37,10 +37,10 @@ Create `docs/guide/setup.md` with a stable link target.
 Open a terminal and check that Node.js is installed.
 ```
 
-Add `docs/.vizedocs/config.ts` to set the title and enable search.
+Add `docs/.vizepress/config.ts` to set the title and enable search.
 
 ```ts{4,6}
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   title: 'Handbook',
@@ -57,7 +57,7 @@ export default defineConfig({
 ## Start the server
 
 ```sh
-npx --no-install vizedocs dev docs
+npx --no-install vizepress dev docs
 ```
 
 Open the URL printed by Vite. Edit a heading and save the file. The browser should update automatically. With the handwritten example, press Ctrl+K or Command+K, search for **installation** and press Enter. The result should take you to the matching heading.
@@ -67,10 +67,10 @@ Open the URL printed by Vite. Edit a heading and save the file. The browser shou
 Stop the development server with Ctrl+C. Build the static site, then serve it locally.
 
 ```sh
-npx --no-install vizedocs build docs
-npx --no-install vizedocs preview docs
+npx --no-install vizepress build docs
+npx --no-install vizepress preview docs
 ```
 
-Check `docs/.vizedocs/dist/` and reload a nested URL in the preview. For a site mounted under a subpath, set the same [base path](./configuration.md#base-paths) in development and production.
+Check `docs/.vizepress/dist/` and reload a nested URL in the preview. For a site mounted under a subpath, set the same [base path](./configuration.md#base-paths) in development and production.
 
 Next, try [writing Markdown](./markdown.md) or [embedding a Vue component](./vue.md).

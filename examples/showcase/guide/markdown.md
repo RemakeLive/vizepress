@@ -25,11 +25,11 @@ Switch tabs to compare a build command with a typed API call.
 ::: code-group
 
 ```sh [CLI]
-npx --no-install vizedocs build docs --base /manual/
+npx --no-install vizepress build docs --base /manual/
 ```
 
 ```ts [TypeScript]
-import { buildSite } from '@tiktools/vize-docs'
+import { buildSite } from '@remakelive/vizepress'
 await buildSite({ root: 'docs', base: '/manual/' })
 ```
 
@@ -38,7 +38,7 @@ await buildSite({ root: 'docs', base: '/manual/' })
 ## Highlight changes {#changes}
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 const previous = defineConfig({ base: '/' }) // [!code --]
 const current = defineConfig({ base: '/manual/' }) // [!code ++]

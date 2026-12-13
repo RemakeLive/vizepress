@@ -1,4 +1,4 @@
-# Vize Docs technical documentation
+# VizePress technical documentation
 
 For a working site, [start with the showcase](../README.md#run-the-showcase), [configure your project](../CONFIGURATION.md) or [try an existing site](../MIGRATION.md). This index covers implementation decisions, test evidence and remaining release work.
 

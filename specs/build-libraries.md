@@ -2,7 +2,7 @@
 
 [Measured results](build-library-results.md) cover 84 production builds and 168 local browser checks.
 
-The five libraries ship as TypeScript subpath exports of `@tiktools/vize-docs`. They share one optional Node addon. None requires a TikTools checkout or an installed Rust toolchain at runtime. Each optimization is off unless explicitly enabled for a production build. Development and hot updates retain Vite's normal invalidation behavior.
+The five libraries ship as TypeScript subpath exports of `@remakelive/vizepress`. They share one optional Node addon. None requires a TikTools checkout or an installed Rust toolchain at runtime. Each optimization is off unless explicitly enabled for a production build. Development and hot updates retain Vite's normal invalidation behavior.
 
 ## Try the libraries locally
 

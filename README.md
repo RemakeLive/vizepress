@@ -1,8 +1,8 @@
-# Vize Docs
+# VizePress
 
 Build a searchable static site from Markdown and Vue components. Vite serves the development site and bundles the browser and server code. Vize compiles Vue components, including the ones generated from Markdown. Vue renders HTML for each page and hydrates interactive examples in the browser.
 
-**Source alpha** · `@tiktools/vize-docs` is available from this checkout as an npm archive. The package remains private and unpublished. A site can use it without a TikTools checkout or a Rust toolchain.
+**Source alpha** · `@remakelive/vizepress` is available from this checkout as an npm archive. The package remains private and unpublished. A site can use it without a TikTools checkout or a Rust toolchain.
 
 [Run the showcase](#run-the-showcase) · [Create a site](#create-a-site) · [Migrate an existing site](MIGRATION.md) · [Configure a project](CONFIGURATION.md) · [Review benchmarks](specs/README.md)
 
@@ -11,8 +11,8 @@ Build a searchable static site from Markdown and Vue components. Vite serves the
 Use Node.js 22.18 or newer and Bun. Clone the repository once, then install the locked dependencies and start the development server.
 
 ```sh
-git clone https://github.com/RemakeLive/vize-docs.git
-cd vize-docs
+git clone https://github.com/RemakeLive/vizepress.git
+cd vizepress
 bun ci
 npm run example
 ```
@@ -21,7 +21,7 @@ If you already have this checkout, start at `bun ci`. Use `bun ci --offline` if 
 
 1. Choose **Get started**, then **Vue components**. Click **Add one** to see the count change.
 2. Press Ctrl+K or Command+K and search for `slots`. Select a result with the arrow keys and press Enter.
-3. Edit [the guide](examples/showcase/guide/start.md) to try a live update. The [site configuration](examples/showcase/.vizedocs/config.ts) controls navigation, search, math and public exports.
+3. Edit [the guide](examples/showcase/guide/start.md) to try a live update. The [site configuration](examples/showcase/.vizepress/config.ts) controls navigation, search, math and public exports.
 
 Stop the server with Ctrl+C. Build and preview the static output from the repository root.
 
@@ -30,7 +30,7 @@ node dist/cli.js build examples/showcase
 node dist/cli.js preview examples/showcase
 ```
 
-The site is in `examples/showcase/.vizedocs/dist/`. Preview listens on [http://127.0.0.1:4173/](http://127.0.0.1:4173/) by default.
+The site is in `examples/showcase/.vizepress/dist/`. Preview listens on [http://127.0.0.1:4173/](http://127.0.0.1:4173/) by default.
 
 ## Create a site
 
@@ -40,15 +40,15 @@ In the renderer checkout, run `npm pack --offline`. Copy the generated `.tgz` fi
 npm init -y
 npm pkg set type=module
 npm install vue@3.5.47
-npm install --save-dev ./tiktools-vize-docs-0.1.0-alpha.0.tgz
-npx --no-install vizedocs init docs
-npx --no-install vizedocs dev docs
+npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tgz
+npx --no-install vizepress init docs
+npx --no-install vizepress dev docs
 ```
 
-Accept `docs` as the Markdown directory and choose the default theme. Edit `docs/index.md` to change the home page. The scaffold uses TypeScript. A minimal `docs/.vizedocs/config.ts` can be as short as this.
+Accept `docs` as the Markdown directory and choose the default theme. Edit `docs/index.md` to change the home page. The scaffold uses TypeScript. A minimal `docs/.vizepress/config.ts` can be as short as this.
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   title: 'Handbook',
@@ -56,13 +56,13 @@ export default defineConfig({
 })
 ```
 
-Run `npx --no-install vizedocs build docs` and `npx --no-install vizedocs preview docs` to check the generated site. Reserve the output directory for generated files. A successful build replaces its contents, and a failed render leaves the previous site available.
+Run `npx --no-install vizepress build docs` and `npx --no-install vizepress preview docs` to check the generated site. Reserve the output directory for generated files. A successful build replaces its contents, and a failed render leaves the previous site available.
 
 ## Migrate an existing site
 
-To evaluate the renderer with minimal edits, install the archive under your existing `vitepress` dependency name in a disposable copy. Keep the `.vitepress` folder, scripts, imports, and output paths. The same archive includes both command names. The [migration guide](MIGRATION.md) covers the exact manifest edit, optional features, 1.x settings, checks and rollback.
+To evaluate the renderer with minimal edits, install the archive under your existing `vitepress` dependency name in a disposable copy. Keep the `.vitepress` folder, scripts, imports, and output paths. The archive also provides the `vitepress` and `vizedocs` CLI aliases and supports existing `.vizedocs` configurations. The [migration guide](MIGRATION.md) covers the exact manifest edit, optional features, 1.x settings, checks and rollback.
 
-Vize Docs is a source fork of [VitePress 2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). The runtime has no dependency on VitePress or `@vitejs/plugin-vue`. Review custom compiler transforms before switching. See [compatibility results](specs/001-migracion-del-sitio.md) for measured differences on 1.x sites.
+VizePress is a source fork of [VitePress 2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). The runtime has no dependency on VitePress or `@vitejs/plugin-vue`. Review custom compiler transforms before switching. See [compatibility results](specs/001-migracion-del-sitio.md) for measured differences on 1.x sites.
 
 ## Explore the examples
 

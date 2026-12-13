@@ -1,12 +1,12 @@
-# Move an existing site to Vize Docs
+# Move an existing site to VizePress
 
 You can try the renderer with **one dependency change** if your site already uses a compatible Vue version and has its optional integrations installed. Keep the source tree, scripts, theme imports and output directory intact for the first comparison.
 
 | Goal | Dependency name | Config | CLI |
 | --- | --- | --- | --- |
 | Test an existing site | `vitepress` | `docs/.vitepress/config.ts` | `vitepress build docs` |
-| Change the package name first | `@tiktools/vize-docs` | `docs/.vitepress/config.ts` | `vizedocs build docs` |
-| Start a new project or finish the rename | `@tiktools/vize-docs` | `docs/.vizedocs/config.ts` | `vizedocs build docs` |
+| Change the package name first | `@remakelive/vizepress` | `docs/.vitepress/config.ts` | `vizepress build docs` |
+| Start a new project or finish the rename | `@remakelive/vizepress` | `docs/.vizepress/config.ts` | `vizepress build docs` |
 
 The examples assume `docs` is your site root. Use your existing root, base path and package manager when they differ. The alpha is distributed as a local archive. An npm registry release is a separate step.
 
@@ -24,12 +24,12 @@ If the project has its own build script, use that script on both sides. It may g
 
 ## 2. Install the archive under the existing name
 
-Run `npm pack --offline` in a prepared Vize Docs checkout. Copy the resulting archive next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
+Run `npm pack --offline` in a prepared VizePress checkout. Copy the resulting archive next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./tiktools-vize-docs-0.1.0-alpha.0.tgz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tgz"
   }
 }
 ```
@@ -43,7 +43,7 @@ npx --no-install vitepress build docs
 npx --no-install vitepress preview docs
 ```
 
-The version command should identify **vizedocs**. The package provides both executable names. Install the archive under one name per project so the package manager and compiler resolve the same copy. Use `dev` and `build` directly. The `init` command creates new sites and rejects an existing configuration.
+The version command should identify **vizepress**. The package also provides `vizedocs` and `vitepress` executable aliases. Install the archive under one name per project so the package manager and compiler resolve the same copy. Use `dev` and `build` directly. The `init` command creates new sites and rejects an existing configuration.
 
 ### Check feature dependencies
 
@@ -64,7 +64,7 @@ Check both the development and static versions.
 - Exercise plugins, data loaders, custom layouts, Markdown includes, highlighted code, math and public assets that your project uses. Inspect browser and build diagnostics.
 - Review options written for the official Vue plugin. Vize compiles the Vue components. Compiler-specific plugins and imports from private internals may require changes.
 
-For an automated comparison, run the following from the Vize Docs checkout with two existing output directories. The comparison reports differences in pages, heading IDs, metadata, links, code and prose. It exits with a nonzero status on differences.
+For an automated comparison, run the following from the VizePress checkout with two existing output directories. The comparison reports differences in pages, heading IDs, metadata, links, code and prose. It exits with a nonzero status on differences.
 
 ```sh
 node tests/compare.ts /path/to/baseline /path/to/candidate
@@ -74,15 +74,15 @@ The [compatibility report](specs/001-migracion-del-sitio.md) records results for
 
 ## 4. Modernize when ready
 
-Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@tiktools/vize-docs`, keep the archive path and run `npm install --offline` again. Update Node configuration and TypeScript imports to match the installed name.
+Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@remakelive/vizepress`, keep the archive path and run `npm install --offline` again. Update Node configuration and TypeScript imports to match the installed name.
 
 | Existing import | Scoped import |
 | --- | --- |
-| `vitepress` | `@tiktools/vize-docs` |
-| `vitepress/client` | `@tiktools/vize-docs/client` |
-| `vitepress/theme` | `@tiktools/vize-docs/theme` |
-| `vitepress/theme-without-fonts` | `@tiktools/vize-docs/theme-without-fonts` |
-| `vitepress/package.json` | `@tiktools/vize-docs/package.json` |
+| `vitepress` | `@remakelive/vizepress` |
+| `vitepress/client` | `@remakelive/vizepress/client` |
+| `vitepress/theme` | `@remakelive/vizepress/theme` |
+| `vitepress/theme-without-fonts` | `@remakelive/vizepress/theme-without-fonts` |
+| `vitepress/package.json` | `@remakelive/vizepress/package.json` |
 
 Vite recognizes both public import names in bundled Markdown and theme code. Node configuration, standalone scripts, TypeScript tooling and third-party plugins may resolve dependencies before Vite aliases apply. Keep the original installation name if a plugin still requires it.
 
@@ -91,18 +91,18 @@ Update the commands in `package.json` independently of the folder rename.
 ```json
 {
   "scripts": {
-    "docs:dev": "vizedocs dev docs",
-    "docs:build": "vizedocs build docs",
-    "docs:preview": "vizedocs preview docs"
+    "docs:dev": "vizepress dev docs",
+    "docs:build": "vizepress build docs",
+    "docs:preview": "vizepress preview docs"
   }
 }
 ```
 
 ### Move configuration as one unit
 
-Move the configuration, theme, styles and any imported support files from `docs/.vitepress/` to `docs/.vizedocs/`. Leave generated cache, temporary builds and output behind. If both directories contain a config file, the `.vizedocs` configuration wins. Vize Docs selects a single directory, so keep the chosen config and theme together.
+Move the configuration, theme, styles and any imported support files from `docs/.vitepress/` or `docs/.vizedocs/` to `docs/.vizepress/`. Leave generated cache, temporary builds and output behind. If multiple directories contain config files, discovery prefers `.vizepress`, then `.vizedocs`, then `.vitepress`. VizePress selects a single directory, so keep the chosen config and theme together.
 
-Update path references in tooling, ignore rules, import aliases and the static host's output setting. Default output becomes `docs/.vizedocs/dist/`. Use `outDir` to keep a custom destination. Run the comparison again after the move.
+Update path references in tooling, ignore rules, import aliases and the static host's output setting. Default output becomes `docs/.vizepress/dist/`. Use `outDir` to keep a custom destination. Run the comparison again after the move.
 
 ### Update legacy options gradually
 

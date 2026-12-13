@@ -1,7 +1,7 @@
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
-  title: 'Vize Docs',
+  title: 'VizePress',
   description: 'Publish static Markdown guides with interactive Vue examples.',
   cleanUrls: true,
   markdown: { math: true },
@@ -41,7 +41,7 @@ export default defineConfig({
     outline: { level: [2, 3], label: 'On this page' },
     search: { provider: 'local' },
     footer: {
-      message: 'Built with Vize Docs.',
+      message: 'Built with VizePress.',
       copyright: 'Released under the MIT license.',
     },
   },

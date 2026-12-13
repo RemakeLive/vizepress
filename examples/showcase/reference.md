@@ -2,21 +2,21 @@
 
 ## Commands
 
-Run the commands in npm scripts, or prefix them with `npx --no-install` after installing the archive. For example, `npx --no-install vizedocs build docs` reads the configuration under `docs/.vizedocs/`.
+Run the commands in npm scripts, or prefix them with `npx --no-install` after installing the archive. For example, `npx --no-install vizepress build docs` reads the configuration under `docs/.vizepress/`.
 
 | Command | Purpose |
 | --- | --- |
-| `vizedocs init docs` | Create a project from a template. |
-| `vizedocs dev docs` | Start Vite for the docs root. |
-| `vizedocs build docs` | Render pages and browser assets. |
-| `vizedocs preview docs` | Serve the output locally. |
+| `vizepress init docs` | Create a project from a template. |
+| `vizepress dev docs` | Start Vite for the docs root. |
+| `vizepress build docs` | Render pages and browser assets. |
+| `vizepress preview docs` | Serve the output locally. |
 
 Use `--port 5174` to choose a development or preview port. Use the same `--base /manual/` for development, build and preview if your site lives under a nested path.
 
 ## Typed API
 
 ```ts
-import { buildSite, type Options } from '@tiktools/vize-docs'
+import { buildSite, type Options } from '@remakelive/vizepress'
 
 const options = { root: 'docs', base: '/manual/' } satisfies Options
 const { dist, pages } = await buildSite(options)

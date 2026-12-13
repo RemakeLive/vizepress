@@ -2,7 +2,7 @@
 layout: home
 search: false
 hero:
-  name: Vize Docs
+  name: VizePress
   text: Write in Markdown. Show it in Vue.
   tagline: Build a searchable handbook with live examples, highlighted code and static HTML for every page.
   image:

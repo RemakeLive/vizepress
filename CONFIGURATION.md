@@ -1,4 +1,4 @@
-# Configure Vize Docs
+# Configure VizePress
 
 [Start a site](README.md#create-a-site) · [Migrate an existing project](MIGRATION.md) · [CLI](#cli) · [Typed API](#typed-api) · [Search](#local-search) · [Optional features](#optional-features)
 
@@ -8,11 +8,12 @@ The root argument tells the CLI where to look for configuration. It also control
 
 | Layout | Command from the package directory | Default output |
 | --- | --- | --- |
-| `docs/index.md` and `docs/.vizedocs/config.ts` | `vizedocs build docs` | `docs/.vizedocs/dist/` |
-| Existing `docs/.vitepress/config.ts` | `vizedocs build docs` | `docs/.vitepress/dist/` |
-| Only `docs/index.md`, with no root page or root config | `vizedocs build .` | `dist/vizedocs/` |
+| `docs/index.md` and `docs/.vizepress/config.ts` | `vizepress build docs` | `docs/.vizepress/dist/` |
+| Existing `docs/.vizedocs/config.ts` | `vizepress build docs` | `docs/.vizedocs/dist/` |
+| Existing `docs/.vitepress/config.ts` | `vizepress build docs` | `docs/.vitepress/dist/` |
+| Only `docs/index.md`, with no root page or root config | `vizepress build .` | `dist/vizepress/` |
 
-**Configured projects.** Start with `docs/.vizedocs/config.ts`, or use `config.mts` when the containing package lacks `"type": "module"`. Configuration can also live in `.vizedocs/config/index.ts`. An existing `.vitepress` project keeps its theme and output locations. If both directories have config files, the `.vizedocs` configuration wins. A generated folder with no config cannot shadow a real config file.
+**Configured projects.** Start with `docs/.vizepress/config.ts`, or use `config.mts` when the containing package lacks `"type": "module"`. Configuration can also live in `.vizepress/config/index.ts`. Existing `.vizedocs` and `.vitepress` projects keep their theme and output locations. If multiple directories contain config files, discovery prefers `.vizepress`, then `.vizedocs`, then `.vitepress`. A generated folder with no config cannot shadow a real config file.
 
 **Simplified projects.** Pass the parent of `docs/` to use automatic navigation, local search, Markdown downloads, public assets from `public/` and global components such as `components/Counter.vue`. Component filenames must begin with a capital letter. When moving to a configured project, set these options explicitly if you need to preserve the same behavior.
 
@@ -20,15 +21,17 @@ Use trusted sources. Configuration, Markdown, plugins and Vue examples can execu
 
 ## CLI
 
-Run `npx --no-install vizedocs --help` in a project where the archive is installed. The table shows the shorter form available in npm scripts.
+Run `npx --no-install vizepress --help` in a project where the archive is installed. The table shows the shorter form available in npm scripts.
 
 | Command | Purpose |
 | --- | --- |
-| `vizedocs init docs` | Generate a TypeScript config, example pages and optional theme files in a new project. |
-| `vizedocs dev docs` | Start Vite and update the browser as you edit. |
-| `vizedocs build docs` | Create static pages, client assets and selected exports. |
-| `vizedocs preview docs` | Serve the most recent build on loopback, normally port 4173. |
-| `vizedocs --version` | Print the installed renderer and Vite versions. |
+| `vizepress init docs` | Generate a TypeScript config, example pages and optional theme files in a new project. |
+| `vizepress dev docs` | Start Vite and update the browser as you edit. |
+| `vizepress build docs` | Create static pages, client assets and selected exports. |
+| `vizepress preview docs` | Serve the most recent build on loopback, normally port 4173. |
+| `vizepress --version` | Print the installed renderer and Vite versions. |
+
+The `vizedocs` and `vitepress` executable names remain available as aliases.
 
 Use `--port 5174` to select a development or preview port. For a nested mount, use the same `--base /manual/` for all three site commands, or put `base` in the config. Configure your static host to serve extensionless paths from the matching HTML files if you enable `cleanUrls`.
 
@@ -36,10 +39,10 @@ When creating a new site, `init` checks generated files and script names before 
 
 ## Configure navigation and content
 
-This example assumes `docs/index.md` and `docs/guide/setup.md`. Save it as `docs/.vizedocs/config.ts`. Navigation links start at the site root. The renderer applies `base`.
+This example assumes `docs/index.md` and `docs/guide/setup.md`. Save it as `docs/.vizepress/config.ts`. Navigation links start at the site root. The renderer applies `base`.
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   title: 'Handbook',
@@ -100,17 +103,17 @@ import Stepper from '../components/Stepper.vue'
 <Stepper :initial="3" />
 ```
 
-Extend the default theme in `docs/.vizedocs/theme/index.ts`. Put the referenced stylesheet next to it.
+Extend the default theme in `docs/.vizepress/theme/index.ts`. Put the referenced stylesheet next to it.
 
 ```ts
-import type { Theme } from '@tiktools/vize-docs'
-import DefaultTheme from '@tiktools/vize-docs/theme'
+import type { Theme } from '@remakelive/vizepress'
+import DefaultTheme from '@remakelive/vizepress/theme'
 import './style.css'
 
 export default { extends: DefaultTheme } satisfies Theme
 ```
 
-Use `@tiktools/vize-docs/theme-without-fonts` when the site supplies its own fonts. In theme code or Markdown, import `useData`, `useRoute`, `useRouter` or `withBase` from `@tiktools/vize-docs`. Use `ClientOnly` for browser-only rendering. Place browser API calls in a mounted hook so server rendering can complete.
+Use `@remakelive/vizepress/theme-without-fonts` when the site supplies its own fonts. In theme code or Markdown, import `useData`, `useRoute`, `useRouter` or `withBase` from `@remakelive/vizepress`. Use `ClientOnly` for browser-only rendering. Place browser API calls in a mounted hook so server rendering can complete.
 
 ## Local search
 
@@ -163,7 +166,7 @@ For local MiniSearch sites, `VIZEDOCS_MANIFEST=1` can decouple locale indexes fr
 Use the Node entry point for builds and local servers. A TypeScript application can validate its options at compile time.
 
 ```ts
-import { buildSite, previewSite, type Options } from '@tiktools/vize-docs'
+import { buildSite, previewSite, type Options } from '@remakelive/vizepress'
 
 const options = { root: 'docs', base: '/manual/' } satisfies Options
 const { pages, dist } = await buildSite(options)

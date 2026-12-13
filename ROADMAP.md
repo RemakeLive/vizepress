@@ -1,4 +1,4 @@
-# Vize Docs roadmap
+# VizePress roadmap
 
 ## Local implementation
 

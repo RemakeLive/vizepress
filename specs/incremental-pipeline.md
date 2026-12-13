@@ -1,6 +1,6 @@
 # Incremental documentation builds
 
-The [local comparison](incremental-results.md) measures this experiment against the previous cached renderer. The six modules are package subpaths of `@tiktools/vize-docs`. They are independent of any application checkout. All build and browser changes below are optional.
+The [local comparison](incremental-results.md) measures this experiment against the previous cached renderer. The six modules are package subpaths of `@remakelive/vizepress`. They are independent of any application checkout. All build and browser changes below are optional.
 
 ## Run the showcase twice
 
@@ -50,7 +50,7 @@ The [manifest comparison](manifest-results.md) records the trade-offs. Roll back
 In the consuming site's TypeScript config, select only files that actually exist under its public directory. The following example assumes the site has a banner, a logo and a font licensed for subsetting.
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   base: '/manual/',

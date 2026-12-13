@@ -1,15 +1,15 @@
 # Migrating from VitePress
 
-You can try Vize Docs without renaming your existing configuration or rewriting your theme. Use a disposable copy. Keep the original manifest, lockfile, site output and build commands for comparison.
+You can try VizePress without renaming your existing configuration or rewriting your theme. Use a disposable copy. Keep the original manifest, lockfile, site output and build commands for comparison.
 
 ## Keep existing imports
 
-Build the archive with `npm pack --offline` in a prepared Vize Docs checkout. Copy it next to the existing project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
+Build the archive with `npm pack --offline` in a prepared VizePress checkout. Copy it next to the existing project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./tiktools-vize-docs-0.1.0-alpha.0.tgz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tgz"
   }
 }
 ```
@@ -23,20 +23,20 @@ npx --no-install vitepress build docs
 npx --no-install vitepress preview docs
 ```
 
-Confirm the CLI prints `vizedocs`. Existing imports, `.vitepress/config.ts`, theme files and the default `.vitepress/dist/` location remain usable. Keep the original script if it generates additional references before building. Projects that enable math or Algolia need the [optional packages](../reference.md#optional-packages).
+Confirm the CLI prints `vizepress`. Existing imports, `.vitepress/config.ts`, theme files and the default `.vitepress/dist/` location remain usable. Keep the original script if it generates additional references before building. Projects that enable math or Algolia need the [optional packages](../reference.md#optional-packages).
 
 ## Switch names gradually
 
-The archive provides both CLI names. To change imports, install the archive under `@tiktools/vize-docs` instead of the legacy name. Update Node imports and TypeScript types together. Check third-party plugins that import the renderer directly.
+The archive provides the `vizepress` CLI and the `vizedocs` and `vitepress` aliases. To change imports, install the archive under `@remakelive/vizepress` instead of the legacy name. Update Node imports and TypeScript types together. Check third-party plugins that import the renderer directly.
 
 | Existing import | New import |
 | --- | --- |
-| `vitepress` | `@tiktools/vize-docs` |
-| `vitepress/theme` | `@tiktools/vize-docs/theme` |
-| `vitepress/client` | `@tiktools/vize-docs/client` |
-| `vitepress/theme-without-fonts` | `@tiktools/vize-docs/theme-without-fonts` |
+| `vitepress` | `@remakelive/vizepress` |
+| `vitepress/theme` | `@remakelive/vizepress/theme` |
+| `vitepress/client` | `@remakelive/vizepress/client` |
+| `vitepress/theme-without-fonts` | `@remakelive/vizepress/theme-without-fonts` |
 
-Move the configuration, theme and custom styles together to `.vizedocs/` when ready. An explicit `.vizedocs` configuration takes priority if both folders have one. Update tooling that reads the default output to use `.vizedocs/dist/`. Leave generated caches behind.
+Move the configuration, theme and custom styles together to `.vizepress/` when ready. Existing `.vizedocs` and `.vitepress` configurations remain supported. When multiple folders contain a config, discovery prefers `.vizepress`, then `.vizedocs`, then `.vitepress`. Update tooling that reads the default output to use `.vizepress/dist/`. Leave generated caches behind.
 
 ## Review a 1.x configuration
 
@@ -56,7 +56,7 @@ Page metadata is a separate asset by default. Set `metaChunk: false` if your hos
 After switching to the scoped name, use the public theme composables. Existing 1.x themes can continue to use the old navigation components and icon paths.
 
 ```ts
-import { useLocalNav, useSidebar } from '@tiktools/vize-docs/theme'
+import { useLocalNav, useSidebar } from '@remakelive/vizepress/theme'
 
 export function useNavigation() {
   const { hasSidebar, toggle } = useSidebar()

@@ -1,8 +1,8 @@
-# Vize Docs implementation and adoption plan
+# VizePress implementation and adoption plan
 
 ## Boundary
 
-Develop and test Vize Docs in this repository. Keep application code, translations, deployment and demo integrations in TikTools. Evaluate dependencies and builds locally. Publish only after a separate release decision. TikTools can pin a verified npm version in a later change. Earlier application prototypes remain historical experiments.
+Develop and test VizePress in this repository. Keep application code, translations, deployment and demo integrations in TikTools. Evaluate dependencies and builds locally. Publish only after a separate release decision. TikTools can pin a verified npm version in a later change. Earlier application prototypes remain historical experiments.
 
 ## Architecture
 

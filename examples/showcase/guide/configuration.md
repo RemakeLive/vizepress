@@ -1,13 +1,13 @@
 # Site configuration
 
-Use `defineConfig` for TypeScript completion and checks in `docs/.vizedocs/config.ts`. This guide assumes you pass `docs` as the CLI root.
+Use `defineConfig` for TypeScript completion and checks in `docs/.vizepress/config.ts`. This guide assumes you pass `docs` as the CLI root.
 
 ## Base paths
 
 For a site served at `/manual/`, put the base in the configuration. Keep navigation paths relative to the site root. The renderer adds the base.
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   title: 'Handbook',
@@ -27,7 +27,7 @@ Place `logo.svg` in `docs/public/` and reference it as `![Logo](/logo.svg)`. Che
 Give each edition its own directory. The default edition uses `docs/index.md`. A Japanese edition could start at `docs/ja/index.md`. Locale keys match the path prefixes.
 
 ```ts
-import { defineConfig } from '@tiktools/vize-docs'
+import { defineConfig } from '@remakelive/vizepress'
 
 export default defineConfig({
   locales: {
@@ -48,11 +48,11 @@ Detailed results load excerpts on demand. Set `themeConfig.search.options.detail
 
 ## Theme customization
 
-To extend the default theme, create `docs/.vizedocs/theme/index.ts`. Put `style.css` beside it.
+To extend the default theme, create `docs/.vizepress/theme/index.ts`. Put `style.css` beside it.
 
 ```ts
-import type { Theme } from '@tiktools/vize-docs'
-import DefaultTheme from '@tiktools/vize-docs/theme'
+import type { Theme } from '@remakelive/vizepress'
+import DefaultTheme from '@remakelive/vizepress/theme'
 import './style.css'
 
 export default { extends: DefaultTheme } satisfies Theme
