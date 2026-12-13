@@ -8,14 +8,11 @@ import {
   useLocalStorage,
   useSessionStorage
 } from '@vueuse/core'
-import { useFocusTrap } from '@vueuse/integrations/useFocusTrap'
-import Mark from 'mark.js/src/vanilla.js'
 import type { SearchResult } from 'minisearch'
 import type { LocalHit } from '../support/native-search'
-import { dataSymbol, useRouter, withBase } from 'vitepress'
+import { useRouter, withBase } from 'vitepress'
 import {
   computed,
-  createApp,
   markRaw,
   nextTick,
   onBeforeUnmount,
@@ -29,20 +26,18 @@ import {
 } from 'vue'
 
 import type { LocalSearchTranslations } from '../../../../types/local-search'
-import { pathToFile } from '../../app/utils'
-import { escapeRegExp } from '../../shared'
+import VPSearchText from './VPSearchText.vue'
+import { highlightText } from '../support/search-preview'
 import { useData } from '../composables/data'
 import { useBodyScrollLock } from '../composables/scroll-lock'
 import { loadLocalSearchIndex } from '../support/local-search'
-import { LRUCache } from '../support/lru'
 import { createSearchTranslate } from '../support/translation'
 
 const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
-const el = useTemplateRef('el')
-const resultsEl = useTemplateRef('resultsEl')
+const el = useTemplateRef<HTMLDialogElement>('el')
 
 /* Search */
 
@@ -65,17 +60,10 @@ if (import.meta.hot) {
 
 interface Result extends LocalHit {
   match?: Record<string, unknown>
-  text?: string
+  terms?: string[]
 }
 
-const vitePressData = useData()
-const { activate } = useFocusTrap(el, {
-  immediate: true,
-  allowOutsideClick: true,
-  clickOutsideDeactivates: true,
-  escapeDeactivates: true
-})
-const { localeIndex, theme } = vitePressData
+const { localeIndex, theme } = useData()
 const isSearchIndexLoading = ref(false)
 const isSearching = ref(false)
 const showSearchSpinner = computed(() => {
@@ -143,21 +131,9 @@ watch(filterText, () => {
   enableNoResults.value = false
 })
 
-const mark = computedAsync(async () => {
-  if (!resultsEl.value) return
-  return markRaw(new Mark(resultsEl.value))
-}, null)
-
-const cache = new LRUCache<string, Map<string, string>>(16) // 16 files
-
 watchDebounced(
   () => [searchIndex.value, filterText.value, showDetailedList.value] as const,
-  async ([index, filterTextValue, showDetailedListValue], old, onCleanup) => {
-    if (old?.[0] !== index) {
-      // in case of hmr
-      cache.clear()
-    }
-
+  async ([index, filterTextValue, showDetailedListValue], _old, onCleanup) => {
     let canceled = false
     onCleanup(() => {
       canceled = true
@@ -180,7 +156,7 @@ watchDebounced(
       isSearching.value = false
       return
     }
-    results.value = index
+    const hits = index
       .search(filterTextValue)
       .slice(0, 16)
       .filter((result): result is SearchResult & Result =>
@@ -188,103 +164,30 @@ watchDebounced(
         typeof result.title === 'string' &&
         Array.isArray(result.titles)
       )
+    const rows = hits.map(hit => ({
+      ...hit,
+      terms: [filterTextValue.trim(), ...Object.keys(hit.match)]
+    }))
+    results.value = rows
     enableNoResults.value = true
-
-    // Highlighting
-    const mods = showDetailedListValue
-      ? await Promise.all(results.value.map((r) => fetchExcerpt(r.id)))
-      : []
-    if (canceled) return
-    for (const { id, mod } of mods) {
-      const mapId = id.replace(/#.*$/, '')
-      let map = cache.get(mapId)
-      if (map) continue
-      map = new Map()
-      cache.set(mapId, map)
-      const comp = mod.default ?? mod
-      if (comp?.render || comp?.setup) {
-        const app = createApp(comp)
-        // Silence warnings about missing components
-        app.config.warnHandler = () => {}
-        app.provide(dataSymbol, vitePressData)
-        Object.defineProperties(app.config.globalProperties, {
-          $frontmatter: {
-            get() {
-              return vitePressData.frontmatter.value
-            }
-          },
-          $params: {
-            get() {
-              return vitePressData.page.value.params
-            }
-          }
-        })
-        const div = document.createElement('div')
-        app.mount(div)
-        const headings = div.querySelectorAll('h1, h2, h3, h4, h5, h6')
-        headings.forEach((el) => {
-          const href = el.querySelector('a')?.getAttribute('href')
-          const anchor = href?.startsWith('#') && href.slice(1)
-          if (!anchor) return
-          let html = ''
-          let sibling = el.nextElementSibling
-          while (sibling && !/^h[1-6]$/i.test(sibling.tagName)) {
-            html += sibling.outerHTML
-            sibling = sibling.nextElementSibling
-          }
-          map!.set(anchor, html)
-        })
-        app.unmount()
-      }
-      if (canceled) return
-    }
-
-    const terms = new Set<string>()
-
-    results.value = results.value.map((r) => {
-      const [id, anchor] = r.id.split('#')
-      const map = cache.get(id)
-      const text = map?.get(anchor) ?? ''
-      for (const term in r.match) {
-        terms.add(term)
-      }
-      return { ...r, text }
-    })
-
-    await nextTick()
-    if (canceled) return
-
-    await new Promise((r) => {
-      mark.value?.unmark({
-        done: () => {
-          mark.value?.markRegExp(formMarkRegex(terms), { done: r })
-        }
-      })
-    })
-
-    const excerpts = el.value?.querySelectorAll('.result .excerpt') ?? []
-    for (const excerpt of excerpts) {
-      excerpt
-        .querySelector('mark[data-markjs="true"]')
-        ?.scrollIntoView({ block: 'center' })
-    }
-    // FIXME: without this whole page scrolls to the bottom
-    resultsEl.value?.firstElementChild?.scrollIntoView({ block: 'start' })
     isSearching.value = false
+    if (!showDetailedListValue || !rows.length || disableDetailedView.value) return
+    const loader = searchIndexData.value[localeIndex.value]?.preview
+    if (!loader) return
+    try {
+      const { default: texts } = await loader()
+      if (canceled || filterText.value !== filterTextValue || results.value !== rows) return
+      results.value = rows.map(hit => ({
+        ...hit,
+        fragments: highlightText(texts[hit.id] ?? '', hit.terms, 180)
+      }))
+    } catch (error) {
+      // A missing optional preview must never prevent navigation.
+      if (!canceled) console.warn('Search previews unavailable', error)
+    }
   },
   { debounce: 200, immediate: true }
 )
-
-async function fetchExcerpt(id: string) {
-  const file = pathToFile(withBase(id.replace(/#.*$/, '')))
-  try {
-    if (!file) throw new Error(`Cannot find file for id: ${id}`)
-    return { id, mod: await import(/*@vite-ignore*/ file) }
-  } catch (e) {
-    console.error(e)
-    return { id, mod: {} }
-  }
-}
 
 /* Search input focus */
 
@@ -297,7 +200,10 @@ function focusSearchInput(select = true) {
   select && searchInput.value?.select()
 }
 
+let opener: HTMLElement | null = null
 onMounted(() => {
+  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  el.value?.showModal()
   focusSearchInput()
 })
 
@@ -312,7 +218,8 @@ function onSearchBarClick(event: PointerEvent) {
 const selectedIndex = ref(-1)
 const disableMouseOver = ref(true)
 
-watch(results, (r) => {
+watch(results, (r, previous) => {
+  if (previous.length === r.length && r.every((row, i) => row.id === previous[i]?.id)) return
   selectedIndex.value = r.length ? 0 : -1
   scrollToSelectedResult()
 })
@@ -383,7 +290,12 @@ onKeyStroke('Enter', (e) => {
   }
 })
 
-onKeyStroke('Escape', () => {
+
+// Handle Escape before a search input can consume it to clear its value.
+// Native cancel remains available for platform-specific dismissal.
+onKeyStroke('Escape', event => {
+  if (event.isComposing) return
+  event.preventDefault()
   emit('close')
 })
 
@@ -429,29 +341,18 @@ useEventListener('popstate', (event) => {
 const isLocked = useBodyScrollLock()
 
 onMounted(() => {
-  nextTick(() => {
-    isLocked.value = true
-    nextTick().then(() => activate())
-  })
+  isLocked.value = true
 })
 
 onBeforeUnmount(() => {
+  el.value?.close()
   isLocked.value = false
+  if (opener?.isConnected) opener.focus({ preventScroll: true })
 })
 
 function resetSearch() {
   filterText.value = ''
   nextTick().then(() => focusSearchInput(false))
-}
-
-function formMarkRegex(terms: Set<string>) {
-  return new RegExp(
-    [...terms]
-      .sort((a, b) => b.length - a.length)
-      .map((term) => `(${escapeRegExp(term)})`)
-      .join('|'),
-    'gi'
-  )
 }
 
 function onMouseMove(e: MouseEvent) {
@@ -467,9 +368,9 @@ function onMouseMove(e: MouseEvent) {
 
 <template>
   <Teleport to="body">
-    <div
+    <dialog
       ref="el"
-      role="dialog"
+      @cancel.prevent="$emit('close')"
       aria-modal="true"
       aria-labelledby="localsearch-label"
       class="VPLocalSearchBox"
@@ -556,7 +457,6 @@ function onMouseMove(e: MouseEvent) {
         </form>
 
         <ul
-          ref="resultsEl"
           :id="results?.length ? 'localsearch-list' : undefined"
           :role="results?.length ? 'listbox' : undefined"
           :aria-busy="showSearchSpinner ? 'true' : 'false'"
@@ -593,28 +493,21 @@ function onMouseMove(e: MouseEvent) {
                     :key="index"
                     class="title"
                   >
-                    <span v-if="p.fragments" class="text" dir="auto">{{ t }}</span>
-                    <span v-else class="text" dir="auto" v-html="t" />
+                    <VPSearchText :text="t" :terms="p.terms ?? []" />
                     <span class="vpi-chevron-right local-search-icon" />
                   </span>
                   <span class="title main">
-                    <span v-if="p.fragments" class="text" dir="auto">{{ p.title }}</span>
-                    <span v-else class="text" dir="auto" v-html="p.title" />
+                    <VPSearchText :text="p.title" :terms="p.terms ?? []" />
                   </span>
                 </div>
 
-                <div v-if="showDetailedList" class="excerpt-wrapper">
+                <div v-if="showDetailedList && p.fragments?.length" class="excerpt-wrapper">
                   <div v-if="p.fragments" class="excerpt" inert>
                     <template v-for="(part, i) in p.fragments" :key="i">
                       <mark v-if="part.marked">{{ part.value }}</mark>
                       <template v-else>{{ part.value }}</template>
                     </template>
                   </div>
-                  <div v-else-if="p.text" class="excerpt" inert>
-                    <div class="vp-doc" v-html="p.text" />
-                  </div>
-                  <div class="excerpt-gradient-bottom" />
-                  <div class="excerpt-gradient-top" />
                 </div>
               </div>
             </a>
@@ -652,12 +545,25 @@ function onMouseMove(e: MouseEvent) {
           </span>
         </div>
       </div>
-    </div>
+    </dialog>
   </Teleport>
 </template>
 
 <style scoped>
-.VPLocalSearchBox {
+.VPLocalSearchBox::backdrop {
+  background: transparent;
+}
+
+.VPLocalSearchBox[open] {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
   position: fixed;
   z-index: 100;
   inset: 0;
@@ -912,7 +818,10 @@ function onMouseMove(e: MouseEvent) {
 }
 
 .excerpt {
-  opacity: 50%;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  opacity: 75%;
   pointer-events: none;
   max-height: 8.75rem;
   overflow: hidden;
@@ -924,43 +833,12 @@ function onMouseMove(e: MouseEvent) {
   opacity: 1;
 }
 
-.excerpt :deep(*) {
-  font-size: 0.8rem !important;
-  line-height: 1.3 !important;
-}
-
 .titles :deep(mark),
 .excerpt :deep(mark) {
   background-color: var(--vp-local-search-highlight-bg);
   color: var(--vp-local-search-highlight-text);
   border-radius: 0.125rem;
   padding: 0 0.125rem;
-}
-
-.excerpt :deep(.vp-code-group) .tabs {
-  display: none;
-}
-
-.excerpt :deep(.vp-code-group) div[class*='language-'] {
-  border-radius: 0.5rem !important;
-}
-
-.excerpt-gradient-bottom {
-  position: absolute;
-  bottom: -1px;
-  inset-inline: 0;
-  height: 0.5rem;
-  background: linear-gradient(transparent, var(--vp-local-search-result-bg));
-  z-index: 1000;
-}
-
-.excerpt-gradient-top {
-  position: absolute;
-  top: -1px;
-  inset-inline: 0;
-  height: 0.5rem;
-  background: linear-gradient(var(--vp-local-search-result-bg), transparent);
-  z-index: 1000;
 }
 
 .result.selected .titles,

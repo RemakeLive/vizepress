@@ -182,6 +182,10 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
    * Configure the Shiki instance.
    */
   shikiSetup?: (shiki: Highlighter) => void | Promise<void>
+  /** Cache repeated fences per renderer. Disable for stateful setup hooks. */
+  highlightCache?: boolean
+  /** The web subset includes extra Rust and PowerShell grammars. */
+  shikiBundle?: 'full' | 'web'
 
   /* ==================== Code Blocks ==================== */
 
@@ -284,7 +288,7 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
   /**
    * Math support.
    *
-   * Set `math` to `true` or pass options to the bundled `markdown-it-mathjax3`.
+   * Set `math` to `true` or pass options to the optional `markdown-it-mathjax3`.
    * @default false
    * @see https://vitepress.dev/guide/markdown#math-equations
    */

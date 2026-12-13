@@ -23,8 +23,20 @@ const provider = __ALGOLIA__ ? 'algolia' : __VP_LOCAL_SEARCH__ ? 'local' : ''
 // #region Algolia Search
 
 const algoliaOptions = smartComputed<DefaultTheme.AlgoliaSearchOptions>(() => {
+  const search = theme.value.search
+  if (search?.provider === 'local') {
+    const options = search.options
+    return {
+      translations: {
+        button: {
+          ...options?.translations?.button,
+          ...options?.locales?.[localeIndex.value]?.translations?.button
+        }
+      }
+    }
+  }
   return resolveOptionsForLanguage(
-    theme.value.search?.options ?? theme.value.algolia ?? {},
+    search?.options ?? theme.value.algolia ?? {},
     localeIndex.value,
     lang.value
   )

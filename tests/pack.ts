@@ -112,11 +112,32 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         private: true,
         type: 'module',
         devDependencies: { '@types/node': '26.6.11' },
-        dependencies: { vue: '3.5.47', [installed]: 'file:' + tarball },
+        dependencies: {
+          vue: '3.5.47',
+          [installed]: 'file:' + tarball,
+          ...(name === 'showcase' && {
+            '@docsearch/js': '4.7.1',
+            '@docsearch/css': '4.7.1',
+            '@docsearch/sidepanel-js': '4.7.1',
+          }),
+          ...((name === 'showcase' || legacy) && { 'markdown-it-mathjax3': '4.3.2' }),
+        },
       }),
     )
     run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
     if (name === 'guide') {
+      const modules = await readdir(resolve(root, 'node_modules'))
+      for (const dep of [
+        'mathjax-full',
+        'markdown-it-mathjax3',
+        'mark.js',
+        'focus-trap',
+      ]) {
+        assert.ok(!modules.includes(dep), 'Unexpected default dependency ' + dep)
+      }
+      assert.ok(
+        !(await readdir(resolve(root, 'node_modules/@docsearch')).catch(() => [])).length,
+      )
       await writeFile(
         resolve(root, 'consumer.ts'),
         `
@@ -374,6 +395,26 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         await readFile(resolve(starter, '.vitepress/dist/api-examples.html'), 'utf8'),
         /Runtime API Examples · My Awesome Project/,
       )
+    }
+    if (name === 'showcase') {
+      // Exercise the optional SDK and its styles without making a search request.
+      await writeFile(
+        resolve(root, 'starter/.vitepress/config.ts'),
+        `export default {
+        themeConfig: { search: { provider: 'algolia', options: {
+          appId: 'fixture', apiKey: 'fixture', indexName: 'fixture'
+        } } }
+      }`,
+      )
+      run(command, ['build', 'starter'], root)
+      const chunks = await readdir(resolve(root, 'starter/.vitepress/dist/assets'), {
+        recursive: true,
+      })
+      assert.ok(chunks.some((file) => file.includes('VPAlgoliaSearchBox')))
+    }
+    if (legacy) {
+      const chunks = await readdir(resolve(site, 'assets'), { recursive: true })
+      assert.ok(!chunks.some((file) => file.includes('@localSearchPreview')))
     }
     await page.close()
     assert.deepEqual(errors, [])

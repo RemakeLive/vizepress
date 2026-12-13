@@ -3,6 +3,7 @@ import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { prefixRegex } from '@rolldown/pluginutils'
+import { decodeHTML } from 'entities'
 import MiniSearch from 'minisearch'
 import { createDebug } from 'obug'
 import c from 'picocolors'
@@ -25,6 +26,8 @@ import { readTextFile } from '../utils/fs.js'
 
 const debug = createDebug('vitepress:local-search')
 
+const previewId = '@localSearchPreview'
+const previewPath = '/' + previewId
 const LOCAL_SEARCH_INDEX_ID = '@localSearchIndex'
 const LOCAL_SEARCH_INDEX_REQUEST_PATH = '/' + LOCAL_SEARCH_INDEX_ID
 
@@ -83,6 +86,19 @@ export async function localSearchPlugin(
   const locales = () => [...new Set(siteConfig.pages.map(localeOf))]
   const token = (locale: string) =>
     '__VIZEDOCS_INDEX_' + Buffer.from(locale).toString('hex') + '__'
+
+  const details = options.detailedView !== false && !options.disableDetailedView
+  const previewToken = (locale: string) => token(locale).replace('INDEX', 'PREVIEW')
+  function previews(locale: string) {
+    const texts: Record<string, string> = Object.create(null)
+    for (const entry of pages.values()) {
+      if (entry.locale !== locale) continue
+      for (const record of entry.records) {
+        texts[record.id] = decodeHTML(record.text).replace(/\s+/g, ' ').trim()
+      }
+    }
+    return JSON.stringify(texts)
+  }
 
   function indexFor(locale: string) {
     let index = indexes.get(locale)
@@ -235,11 +251,7 @@ export async function localSearchPlugin(
     config() {
       return {
         optimizeDeps: {
-          include: [
-            '@vueuse/integrations/useFocusTrap',
-            'mark.js/src/vanilla.js',
-            'minisearch',
-          ],
+          include: ['minisearch'],
         },
       }
     },
@@ -248,28 +260,44 @@ export async function localSearchPlugin(
       pending = scan().then(updated)
     },
     resolveId: {
-      filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_ID) },
+      filter: { id: [prefixRegex(LOCAL_SEARCH_INDEX_ID), prefixRegex(previewId)] },
       handler(id) {
         return '/' + id
       },
     },
     load: {
-      filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_REQUEST_PATH) },
+      filter: {
+        id: [prefixRegex(LOCAL_SEARCH_INDEX_REQUEST_PATH), prefixRegex(previewPath)],
+      },
       async handler(id) {
         if (!requested && !server && !deferred) pending = scan()
         requested = true
         await pending
         if (id === LOCAL_SEARCH_INDEX_REQUEST_PATH) {
-          const records = locales().map(
-            (locale) =>
-              JSON.stringify(locale) +
-              ": () => import('" +
-              LOCAL_SEARCH_INDEX_ID +
-              locale +
-              (server ? '?v=' + version : '') +
-              "')",
+          const previews: string[] = []
+          const records = locales().map((locale) => {
+            const key = JSON.stringify(locale)
+            const suffix = locale + (server ? '?v=' + version : '')
+            if (details && !native) {
+              const file = JSON.stringify(previewId + suffix)
+              previews.push(`loaders[${key}].preview = () => import(${file})`)
+            }
+            const specifier = JSON.stringify(LOCAL_SEARCH_INDEX_ID + suffix)
+              .slice(1, -1).replaceAll("'", "\\'")
+            return `${key}: () => import('${specifier}')`
+          })
+          return [
+            'const loaders = {' + records.join(',') + '}',
+            ...previews,
+            'export default loaders'
+          ].join(';\n')
+        }
+        if (id.startsWith(previewPath)) {
+          const locale = id.slice(previewPath.length).split('?')[0]
+          return (
+            'export default ' +
+            (deferred ? JSON.stringify(previewToken(locale)) : previews(locale))
           )
-          return 'export default {' + records.join(',') + '}'
         }
         const locale = id.slice(LOCAL_SEARCH_INDEX_REQUEST_PATH.length).split('?')[0]
         if (native) {
@@ -316,13 +344,19 @@ export async function localSearchPlugin(
         }
         return
       }
-      for (const locale of locales()) replacements.set(token(locale), serialize(locale))
+      for (const locale of locales()) {
+        replacements.set(token(locale), serialize(locale))
+        if (details) replacements.set(previewToken(locale), previews(locale))
+      }
     },
     renderChunk(code, chunk) {
       if (
         !deferred ||
-        !code.includes('__VIZEDOCS_INDEX_') ||
-        !chunk.moduleIds.some((id) => id.startsWith(LOCAL_SEARCH_INDEX_REQUEST_PATH))
+        !code.includes('__VIZEDOCS_') ||
+        !chunk.moduleIds.some(
+          (id) =>
+            id.startsWith(LOCAL_SEARCH_INDEX_REQUEST_PATH) || id.startsWith(previewPath),
+        )
       )
         return null
       for (const [key, assets] of artifacts) {
@@ -334,7 +368,7 @@ export async function localSearchPlugin(
         )
       }
       return code.replace(
-        /(["'`])(__VIZEDOCS_INDEX_[0-9a-f]+__)\1/g,
+        /(["'`])(__VIZEDOCS_(?:INDEX|PREVIEW)_[0-9a-f]+__)\1/g,
         (match: string, _quote: string, key: string) => replacements.get(key) ?? match,
       )
     },

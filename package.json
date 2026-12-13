@@ -58,9 +58,6 @@
   },
   "dependencies": {
     "@clack/prompts": "^1.8.1",
-    "@docsearch/css": "^4.7.1",
-    "@docsearch/js": "^4.7.1",
-    "@docsearch/sidepanel-js": "^4.7.1",
     "@iconify-json/simple-icons": "^1.2.99",
     "@iconify/utils": "^3.1.7",
     "@mdit-vue/plugin-component": "3.0.2",
@@ -84,19 +81,16 @@
     "@vue/devtools-api": "^8.2.1",
     "@vue/shared": "^3.5.43",
     "@vueuse/core": "^15.0.0",
-    "@vueuse/integrations": "^15.0.0",
     "cross-spawn": "^7.0.6",
+    "entities": "9.0.0",
     "eta": "^4.6.0",
-    "focus-trap": "^8.2.3",
     "get-port": "^7.2.0",
     "gray-matter": "^4.0.3",
     "image-size": "^2.0.4",
     "lru-cache": "^11.5.3",
-    "mark.js": "8.11.1",
     "markdown-it": "14.3.2",
     "markdown-it-async": "^2.2.0",
     "markdown-it-cjk-friendly": "^2.0.3",
-    "markdown-it-mathjax3": "^4.3.2",
     "minimist": "^1.2.8",
     "minisearch": "^7.2.0",
     "nanoid": "^6.0.2",
@@ -118,17 +112,24 @@
     "yaml": "2.9.1"
   },
   "peerDependencies": {
+    "@docsearch/css": "^4.7.1",
+    "@docsearch/js": "^4.7.1",
+    "@docsearch/sidepanel-js": "^4.7.1",
+    "markdown-it-mathjax3": "^4.3.2",
     "vue": "^3.5.47"
   },
   "devDependencies": {
+    "@docsearch/css": "^4.7.1",
+    "@docsearch/js": "^4.7.1",
+    "@docsearch/sidepanel-js": "^4.7.1",
     "@iconify-json/lucide": "^1.2.142",
     "@types/cross-spawn": "^6.0.6",
-    "@types/mark.js": "^8.11.12",
     "@types/minimist": "^1.2.5",
     "@types/node": "26.6.11",
     "@types/picomatch": "^4.0.3",
     "@vizejs/native": "0.898.0",
     "axe-core": "4.10.3",
+    "markdown-it-mathjax3": "^4.3.2",
     "parse5": "8.1.1",
     "playwright": "1.65.2",
     "typescript": "7.1.0-beta",
@@ -136,5 +137,19 @@
     "vue": "^3.5.47"
   },
   "types": "./types/index.d.ts",
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependenciesMeta": {
+    "@docsearch/js": {
+      "optional": true
+    },
+    "@docsearch/css": {
+      "optional": true
+    },
+    "@docsearch/sidepanel-js": {
+      "optional": true
+    },
+    "markdown-it-mathjax3": {
+      "optional": true
+    }
+  }
 }

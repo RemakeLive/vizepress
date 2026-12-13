@@ -64,6 +64,30 @@ async function keyboard(page: Page, url: string) {
   await page.keyboard.press('Enter')
   await page.locator('#VPContent:focus').waitFor()
   await audit(page, 'Home')
+  const trigger = page.locator('#local-search button:visible').first()
+  const requests: string[] = []
+  const track = (r: import('playwright').Request) => requests.push(r.url())
+  page.on('request', track)
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  await page.locator('dialog:modal #localsearch-input:focus').waitFor()
+  await page.keyboard.type('numeric')
+  await page.locator('#localsearch-list a[role=option]').first().waitFor()
+  assert.ok(!requests.some((url) => url.includes('@localSearchPreview')))
+  await page.locator('.toggle-layout-button').click()
+  await page.locator('.excerpt mark', { hasText: 'numeric' }).first().waitFor()
+  assert.equal(requests.filter((url) => url.includes('@localSearchPreview')).length, 1)
+  assert.deepEqual(
+    requests.filter((url) => /\.md\.[\w-]+(?:\.lean)?\.js/.test(url)),
+    [],
+  )
+  page.off('request', track)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('Escape')
+  await page.locator('dialog:modal').waitFor({ state: 'detached' })
+  assert.ok(await trigger.evaluate((el) => document.activeElement === el))
+
   await page.keyboard.press('Control+k')
   await page.locator('#localsearch-input:focus').waitFor()
   await page.keyboard.type('slots')

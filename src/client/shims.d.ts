@@ -33,13 +33,10 @@ declare module '@localSearchIndex' {
   type QueryEngine = import('./theme-default/support/native-search').QueryEngine
   const data: Record<
     string,
-    () => Promise<{ default: string | (() => Promise<QueryEngine>) }>
+    {
+      (): Promise<{ default: string | (() => Promise<QueryEngine>) }>
+      preview?: () => Promise<{ default: Record<string, string> }>
+    }
   >
   export default data
-}
-
-declare module 'mark.js/src/vanilla.js' {
-  import type Mark from 'mark.js'
-  const mark: typeof Mark
-  export default mark
 }

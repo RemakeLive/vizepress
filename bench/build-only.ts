@@ -23,7 +23,8 @@ import { join, resolve } from 'node:path'
 
 // Only a fresh, local sandbox is writable. Build the committed renderer
 // separately so its compilation never enters the site build measurements.
-const [directory, checkout, revision = 'HEAD', candidate = 'HEAD'] = process.argv.slice(2)
+const [directory, checkout, revision = 'HEAD', candidate = 'HEAD', previous] =
+  process.argv.slice(2)
 assert.ok(
   directory && checkout,
   'Supply a new scratch directory and a local TikTools checkout',
@@ -43,6 +44,8 @@ const commit = (cwd: string, ref: string) =>
   git(cwd, 'rev-parse', '--verify', '--end-of-options', ref + '^{commit}')
 const original = commit(app, revision)
 const custom = commit('.', candidate)
+const reference = previous ? 'previous' : 'vitepress'
+const previousCommit = previous && commit('.', previous)
 mkdirSync(lab)
 mkdirSync(fork)
 mkdirSync(snapshots)
@@ -58,10 +61,25 @@ git(
 )
 git(site, 'checkout', '--quiet', '--detach', original)
 assert.equal(commit(site, 'HEAD'), original)
-git('.', 'archive', '--output=' + join(lab, 'fork.tar'), custom)
-execFileSync('tar', ['xf', '../fork.tar'], { cwd: fork })
-symlinkSync(realpathSync('node_modules'), join(fork, 'node_modules'), 'dir')
-execFileSync('npm', ['run', 'build'], { cwd: fork, stdio: 'inherit' })
+function prepare(target: string, revision: string) {
+  const archive = target + '.tar'
+  git('.', 'archive', '--output=' + archive, revision)
+  execFileSync('tar', ['xf', archive], { cwd: target })
+  if (previousCommit) {
+    // Each fork needs the optional packages from its own lockfile.
+    execFileSync('bun', ['ci', '--offline', '--ignore-scripts'], {
+      cwd: target,
+      stdio: 'inherit',
+    })
+  } else symlinkSync(realpathSync('node_modules'), join(target, 'node_modules'), 'dir')
+  execFileSync('npm', ['run', 'build'], { cwd: target, stdio: 'inherit' })
+}
+prepare(fork, custom)
+const prior = join(lab, 'previous')
+if (previousCommit) {
+  mkdirSync(prior)
+  prepare(prior, previousCommit)
+}
 const installed = (name: string) => realpathSync(join(app, 'docs/node_modules', name))
 for (const dir of [site, cwd]) {
   mkdirSync(join(dir, 'node_modules'))
@@ -70,10 +88,11 @@ for (const dir of [site, cwd]) {
 symlinkSync(installed('github-slugger'), join(cwd, 'node_modules/github-slugger'), 'dir')
 const engines = {
   vitepress: { root: installed('vitepress'), cli: 'bin/vitepress.js' },
+  previous: { root: prior, cli: 'dist/node/cli.js' },
   'vize-docs': { root: fork, cli: 'dist/node/cli.js' },
 }
 type Engine = keyof typeof engines
-const modes: Engine[] = ['vitepress', 'vize-docs']
+const modes: Engine[] = [reference, 'vize-docs']
 function version(root: string, name?: string) {
   const path = join(root, 'package.json')
   const manifest = name ? createRequire(path).resolve(name + '/package.json') : path
@@ -85,7 +104,8 @@ function version(root: string, name?: string) {
 }
 const vite = version(fork, 'vite')
 const vue = version(installed('vue'))
-for (const { root } of Object.values(engines)) {
+for (const mode of modes) {
+  const { root } = engines[mode]
   assert.equal(version(root, 'vite'), vite)
   assert.equal(version(root, 'vue'), vue)
 }
@@ -104,7 +124,7 @@ const save = (name: string, value: unknown) =>
 save('inputs.json', {
   revision: original,
   custom,
-  baseline: version(engines.vitepress.root),
+  baseline: previousCommit || version(engines.vitepress.root),
   node: process.version,
   cpu: cpus()[0].model,
   vue,
@@ -145,6 +165,10 @@ function inventory() {
     leanBytes: size(lean),
     duplicateLeanFiles: duplicate.length,
     searchBytes: size(search),
+    previewBytes: size(files.filter((f) => f.includes('/@localSearchPreview'))),
+    dialogBytes: size(
+      files.filter((f) => f.includes('/VPLocalSearchBox.') && f.endsWith('.js')),
+    ),
   }
 }
 
@@ -215,7 +239,7 @@ for (let round = 1; round <= 7; round++) {
   for (const mode of round % 2 ? modes : modes.toReversed())
     results.push(await build(mode, round))
 }
-const baseline = first.get('vitepress')!
+const baseline = first.get(reference)!
 const current = first.get('vize-docs')!
 assert.deepEqual(current.html, baseline.html)
 assert.deepEqual(current.indexes, baseline.indexes)
@@ -223,7 +247,7 @@ assert.equal(current.duplicateLeanFiles, 0)
 const output = join(snapshots, 'vize-docs')
 assert.deepEqual(
   metadata(output, contents.length),
-  metadata(join(snapshots, 'vitepress'), contents.length),
+  metadata(join(snapshots, reference), contents.length),
 )
 const modules = new Set(
   readdirSync(output, { recursive: true, encoding: 'utf8' }).filter((f) =>

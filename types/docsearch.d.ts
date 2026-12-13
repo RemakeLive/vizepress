@@ -1,63 +1,61 @@
-import { type DocSearchProps as DocSearchPropsJS } from '@docsearch/js'
-import { type SidepanelProps as SidepanelPropsBase } from '@docsearch/sidepanel-js'
+// Public configuration must be importable without the optional browser SDKs.
+// The runtime adapter checks its final options against DocSearch itself.
+type Facet = string | Facet[]
+type Labels = { [key: string]: string | Labels }
+type ButtonLabels = { buttonText?: string; buttonAriaLabel?: string }
+type Credentials = { appId?: string; apiKey?: string; indexName?: string }
 
-export type DocSearchProps = Partial<
-  Pick<
-    DocSearchPropsJS,
-    | 'appId'
-    | 'apiKey'
-    | 'placeholder'
-    | 'maxResultsPerGroup'
-    | 'disableUserPersonalization'
-    | 'initialQuery'
-    | 'translations'
-    | 'recentSearchesLimit'
-    | 'recentSearchesWithFavoritesLimit'
-  >
-> & {
-  /**
-   * Name of the algolia index to query.
-   */
-  indexName?: string
-  /**
-   * Additional algolia search parameters to merge into each query.
-   */
-  searchParameters?: DocSearchPropsJS['searchParameters']
-  /**
-   * Insights client integration options to send analytics events.
-   */
+interface SearchParameters {
+  facetFilters?: Facet
+  filters?: string
+  attributesToRetrieve?: string[]
+  restrictSearchableAttributes?: string[]
+  distinct?: boolean | number | string
+  hitsPerPage?: number
+  [parameter: string]: unknown
+}
+
+export interface DocSearchProps extends Credentials {
+  placeholder?: string
+  maxResultsPerGroup?: number
+  disableUserPersonalization?: boolean
+  initialQuery?: string
+  translations?: { button?: ButtonLabels; modal?: Labels }
+  recentSearchesLimit?: number
+  recentSearchesWithFavoritesLimit?: number
+  searchParameters?: SearchParameters
   insights?: boolean
-  /**
-   * Configuration or assistant id to enable ask ai mode. Pass a string assistant id or a full config object.
-   */
   askAi?: DocSearchAskAi | string
-  /**
-   * Ask AI side panel integration mode.
-   *
-   * - 'auto': infer hybrid vs sidePanel-only from provided config
-   * - 'sidePanel': force sidePanel-only even if keyword search is configured
-   * - 'hybrid': force hybrid (error if keyword search is not configured)
-   * - 'modal': force modal even if sidePanel is configured (ask ai in modal stays in modal)
-   *
-   * @default 'auto'
-   */
+  /** Infer the mode from the available credentials by default. */
   mode?: 'auto' | 'sidePanel' | 'hybrid' | 'modal'
 }
 
-export type DocSearchAskAi = Partial<
-  Exclude<DocSearchPropsJS['askAi'], string | undefined>
-> & {
-  /**
-   * Ask AI side panel configuration.
-   */
+export interface DocSearchAskAi extends Credentials {
+  assistantId?: string
+  agentStudio?: boolean
+  suggestedQuestions?: boolean
+  useStagingEnv?: boolean
+  searchParameters?: SearchParameters
   sidePanel?: boolean | SidepanelProps
 }
 
-export type SidepanelProps = Partial<
-  Pick<SidepanelPropsBase, 'button' | 'keyboardShortcuts'>
-> & {
-  /**
-   * Props specific to the Sidepanel panel.
-   */
-  panel?: Omit<NonNullable<SidepanelPropsBase['panel']>, 'portalContainer'>
+type Shortcuts = { 'Ctrl/Cmd+I'?: boolean }
+export interface SidepanelProps {
+  keyboardShortcuts?: Shortcuts
+  button?: {
+    variant?: 'floating' | 'inline'
+    translations?: ButtonLabels
+    keyboardShortcuts?: Shortcuts
+  }
+  panel?: {
+    variant?: 'floating' | 'inline'
+    side?: 'left' | 'right'
+    pushSelector?: string
+    width?: string | number
+    expandedWidth?: string | number
+    suggestedQuestions?: boolean
+    translations?: Labels
+    keyboardShortcuts?: Shortcuts
+    useStagingEnv?: boolean
+  }
 }

@@ -75,6 +75,19 @@ The default theme includes a responsive home page, navigation, sidebar, outline,
 
 For a simple project with `docs/index.md` and no root page or config, pass the parent of `docs/`. This enables automatic navigation, `components/*.vue` registration and [public source exports](specs/003-markdown-llms.md). Its output is `dist/vizedocs/`. Each successful build replaces the dedicated output directory. A failed render or build hook leaves the previous site in place.
 
+### Optional features
+
+The default install includes MiniSearch and Shiki. Math and Algolia are optional peers. Projects upgrading from an earlier alpha should install the packages for the features they enable. The repository keeps these packages as development dependencies for the showcase and compatibility tests.
+
+- For `markdown.math: true`, install `npm install -D markdown-it-mathjax3@^4.3.2`.
+- For `themeConfig.search.provider: 'algolia'`, install `npm install -D @docsearch/js@^4.7.1 @docsearch/css@^4.7.1 @docsearch/sidepanel-js@^4.7.1`. The integration imports the side panel dynamically, so all three packages must resolve at build time.
+
+Repeated code fences share a 16 MiB cache for each highlighter. The renderer isolates themes, aliases and highlighting settings. The key includes the original source, language and metadata. Set `markdown.highlightCache` to `false` if a custom `shikiSetup` changes its output between calls. Custom code transformers disable automatic caching. Set `highlightCache: true` for deterministic transformers. A custom `markdown.highlight` function retains control over its own caching.
+
+`markdown.shikiBundle` defaults to `'full'`. The optional `'web'` setting uses [Shiki's web subset](https://shiki.style/guide/bundles) plus Rust and PowerShell. Use the default for sites with other bundled languages. This setting affects the build process only.
+
+Local search indexes the full text of eligible sections. Opening search loads the current locale's index. Detailed results load a separate text file for that locale on demand and display up to 180 characters of context. To omit preview files, use `themeConfig.search.options.detailedView: false`. The dialog uses native modal focus management. Press the arrow keys to select a result, Enter to navigate or Escape to return to the opener.
+
 ### Typed API
 
 ```ts

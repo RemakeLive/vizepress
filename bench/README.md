@@ -11,6 +11,15 @@ node bench/search.ts /tmp/vizedocs-build 1 vitepress,vize-docs checks.jsonl
 
 The first command clones the local corpus, builds an archive of the selected fork, then runs seven alternating pairs with the original site config. It checks matching Vite and Vue versions, saves logs and the first output from each engine under `snapshots/`, writes `inputs.json`, `builds.jsonl` and `comparison.json`, and compares the generated sites. It stops on a failed build or a changed inventory. The optional second command uses Playwright Chromium to exercise each locale on loopback after timing. Inspect the reports in the scratch directory.
 
+### Compare two fork revisions
+
+Pass a fifth argument to compare the candidate against a previous fork commit. This mode installs each revision's locked dependencies from the local Bun cache. It preserves the same site configuration and checks index hashes, page metadata, routes, hydration modules and rendered content. Only the site CLI runs inside the timer.
+
+```sh
+node bench/build-only.ts /tmp/vizedocs-pair /path/to/local/Tiktok-Live-APPv3 36be5e5 HEAD 9152277
+node bench/search.ts /tmp/vizedocs-pair 1 previous,vize-docs checks.jsonl
+```
+
 ## Native experiments
 
 The [decision report](../specs/native-results.md) compares each experiment with single-pass TypeScript. The application and this repository have separate histories. All examples here use local files. No registry publishing, Pages deployment or CI job is involved.
