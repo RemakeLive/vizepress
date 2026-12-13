@@ -1,0 +1,36 @@
+:root {
+  --vp-c-brand-1: #4c3ac3;
+  --vp-c-brand-2: #5949cf;
+  --vp-c-brand-3: #614ade;
+  --vp-c-brand-soft: #6654de17;
+  --vp-home-hero-name-color: transparent;
+  --vp-home-hero-name-background: linear-gradient(112deg, #6738e0 16%, #2974e9 85%);
+  --vp-home-hero-image-background-image: linear-gradient(
+    125deg,
+    #35dec4ad 12%,
+    #8462f7ac 70%
+  );
+  --vp-home-hero-image-filter: blur(68px);
+}
+.dark {
+  --vp-c-brand-1: #b7acff;
+  --vp-c-brand-2: #8270e9;
+  --vp-c-brand-3: #6350d2;
+  --vp-c-brand-soft: #897be024;
+  --vp-home-hero-name-background: linear-gradient(110deg, #b497ff 20%, #6bc6ff 80%);
+}
+.VPHome .VPHero .image-src {
+  max-width: 100%;
+  max-height: 100%;
+  width: 29rem;
+}
+.VPHome .VPFeature {
+  transition:
+    border-color 0.18s,
+    transform 0.18s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .VPHome .VPFeature:hover {
+    transform: translateY(-3px);
+  }
+}

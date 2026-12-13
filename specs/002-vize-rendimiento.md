@@ -2,11 +2,15 @@
 
 ## Local toolchain
 
-Use the exact TypeScript 7.1 beta in the lockfile. Author only TypeScript and Vue components with TypeScript setup blocks. The strict compiler checks source, tests and scripts. The setup check parses Vue files and checks extracted scripts. Template behavior is currently tested in Chromium. Add full template type checking before release.
+Use the exact TypeScript 7.1 beta in the lockfile. Author only TypeScript and Vue components with TypeScript setup blocks. The strict compiler checks package source, scripts and local tests. The Vize native checker generates virtual TypeScript for Vue scripts and templates, which TypeScript then checks. Vize also generates the packaged component declarations. The TypeScript configuration skips dependency declaration checking because the current third-party declarations include unresolved optional browser types and incompatible type imports. The extra checks for unchecked indexed access and exact optional properties run for the compiler bridge, media handling, content validation, tooling and consumer type trial. The ported renderer uses standard strict mode. The upstream fixtures run through Vitest.
 
 Vite owns development, asset resolution, bundling and preview. Vize compiles the Vue shell and consumer components in both browser and server builds. The package uses Vue as a peer. The build emits declarations and runtime files into ignored output. The package test must resolve the public declarations from an installed archive.
 
 Run the [local commands](../README.md) from a clean checkout. Record the OS, CPU, memory, Node, npm, Bun, TypeScript, Vue, Vite, Vize and browser versions. Confirm actual Vize compilation, native binding availability, SSR output and hydration without browser errors. Record any dependency cache preparation.
+
+## Local evaluation
+
+The 13 December 2026 run used Linux x64 on an AMD BC-250 with 12 logical CPUs and 14 GiB of visible memory. Tool versions were Node 26.15.0, npm 12.2.3, Bun 1.4.4 canary, TypeScript 7.1.0-beta, Vite 8.4.2, Vize 0.898.0, Vue 3.5.47 and Playwright 1.65.2 with Chromium. The [reference trial](001-migracion-del-sitio.md) checked content equivalence using local dependencies. It did not collect the repeated samples required for a speed comparison.
 
 ## Benchmark protocol
 

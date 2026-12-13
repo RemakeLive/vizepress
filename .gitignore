@@ -2,3 +2,8 @@ node_modules/
 dist/
 *.tgz
 .vizedocs-*/
+
+**/.vitepress/cache/
+**/.vitepress/.temp/
+__tests__/base/fixture/.vitepress/dist-*/
+__tests__/init/.temp/

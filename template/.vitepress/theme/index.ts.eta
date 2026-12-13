@@ -1,0 +1,16 @@
+import type { Theme } from '<%= packageName %>'
+<% if (defaultTheme) { %>import DefaultTheme from '<%= packageName %>/theme'
+import { h } from 'vue'
+import './style.css'
+
+export default {
+  extends: DefaultTheme,
+  Layout: () => h(DefaultTheme.Layout, null, {
+    'doc-after': () => h('small', 'Written with Vize Docs')
+  })
+} satisfies Theme
+<% } else { %>import Layout from './Layout.vue'
+import './style.css'
+
+export default { Layout } satisfies Theme
+<% } %>

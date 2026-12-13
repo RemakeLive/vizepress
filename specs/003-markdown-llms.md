@@ -1,21 +1,26 @@
 # SPEC-003 · Markdown and public exports
 
-## Alpha contract
+## Content roots
 
-A project contains `docs/index.md`, additional Markdown under `docs/`, optional `public/` assets and optional `components/*.vue` files. Only use trusted sources. Markdown permits raw HTML and Vue code executes during rendering.
+A configured site uses the selected root, `.vitepress/config.ts`, optional `srcDir` and `srcExclude`, public assets and Vue components. The simplified layout uses `docs/index.md`, optional `public/` assets and `components/*.vue` relative to a project root with no page or config of its own. Use only trusted sources. Raw HTML and Vue can execute code during rendering.
 
 | Input | Behavior |
 | --- | --- |
-| `docs/index.md` and `docs/guide/index.md` | Serve the base and the nested directory URL. |
-| `docs/setup.md` | Emit `setup.html`. Rewrite Markdown links and preserve query strings and fragments. |
-| YAML frontmatter | Optional text fields `title` and `lang` set the title and language. The default language is English. |
-| `search: false` | Publish the HTML page and omit it from search, downloadable Markdown and the public index. |
-| A Markdown path segment starting with a dot or underscore | Exclude that article from the generated site. Keep sensitive files outside project roots. |
-| `## Setup {#install}` | Preserve the explicit anchor. Generate unique IDs for repeated headings. |
-| `<Counter />` on its own surrounded by blank lines | Render `components/Counter.vue` and hydrate it in the browser. Props and named slots are pending. |
+| `index.md` and `guide/index.md` | Serve the root and nested directory URL. |
+| `setup.md` | Emit `setup.html`. With clean URLs, configure the host to serve it at `/setup`. |
+| YAML frontmatter | Supply titles, descriptions, layout, outline, navigation and per-page settings. Set language editions through site locales. |
+| `search: false` | Keep the HTML page while excluding it from the built-in local search and optional source exports. |
+| Drafts | In simplified projects, paths starting with a dot or underscore are excluded. In configured projects use `srcExclude` and verify the output. |
+| `## Setup {#install}` | Use an explicit fragment ID. Duplicate generated headings receive distinct IDs. |
+| Vue components | Register a global component or import it in `<script setup lang="ts">`. Use props, events, scoped slots and scoped styles. |
+| Includes and snippets | Expand Markdown includes through the renderer. Render source snippets, regions, math and code groups for the HTML site. |
 
-The static output includes `search.json`, `llms.md` and `markdown/<path>.md`. Search filters entries by page language. Downloads preserve the article body without YAML. The alpha retains component tags and original source links. Treat those files as source exports until fallback text and link rewriting are complete.
+## Source downloads
 
-## Release gates
+Set `markdownExports: true` to generate `llms.md`, `search.json` and `markdown/<path>.md` inside the static output. The simplified layout enables this by default. The optional JSON index is separate from the default theme's local search engine. The download body omits frontmatter but can retain Vue source, component tags, snippet directives and original links. Use the canonical Markdown or its reviewed export when linking to sources.
 
-Generate readable alternatives for interactive examples. Rewrite links to eligible downloads or canonical HTML, preserve fragments and check every destination. Expand approved generated references with cycle and path checks. Keep internal material and archives out of public indexes. Test nested bases, exclusions, multilingual search and Markdown consumption without Vue. Keep release snapshots, reference contracts and product-specific transformations in consumer adapters.
+Keep secrets, internal documents, historical content and private includes outside public roots. Review included material and public assets before sharing an archive. Excluding a page from search does not prevent direct access to its HTML.
+
+## Before release
+
+Provide readable alternatives for interactive components in standalone exports. Rewrite links to eligible downloads or canonical HTML and verify fragments. Test source paths, cycles, include boundaries, multilingual search and nested bases. Keep archived content under the consumer's retention policy and out of public indexes.

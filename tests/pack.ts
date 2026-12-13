@@ -1,34 +1,88 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, cp, writeFile, readFile, readdir } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, rm, cp, writeFile, readFile, readdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright'
 
-const temp = await mkdtemp(resolve(tmpdir(), 'vizedocs-test-'));
+const temp = await mkdtemp(resolve(tmpdir(), 'vizedocs-test-'))
 const run = (cmd: string, args: string[], cwd: string) =>
-  execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 60000 });
-const browser = await chromium.launch();
+  execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 60000 })
+const browser = await chromium.launch()
 try {
   const tarball = resolve(
     temp,
-    run('npm', ['pack', '--offline', '--silent', '--pack-destination', temp], process.cwd()).trim(),
-  );
+    run(
+      'npm',
+      ['pack', '--offline', '--silent', '--pack-destination', temp],
+      process.cwd(),
+    )
+      .trim()
+      .split('\n')
+      .at(-1)!,
+  )
   for (const [name, base] of [
     ['guide', '/'],
     ['library', '/ui/'],
     ['locales', '/product/manual/'],
+    ['showcase', '/book/'],
+    ['legacy', '/manual/'],
   ] as const) {
-    const root = resolve(temp, name);
-    await cp('examples/' + name, root, {
+    const root = resolve(temp, name)
+    const legacy = name === 'legacy'
+    const configured = legacy || name === 'showcase'
+    const installed = legacy ? 'vitepress' : '@tiktools/vize-docs'
+    await cp('examples/' + (legacy ? 'showcase' : name), root, {
       recursive: true,
-      filter: (path) => !['node_modules', 'dist'].includes(path.split('/').pop() ?? ''),
-    });
+      filter: (path) =>
+        !['node_modules', 'dist', 'cache'].includes(path.split('/').pop() ?? ''),
+    })
+    if (legacy) {
+      for (const file of ['.vitepress/config.ts', '.vitepress/theme/index.ts']) {
+        const path = resolve(root, file)
+        await writeFile(
+          path,
+          (await readFile(path, 'utf8')).replaceAll('@tiktools/vize-docs', 'vitepress'),
+        )
+      }
+      const configPath = resolve(root, '.vitepress/config.ts')
+      const stepperPath = resolve(root, 'components/Stepper.vue')
+      await writeFile(
+        stepperPath,
+        (await readFile(stepperPath, 'utf8')).replace(
+          '<template>',
+          '<template><img id="asset" src="/mark.svg" alt="" width="24" />',
+        ),
+      )
+      await writeFile(
+        configPath,
+        (await readFile(configPath, 'utf8')).replace(
+          'cleanUrls: true,',
+          'cleanUrls: true, scrollOffset: 80,',
+        ),
+      )
+      await writeFile(
+        resolve(root, 'legacy.md'),
+        `# Legacy theme
+
+<script setup lang="ts">
+import { getScrollOffset } from 'vitepress'
+import { useSidebar, useLocalNav } from 'vitepress/theme'
+const { hasSidebar } = useSidebar()
+const { hasLocalNav } = useLocalNav()
+</script>
+
+## Section
+
+<p id="state">{{ getScrollOffset() }} {{ hasSidebar }} {{ hasLocalNav }}</p>
+`,
+      )
+    }
     // Seed the dependency tree from the frozen local cache. Install the package itself via npm.
-    await cp('bun.lock', resolve(root, 'bun.lock'));
-    await cp('package.json', resolve(root, 'package.json'));
-    run('bun', ['ci', '--offline'], root);
+    await cp('bun.lock', resolve(root, 'bun.lock'))
+    await cp('package.json', resolve(root, 'package.json'))
+    run('bun', ['ci', '--offline'], root)
     await writeFile(
       resolve(root, 'package.json'),
       JSON.stringify({
@@ -36,28 +90,39 @@ try {
         private: true,
         type: 'module',
         devDependencies: { '@types/node': '26.6.11' },
-        dependencies: { vue: '3.5.47' },
+        dependencies: { vue: '3.5.47', [installed]: 'file:' + tarball },
       }),
-    );
-    run('npm', ['install', '--offline', '--no-audit', '--no-fund', tarball], root);
+    )
+    run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
     if (name === 'guide') {
       await writeFile(
         resolve(root, 'consumer.ts'),
         `
         import {buildSite, type Options} from '@tiktools/vize-docs'
+        import {VPButton, VPImage} from '@tiktools/vize-docs/theme'
+        type ButtonProps = InstanceType<typeof VPButton>['$props']
+        type ImageProps = InstanceType<typeof VPImage>['$props']
+        const button: ButtonProps = {size: 'medium'}
+        // @ts-expect-error Invalid component size.
+        const invalid: ButtonProps = {size: 'giant'}
+        // @ts-expect-error Images must be URLs or themeable objects.
+        const image: ImageProps = {image: 42}
         const settings: Options = {base: '/docs/'}
         const result: number = (await buildSite(settings)).pages
         // @ts-expect-error Ports must be numbers.
         buildSite({port:'4173'})
       `,
-      );
+      )
       run(
         resolve('node_modules/.bin/tsc'),
         [
           '--noEmit',
           '--strict',
+          '--noUncheckedIndexedAccess',
+          '--exactOptionalPropertyTypes',
           '--module',
           'NodeNext',
+          '--skipLibCheck',
           '--types',
           'node',
           '--target',
@@ -65,89 +130,211 @@ try {
           'consumer.ts',
         ],
         root,
-      );
+      )
     }
-    const command = resolve(root, 'node_modules/.bin/vizedocs');
-    const log = run(command, ['build', '--base', base], root);
-    assert.match(log, /\[vize\]/);
-    const site = resolve(root, 'dist/vizedocs');
-    const read = (file: string) => readFile(resolve(site, file), 'utf8');
-    const { previewSite, devSite }: typeof import('../src/index.ts') = await import(
-      pathToFileURL(resolve(root, 'node_modules/@tiktools/vize-docs/dist/index.js')).href
-    );
-    const server = await previewSite({ root, base, port: 0 });
-    const page = await browser.newPage();
-    page.setDefaultTimeout(5000);
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
+    const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizedocs')
+    if (name === 'guide') {
+      assert.match(run(command, ['--help'], root), /vizedocs/)
+      assert.throws(
+        () =>
+          execFileSync(command, ['dev', '--port', 'invalid'], {
+            cwd: root,
+            stdio: 'pipe',
+            timeout: 5000,
+          }),
+        /Expected --port/,
+      )
+    }
+    const log = run(command, ['build', '--base', base], root)
+    assert.match(log, /\[vize\]/)
+    const site = resolve(root, configured ? '.vitepress/dist' : 'dist/vizedocs')
+    const read = (file: string) => readFile(resolve(site, file), 'utf8')
+    const {
+      previewSite,
+      devSite,
+      scaffold,
+      ScaffoldThemeType,
+    }: typeof import('../src/index.ts') = await import(
+      pathToFileURL(resolve(root, 'node_modules', installed, 'dist/index.js')).href
+    )
+    const server = await previewSite({ root, base, port: 0 })
+    const page = await browser.newPage()
+    page.setDefaultTimeout(5000)
+    const errors: string[] = []
+    await page.route('**/*', (route) =>
+      new URL(route.request().url()).hostname === '127.0.0.1'
+        ? route.continue()
+        : route.abort(),
+    )
+    page.on('pageerror', (err) => errors.push(err.message))
     page.on('console', (msg) => {
-      if (/hydration/i.test(msg.text())) errors.push(msg.text());
-    });
+      if (/hydration/i.test(msg.text())) errors.push(msg.text())
+    })
     page.on('request', (req) => {
       if (
         new URL(req.url()).origin.startsWith('http') &&
         new URL(new URL(req.url()).origin).hostname !== '127.0.0.1'
       )
-        errors.push(req.url());
-    });
+        errors.push(req.url())
+    })
     try {
-      const url = 'http://127.0.0.1:' + portOf(server.httpServer) + base;
-      await page.goto(url);
-      await page.waitForSelector('#app[data-v-app], main h1');
-      if (name === 'guide') {
-        await page.getByText('Read the guide').click();
-        await page.waitForURL(url + 'setup.html#install');
-        assert.equal(await page.locator('#install').textContent(), 'Installation');
-        assert.match(await read('llms.md'), /markdown\/setup.md/);
-        assert.match(await read('markdown/setup.md'), /terminal/);
-        assert.equal((await (await fetch(url + 'sample.txt')).text()).trim(), 'Example file');
+      const url = 'http://127.0.0.1:' + portOf(server.httpServer) + base
+      await page.goto(url)
+      await page.waitForFunction(() =>
+        Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'),
+      )
+      if (configured) {
+        await page.locator('.VPHero img').first().waitFor()
+        assert.ok(
+          await page
+            .locator('.VPHero img')
+            .first()
+            .evaluate((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
+        )
+        await page.getByText('Get started', { exact: true }).click()
+        await page.waitForURL(url + 'guide/start')
+        await page.getByText('Vue components', { exact: true }).first().click()
+        await page.waitForURL(url + 'guide/vue')
+        await page.getByRole('button', { name: 'Add one' }).click()
+        await page.getByText('Count: 4').waitFor()
+        await page.reload()
+        await page.getByText('Count: 3').waitFor()
+        if (legacy) {
+          assert.equal(
+            await page.locator('#asset').getAttribute('src'),
+            base + 'mark.svg',
+          )
+          assert.ok(
+            await page
+              .locator('#asset')
+              .evaluate((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
+          )
+        }
+        await page.locator('.VPNavBarAppearance button').click()
+        await page.locator('html.dark').waitFor()
+        await page.setViewportSize({ width: 390, height: 820 })
+        await page.locator('.VPNavBarHamburger').click()
+        await page.locator('.VPNavScreen').waitFor()
+        assert.ok(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        )
+        const plain = await browser.newPage({ javaScriptEnabled: false })
+        await plain.goto(url + 'guide/vue')
+        assert.match(await plain.locator('main').innerText(), /Count: 3/)
+        await plain.close()
+        assert.equal((await fetch(url + 'not-a-page')).status, 404)
+        assert.doesNotMatch(await read('llms.md'), /markdown\/index.md/)
+        await page.goto(url + 'guide/markdown')
+        await page.locator('main mjx-container svg').first().waitFor()
+        assert.match(await read('guide/markdown.html'), /<mjx-container/)
+        if (legacy) {
+          await page.goto(url + 'legacy')
+          await page.locator('#state', { hasText: '80 true true' }).waitFor()
+        }
+      } else if (name === 'guide') {
+        await page.getByText('Read the guide').click()
+        await page.waitForURL(url + 'setup.html#install')
+        assert.equal(
+          (await page.locator('#install').innerText()).replaceAll('\u200b', '').trim(),
+          'Installation',
+        )
+        assert.match(await read('llms.md'), /markdown\/setup.md/)
+        assert.match(await read('markdown/setup.md'), /terminal/)
+        assert.equal(
+          (await (await fetch(url + 'sample.txt')).text()).trim(),
+          'Example file',
+        )
       } else if (name === 'library') {
-        assert.match(await read('index.html'), /<button>Clicks: 0<\/button>/);
-        await page.getByRole('button').click();
-        await page.getByText('Clicks: 1').waitFor();
+        assert.match(await read('index.html'), /<button>Clicks: 0<\/button>/)
+        await page.getByRole('button', { name: 'Clicks: 0' }).click()
+        await page.getByText('Clicks: 1').waitFor()
       } else {
-        await page.getByText('Japanese edition').click();
-        await page.waitForURL(url + 'ja/');
-        await page.getByRole('searchbox').fill('absent');
-        await page.locator('nav a').waitFor({ state: 'hidden' });
-        await page.getByRole('searchbox').fill('設定');
-        await page.locator('nav a').waitFor();
-        assert.equal(await page.locator('html').getAttribute('lang'), 'ja');
+        await page.getByText('Japanese edition').click()
+        await page.waitForURL(url + 'ja/')
+        await page.locator('.VPNavBarSearchButton').click()
+        await page.locator('#localsearch-input').fill('absent')
+        await page.locator('.no-results').waitFor()
+        await page.locator('#localsearch-input').fill('設定')
+        await page.locator('#localsearch-list [role=option]').first().waitFor()
+        await page.keyboard.press('Escape')
+        assert.equal(await page.locator('html').getAttribute('lang'), 'ja')
         for (const path of ['search.json', 'llms.md'])
-          assert.doesNotMatch(await read(path), /selector|draft/i);
-        assert.ok(!(await readdir(site)).includes('_draft.html'));
+          assert.doesNotMatch(await read(path), /selector|draft/i)
+        assert.ok(!(await readdir(site)).includes('_draft.html'))
       }
     } finally {
-      await server.close();
+      await server.close()
     }
     if (name === 'library') {
-      const dev = await devSite({ root, base, port: 0 });
+      const dev = await devSite({ root, base, port: 0 })
       try {
-        await page.goto('http://127.0.0.1:' + portOf(dev.httpServer) + base);
-        await page.getByRole('button').click();
-        await page.getByText('Clicks: 1').waitFor();
-        await writeFile(resolve(root, 'docs/index.md'), '# Edited page\n');
-        await page.getByText('Edited page', { exact: true }).first().waitFor();
+        await page.goto('http://127.0.0.1:' + portOf(dev.httpServer) + base)
+        await page.getByRole('button', { name: 'Clicks: 0' }).click()
+        await page.getByText('Clicks: 1').waitFor()
+        await writeFile(resolve(root, 'docs/index.md'), '# Edited page\n')
+        await page.locator('main h1', { hasText: 'Edited page' }).waitFor()
       } finally {
-        await dev.close();
+        await dev.close()
       }
     }
     if (name === 'guide') {
-      const prior = await read('index.html');
-      await writeFile(resolve(root, 'docs/index.md'), '[Broken](missing.md)');
-      assert.throws(() => execFileSync(command, ['build'], { cwd: root, stdio: 'pipe' }), /broken link/);
-      assert.equal(await read('index.html'), prior);
+      const prior = await read('index.html')
+      await writeFile(resolve(root, 'docs/index.md'), '[Broken](missing.md)')
+      assert.throws(
+        () => execFileSync(command, ['build'], { cwd: root, stdio: 'pipe' }),
+        /broken link/,
+      )
+      assert.equal(await read('index.html'), prior)
     }
-    await page.close();
-    assert.deepEqual(errors, []);
-    console.log('Passed', name, base);
+    if (name === 'showcase') {
+      const prior = await read('index.html')
+      const config = resolve(root, '.vitepress/config.ts')
+      await writeFile(
+        config,
+        (await readFile(config, 'utf8')).replace(
+          'cleanUrls: true,',
+          'cleanUrls: true, buildEnd() { throw Error("rollback trial") },',
+        ),
+      )
+      assert.throws(
+        () => execFileSync(command, ['build'], { cwd: root, stdio: 'pipe' }),
+        /rollback trial/,
+      )
+      assert.equal(await read('index.html'), prior)
+      assert.ok(
+        !(await readdir(resolve(root, '.vitepress'))).some((path) =>
+          path.startsWith('dist.build-'),
+        ),
+      )
+    }
+    if (configured) {
+      const starter = resolve(root, 'starter')
+      await scaffold({
+        root: starter,
+        injectNpmScripts: false,
+        theme: ScaffoldThemeType.DefaultCustom,
+      })
+      assert.ok(
+        (await readFile(resolve(starter, '.vitepress/config.ts'), 'utf8')).includes(
+          "from '" + installed + "'",
+        ),
+      )
+      run(command, ['build', 'starter'], root)
+      assert.match(
+        await readFile(resolve(starter, '.vitepress/dist/api-examples.html'), 'utf8'),
+        /Runtime API Examples · My Awesome Project/,
+      )
+    }
+    await page.close()
+    assert.deepEqual(errors, [])
+    console.log('Passed', name, base)
   }
 } finally {
-  await browser.close();
-  await rm(temp, { recursive: true, force: true });
+  await browser.close()
+  await rm(temp, { recursive: true, force: true })
 }
 function portOf(server: { address(): string | { port: number } | null } | null) {
-  const address = server?.address();
-  assert.ok(address && typeof address !== 'string');
-  return address.port;
+  const address = server?.address()
+  assert.ok(address && typeof address !== 'string')
+  return address.port
 }

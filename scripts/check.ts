@@ -1,38 +1,50 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
-import { resolve, dirname } from 'node:path';
-import { parse } from 'vue/compiler-sfc';
-import { glob } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process'
+import { mkdir, mkdtemp, readFile, writeFile, rm, glob } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { typeCheck } from '@vizejs/native'
+import { parse } from 'vue/compiler-sfc'
 
-execFileSync('tsc', ['-p', 'tsconfig.json'], { stdio: 'inherit' });
-const temp = await mkdtemp(resolve('.vizedocs-check-'));
+execFileSync('tsc', ['-p', 'tsconfig.json'], { stdio: 'inherit' })
+execFileSync('tsc', ['-p', 'tsconfig.tools.json'], { stdio: 'inherit' })
+const temp = await mkdtemp(resolve('.vizedocs-check-'))
 try {
-  const files: string[] = [];
+  let count = 0
   for await (const file of glob(['src/**/*.vue', 'examples/*/components/**/*.vue'])) {
-    const { descriptor, errors } = parse(await readFile(file, 'utf8'), { filename: file });
-    if (errors.length) throw errors[0];
-    const script = descriptor.scriptSetup;
-    if (descriptor.script || !script || script.lang !== 'ts')
-      throw Error(file + ' requires <script setup lang="ts">');
-    const target = resolve(temp, files.length + '.ts');
-    const code = script.content.replaceAll(
-      "from './",
-      "from '" + resolve(dirname(file)).replaceAll('\\', '/') + '/',
-    );
-    await writeFile(target, "import {defineProps} from 'vue'\n" + code);
-    files.push(target);
+    const source = await readFile(file, 'utf8')
+    const { descriptor, errors } = parse(source, { filename: file })
+    if (errors.length) throw errors[0]
+    for (const script of [descriptor.script, descriptor.scriptSetup]) {
+      if (script && script.lang !== 'ts') throw Error(file + ' requires lang="ts"')
+    }
+    const result = typeCheck(source, {
+      filename: file,
+      strict: true,
+      includeVirtualTs: true,
+      checkTemplateBindings: true,
+      checkProps: true,
+      checkEmits: true,
+    })
+    if (result.errorCount || !result.virtualTs)
+      throw Error(file + ': ' + result.diagnostics.map((d) => d.message).join('\n'))
+    const target = resolve(temp, file + '.ts')
+    await mkdir(dirname(target), { recursive: true })
+    await writeFile(target, result.virtualTs)
+    count++
   }
-  // Template references are invisible to tsc in extracted setup blocks.
   await writeFile(
     resolve(temp, 'tsconfig.json'),
     JSON.stringify({
       extends: '../tsconfig.json',
-      compilerOptions: { noUnusedLocals: false },
-      include: [],
-      files,
+      compilerOptions: {
+        rootDirs: ['.', '..'],
+        noUnusedLocals: false,
+        noUnusedParameters: false,
+      },
+      include: ['./**/*.ts', '../src/client/shims.d.ts'],
     }),
-  );
-  execFileSync('tsc', ['-p', temp], { stdio: 'inherit' });
+  )
+  execFileSync('tsc', ['-p', temp], { stdio: 'inherit' })
+  console.log('Checked ' + count + ' Vue components with Vize and TypeScript')
 } finally {
-  await rm(temp, { recursive: true, force: true });
+  await rm(temp, { recursive: true, force: true })
 }

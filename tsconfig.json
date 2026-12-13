@@ -1,18 +1,32 @@
 {
   "compilerOptions": {
     "target": "ES2023",
-    "module": "NodeNext",
-    "types": ["node", "vite/client"],
+    "module": "Preserve",
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": false
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "paths": {
+      "vitepress": [
+        "./src/client/index.ts"
+      ],
+      "vitepress/theme": [
+        "./types/default-theme.d.ts"
+      ]
+    }
   },
-  "include": ["src", "tests", "scripts"]
+  "include": [
+    "src",
+    "tests",
+    "scripts"
+  ]
 }

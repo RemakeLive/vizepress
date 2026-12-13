@@ -1,0 +1,47 @@
+import { bindMedia } from './assets.js'
+import { vize, type VizeOptions } from '@vizejs/vite-plugin'
+import type { Plugin } from 'vite'
+
+// Preserve the .md entry ID used by routing, HMR and page chunk hashing.
+// Only the SFC transform needs a Vue filename. Its path stays beside the
+// Markdown source so imports, scoped styles and asset URLs resolve locally.
+export function documentationCompiler(ssr: boolean, options?: VizeOptions): Plugin[] {
+  const plugins: Plugin[] = vize({
+    exclude: [],
+    scanPatterns: ['**/*.vue'],
+    ...options,
+    customElements: ['mjx-container', ...(options?.customElements ?? [])],
+    ssr,
+  })
+  const transform = plugins.find((p) => p.name === 'vite-plugin-vize:sfc')?.transform
+  if (!transform) throw new Error('Vize SFC transform is unavailable')
+  const compile = typeof transform === 'function' ? transform : transform.handler
+  const assets = options?.template?.transformAssetUrls !== false
+  const components: Plugin = {
+    name: 'vizedocs:component-media',
+    transform: {
+      filter: { id: /\.vue$/ },
+      handler(source) {
+        const result = bindMedia(source, assets)
+        if (source !== result) return { code: result, map: null }
+      },
+    },
+  }
+  const markdown: Plugin = {
+    name: 'vizedocs:markdown-sfc',
+    transform: {
+      filter: { id: /\.md$/ },
+      async handler(source, id, context) {
+        const result = await compile.call(
+          this,
+          bindMedia(source, assets),
+          id + '.vue',
+          context,
+        )
+        if (!result) this.error('Vize skipped Markdown component ' + id)
+        return result
+      },
+    },
+  }
+  return [components, ...plugins, markdown]
+}

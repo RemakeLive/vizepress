@@ -1,25 +1,28 @@
 # Vize Docs roadmap
 
-## Complete locally
+## Local implementation
 
-- [x] Keep the renderer in its own Git repository with no application imports.
-- [x] Build an npm archive with a CLI, typed API and declarations using strict TypeScript 7.1.
-- [x] Validate Markdown, prerender Vue through Vize and Vite, hydrate components and produce a searchable static site.
-- [x] Install the same archive in three isolated example projects and run local Chromium checks.
+- [x] Keep the package, CLI and examples in an independent repository.
+- [x] Port the MIT-licensed VitePress renderer, default theme and test suites to Vite and Vize.
+- [x] Compile Markdown, Vue components, data loaders, dynamic pages and localized content.
+- [x] Provide TypeScript scaffolds, public API declarations, theme extension points and local source exports.
+- [x] Check templates with Vize and TypeScript 7.1.0-beta.
+- [x] Verify development and production in Chromium, including nested bases, theme interaction, search, math and hydration.
+- [x] Test one npm archive in five local consumers and retain the previous output after build failures.
+- [x] Compare the VitePress reference documentation locally using [the HTML comparison tool](tests/compare.ts).
 
-## Before npm publication
+## Before an npm release
 
-- [ ] Test independent real-world project copies and record results in the [trial matrix](specs/001-migracion-del-sitio.md).
-- [ ] Resolve compatibility gaps in slots, component props, theme extension, redirects, metadata, localized navigation and Markdown exports.
-- [ ] Add automated Vue template type checks compatible with TypeScript 7.1 and confirm the release compiler version.
-- [ ] Measure representative build, update and browser costs following [SPEC-002](specs/002-vize-rendimiento.md).
-- [ ] Confirm supported runtimes and native Vize packages on each supported platform. Test a clean npm install without pre-seeding.
-- [ ] Review the package name, license, public API, release notes, artifact contents and upgrade procedure. Obtain publication approval.
+- [ ] Complete the [external pilot matrix](specs/001-migracion-del-sitio.md) with a second independently maintained project and the final release archive.
+- [ ] Test additional VitePress 1.x custom themes and compiler-specific plugins. Record any required migration steps.
+- [ ] Check keyboard navigation, accessibility, visual regressions and interactions beyond Chromium on Linux.
+- [ ] Verify platform-specific native bindings, clean dependency installation and the stable TypeScript 7.1 compiler.
+- [ ] Benchmark builds and edits using [SPEC-002](specs/002-vize-rendimiento.md).
+- [ ] Validate standalone Markdown exports and article fallbacks using [SPEC-003](specs/003-markdown-llms.md).
+- [ ] Review package ownership, licenses, public API, upgrade notes and artifact integrity. Obtain publication approval.
 
-## After a verified npm release
+## After an approved release
 
-- [ ] Pin the published package in a separate TikTools change. Implement only the consumer adapter there.
-- [ ] Compare the application against its current baseline, preserve all six locales and verify rollback locally.
-- [ ] Request a separate deployment decision after acceptance.
-
-The [implementation plan](PLAN.md) defines the gates. Local example success does not authorize publishing, application changes or deployment.
+- [ ] Pin the verified npm version in a separate TikTools change.
+- [ ] Verify all six editions, generated references, demo integration, assembled site and rollback locally.
+- [ ] Obtain a deployment decision independently of local acceptance.

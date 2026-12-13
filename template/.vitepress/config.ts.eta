@@ -1,0 +1,26 @@
+import { defineConfig } from '<%= packageName %>'
+
+export default defineConfig({<% if (srcDir) { %>
+  srcDir: <%= srcDir %>,
+  <% } %>
+  title: <%= title %>,
+  description: <%= description %><% if (defaultTheme) { %>,
+  themeConfig: {
+    nav: [
+      { text: 'Home', link: '/' },
+      { text: 'Examples', link: '/markdown-examples' }
+    ],
+
+    sidebar: [
+      {
+        text: 'Examples',
+        items: [
+          { text: 'Markdown Examples', link: '/markdown-examples' },
+          { text: 'Runtime API Examples', link: '/api-examples' }
+        ]
+      }
+    ],
+
+    search: { provider: "local" }
+  }<% } %>
+})

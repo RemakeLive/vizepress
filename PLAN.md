@@ -1,32 +1,26 @@
-# Independent package and adoption plan
+# Package implementation and adoption plan
 
-## Product boundary
+## Boundary
 
-Build a reusable documentation generator here. Its public interface consists of the `vizedocs` CLI, typed build and server functions, and the documented project layout. A consumer supplies Markdown, public assets and optional Vue components. The generator owns routing, validation, rendering, search, browser assets and downloadable content.
+Develop and test Vize Docs in this repository. Keep application code, translations, deployment and demo integrations in TikTools. Evaluate dependencies and builds locally. Publish only after a separate release decision. TikTools can pin a verified npm version in a later change. Earlier application prototypes remain historical experiments.
 
-TikTools owns its articles, translation reviews, API generators, custom theme, embedded demo and deployment. It will consume an npm version after the package passes independent trials and is released. Keep the application unchanged throughout these trials. The previous app-specific prototype and its Git commits remain historical experiments. Its tests and timings do not establish compatibility or performance for this package.
+## Architecture
 
-## Engineering decisions
+1. Use [VitePress v2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21) as the compatibility reference. Maintain its MIT-licensed source and notices here. Compare public APIs, config, rendered pages and browser behavior when updating that reference.
+2. Resolve project configuration, locales, navigation, routing, source exclusions and build hooks through the Node API. Keep the simplified `docs/` conventions in [project.ts](src/node/project.ts) for projects without a root config or page.
+3. Compile Markdown with the plugin chain, Shiki, frontmatter and includes. Preserve the original route ID for Vite, HMR and page hashes. [The Vize bridge](src/node/vize.ts) invokes the SFC compiler for the generated component beside the original Markdown. [Media handling](src/node/assets.ts) binds static URLs and preserves literal code and math.
+4. Build client and server bundles. Prerender articles, generate search and sitemap assets, then run the configured hooks. Build in a temporary directory next to the destination. Commit the directory change after successful generation. Restore the prior directory if activation fails. Reserve the output exclusively for generated files.
+5. Ship the CLI, default theme, runtime, scaffold templates and type declarations in one archive. Use strict TypeScript 7.1.0-beta for implementation, scripts and examples. Generate Vue declarations and check virtual TypeScript with Vize. Test consumer imports in both installation layouts.
 
-1. Write implementation, tests, build scripts and examples in TypeScript. Pin `typescript@7.1.0-beta` for the local evaluation and check strict types, indexed access and optional properties. Check Vue setup scripts separately and exercise templates in Chromium. Keep compiler output out of Git. Ship generated runtime files and declarations together.
-2. Read the project from an explicit root. Validate article metadata, internal links, asset paths and heading targets before rendering. Use one route function for Markdown, static HTML and development.
-3. Use Vite with Vize for server and browser compilation. Prerender Vue and HTML for static output. Hydrate the browser with validated page data. During development Vite serves the shell and refreshes changed Markdown.
-4. Stage each build in a temporary project directory. Only replace the consumer's dedicated output after rendering all pages. Preserve the previous output on validation or rendering errors.
-5. Verify the installed archive from outside this checkout. Test consumers cannot import this repository's source or resolve dependencies through its parent directory. Use local caches, temporary files and loopback servers. Keep remote CI, Git pushes, npm publication and Pages deployment outside the local workflow.
+## Acceptance sequence
 
-## Trial sequence
-
-| Stage | Evidence required to proceed |
+| Stage | Evidence needed |
 | --- | --- |
-| Independent examples | The packed CLI builds a guide, a component library and localized docs. Test direct links, SSR, hydration, search, exports, hidden drafts and development reloads. |
-| External pilots | Try the same archive in at least two independently maintained, disposable local project copies. Include an existing VitePress site with real navigation and custom components. Record unsupported syntax, required configuration and migration cost. |
-| Compatibility and performance | Compare equivalent inputs under the same base. Verify routes and anchors, no-script reads, accessibility, missing-page handling, large-site search and supported platform installs. Follow [SPEC-001](specs/001-migracion-del-sitio.md) and [SPEC-002](specs/002-vize-rendimiento.md). |
-| Release candidate | Freeze the CLI, typed API and content format. Verify declarations against a consumer, clean installs without preloaded dependencies, package contents, license, ownership, upgrade notes and rollback. Require explicit release approval before enabling publication. |
-| npm release | Publish a versioned archive only after approval. Verify the published artifact and its integrity against the tested candidate before proposing application work. |
-| TikTools adoption | Open a separate app change that pins the npm release. Keep application-specific behavior in an adapter. Run the six-language compatibility suite locally before changing the default renderer. |
+| Local compatibility | Run `npm run verify`. Validate the guide, component library, localized docs and showcase under two package names. Exercise a bad link and a post-render failure. |
+| External pilots | Build disposable copies of two independently maintained documentation projects. Compare a reference build and the packed candidate on the same inputs. Include a custom component library. Record edits, unsupported behavior and rollback in [SPEC-001](specs/001-migracion-del-sitio.md). |
+| Quality and performance | Check navigation, accessibility, metadata, no-script reading, SSR, hydration and search. Use [SPEC-002](specs/002-vize-rendimiento.md) to quantify cold and warm performance. Verify source exports against [SPEC-003](specs/003-markdown-llms.md). |
+| Release candidate | Confirm stable compiler support, target runtimes, native bindings, clean installs without preloading, license coverage, API and package ownership. Freeze the tarball and record its digest. Keep `private: true` until an authorized release. |
+| npm release | Publish only with approval. Verify the installed registry version against the accepted archive before planning any consumer migration. |
+| TikTools adoption | Use a separate application change. Pin the release and preserve six language editions, translation keys, article IDs, paths, anchors, generated references, demo interfaces and archive policy. Rehearse rollback locally. Deployment requires a separate decision. |
 
-## Local acceptance record
-
-On 13 December 2026 the alpha was evaluated locally on Linux x64 with Node 26.15.0, npm 12.2.3, Bun 1.4.4 canary, TypeScript 7.1.0-beta, Vite 8.4.2, Vize 0.898.0, Vue 3.5.47 and Playwright 1.65.2. The [README](README.md) lists the commands. All three sample consumers used the same archive. The consumer type test covers the exported build result and rejects a string port. The guide trial also confirmed that a broken link fails the build and preserves the previous HTML. The setup-script check does not statically check Vue template expressions.
-
-These are small fixtures with cached dependencies. External pilots, cold installs, platform coverage and production-scale measurements remain open. Keep `private: true` until the release decision. For a failed local trial, discard the temporary consumer or reinstall the previous archive. Production rollback belongs to the later application migration.
+For a local trial, discard the temporary project or restore its prior manifest, lock, renderer and output. Never push trial results to a remote repository or start a deployment as a verification step.

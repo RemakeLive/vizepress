@@ -1,47 +1,98 @@
 # Vize Docs
 
-Vize Docs is a standalone static documentation generator built with TypeScript 7.1, Vite and Vize. It turns Markdown and Vue components into HTML that readers can open before the browser loads Vue. Its first intended application consumer is TikTools.
+Vize Docs builds a static documentation site from Markdown and Vue. It uses Vite for development and bundling, Vize for Vue and Markdown compilation, and Vue for server rendering and browser interaction. It runs as an independent package with no TikTools checkout.
 
-**Local alpha.** The provisional package name is `@tiktools/vize-docs`. The package is private, unpublished and under evaluation in this independent repository. No TikTools checkout is needed. The [plan](PLAN.md) and [roadmap](ROADMAP.md) define the release and adoption gates.
+**Local alpha** · `@tiktools/vize-docs` is private and unpublished. The compatibility target is [VitePress 2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). This is a source fork of its MIT-licensed renderer, theme and tests. The package has no runtime dependency on VitePress or `@vitejs/plugin-vue`. See [compatibility results](specs/001-migracion-del-sitio.md) for the tested scope.
 
-## Try an example locally
+## Run the example
 
-The tested environment uses Node 26.15.0, Bun 1.4.4 canary and npm 12.2.3. Use a local Bun cache containing the locked dependencies. The browser suite also needs a locally installed Playwright Chromium runtime.
+From this repository, use Node 22.18 or newer and Bun. The local tests use Node 26.15.0 and Bun 1.4.4 canary.
 
 ```sh
-bun ci --offline
-npm run check
-npm test
+bun ci
+npm run example
+```
+
+Skip `bun ci` if dependencies are installed. Use `bun ci --offline` with a populated cache. Open the URL Vite prints, normally [http://localhost:5173/](http://localhost:5173/). Stop the server with Ctrl+C. To select a port, run `npm run example -- --host 127.0.0.1 --port 5174`.
+
+Open **Get started**, then **Vue components**. Click **Add one** to test hydration. Press Ctrl+K or Command+K to search for `slots`. Edit [the guide](examples/showcase/guide/start.md) to try hot updates. The [showcase config](examples/showcase/.vitepress/config.ts) defines the navigation, search, math and output options.
+
+To preview the generated HTML independently of the development server, run these commands from the same directory.
+
+```sh
 npm run build
-node dist/cli.js dev examples/guide
+node dist/cli.js build examples/showcase
+node dist/cli.js preview examples/showcase
 ```
 
-Open the loopback URL printed by Vite. For static output, use the same base at build and preview time.
+The static output is in `examples/showcase/.vitepress/dist/`. Preview uses [http://127.0.0.1:4173/](http://127.0.0.1:4173/) by default.
+
+## Try a different project
+
+Once the package is built, run `node dist/cli.js dev examples/guide` or replace `examples/guide` with another example root.
+
+| Project | Base for testing | What to try |
+| --- | --- | --- |
+| [Showcase](examples/showcase/index.md) | `/` or `/book/` | Custom theme, dark mode, mobile navigation, math, Shiki, scoped slots and local search |
+| [Guide](examples/guide/docs/index.md) | `/` | Heading links, public assets and Markdown downloads |
+| [Component library](examples/library/docs/index.md) | `/ui/` | Prerendered Vue, interactive state and Markdown edits |
+| [Language editions](examples/locales/docs/index.md) | `/product/manual/` | Japanese search, hidden drafts and localized pages |
+
+Use the same `--base` for development, build and preview. For example, run `node dist/cli.js dev examples/library --base /ui/`.
+
+## Use an isolated consumer
+
+Run `npm pack --offline` in this checkout. Copy the resulting archive to a disposable project with Vue 3.5.47 and cached dependencies. In that project, run the following commands.
 
 ```sh
-node dist/cli.js build examples/library --base /ui/
-node dist/cli.js preview examples/library --base /ui/
+npm install --offline --save-dev ./tiktools-vize-docs-0.1.0-alpha.0.tgz
+npx --no-install vizedocs init docs
+npx --no-install vizedocs dev docs
 ```
 
-Run `npm run test:pack` to pack once and test three separate npm installations in temporary directories. The harness preloads locked dependencies from the local cache and runs Chromium against loopback servers. It never publishes the package.
+For an existing VitePress project, keep its source and original dependency lock safe. In a disposable copy, replace the `vitepress` entry with `"vitepress": "file:./tiktools-vize-docs-0.1.0-alpha.0.tgz"` and run `npm install --offline`. Existing `vitepress`, `vitepress/theme` and `vitepress/client` imports can then use the same archive. Both CLI names are included. Use one installation name per project.
 
-| Project | Base | What to check |
-| --- | --- | --- |
-| [Guide](examples/guide/docs/index.md) | `/` | Follow a link to a heading and download a public file. |
-| [Component library](examples/library/docs/index.md) | `/ui/` | Inspect the prerendered counter, click it and edit Markdown in development. |
-| [Language editions](examples/locales/docs/index.md) | `/product/manual/` | Open the Japanese guide and search for `設定`. |
+## Configure a site
 
-## Use the local archive in another sandbox
+Pass the directory containing `index.md` and `.vitepress/config.ts` to the CLI. Start from a minimal TypeScript configuration.
 
-Run `npm pack --offline` here. In a separate test project with Vue 3.5.47 and cached dependencies, install the resulting file using `npm install --offline --save-dev /absolute/path/to/package.tgz`. Create `docs/index.md` and run `./node_modules/.bin/vizedocs build`. Keep the output directory `dist/vizedocs/` dedicated to this generator. Each successful build replaces it.
+```ts
+import { defineConfig } from '@tiktools/vize-docs'
 
-The package also exposes a typed API.
+export default defineConfig({
+  title: 'Handbook',
+  themeConfig: { search: { provider: 'local' } }
+})
+```
+
+The default theme includes a responsive home page, navigation, sidebar, outline, code groups, local or Algolia search, dark mode and theme slots. The renderer supports locales, rewrites, dynamic routes, content loaders, Markdown plugins, custom Vue layouts, static multipage output, build hooks and sitemaps. Review custom Vue compiler options when moving to Vize. Keep all source files trusted. Vue and configuration code can run during the build.
+
+For a simple project with `docs/index.md` and no root page or config, pass the parent of `docs/`. This enables automatic navigation, `components/*.vue` registration and [public source exports](specs/003-markdown-llms.md). Its output is `dist/vizedocs/`. Each successful build replaces the dedicated output directory. A failed render or build hook leaves the previous site in place.
+
+### Typed API
 
 ```ts
 import { buildSite, type Options } from '@tiktools/vize-docs'
 
-const options = { root: './handbook', base: '/manual/' } satisfies Options
+const options = { root: 'docs', base: '/manual/' } satisfies Options
 const { pages, dist } = await buildSite(options)
 ```
 
-Use trusted Markdown and Vue components. The alpha supports a [limited content format](specs/003-markdown-llms.md). Full VitePress compatibility, npm publication and application adoption remain future work.
+`devSite` and `previewSite` return closable servers. The lower-level `build`, `createServer`, `serve`, `defineConfig`, `defineLoader`, `defineRoutes` and `createContentLoader` APIs are also available. Use client composables in the theme or Markdown.
+
+## Verify locally
+
+Use a warm dependency cache and a locally installed Playwright Chromium runtime for `npm run verify`. It runs the following commands in order.
+
+| Command | Coverage |
+| --- | --- |
+| `npm run check` | Strict TypeScript 7.1.0-beta, Vize template checks and generated virtual TypeScript |
+| `npm test` | Content validation, links and compiler regressions |
+| `npm run test:compat` | Upstream unit, TypeScript scaffold, base path, development and production browser suites |
+| `npm run test:pack` | Five fresh temporary consumers of the same archive with npm offline and preloaded dependencies |
+
+The [plan](PLAN.md), [roadmap](ROADMAP.md) and [benchmark protocol](specs/002-vize-rendimiento.md) explain the release criteria. No publishing, deployment or application migration is part of verification.
+
+## Attribution
+
+The source base is [vuejs/vitepress v2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). Adaptations include the compiler bridge, asset handling, staged output, component declarations, local project conventions, TypeScript templates and compatibility tests. The [MIT license](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md) and [Inter license](src/client/theme-default/fonts/LICENSE.txt) are included.
