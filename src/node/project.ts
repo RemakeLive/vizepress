@@ -38,10 +38,10 @@ export async function projectDefaults(
         .filter((file) => /^[A-Z]\w*\.vue$/.test(file))
         .map((file) => [file.slice(0, -4), resolve(root, 'components', file)]),
     ),
-    title: 'Vize Docs',
+    title: 'VizePress',
     lang: 'en',
     srcDir: 'docs',
-    outDir: 'dist/vizedocs',
+    outDir: 'dist/vizepress',
     srcExclude: ['**/_*/**', '**/_*.md'],
     markdownExports: true,
     ...(Object.keys(locales).length > 1 ? { locales } : {}),

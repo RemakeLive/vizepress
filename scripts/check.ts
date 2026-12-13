@@ -4,12 +4,24 @@ import { dirname, resolve } from 'node:path'
 import { typeCheck } from '@vizejs/native'
 import { parse } from 'vue/compiler-sfc'
 
-execFileSync('tsc', ['-p', 'tsconfig.json'], { stdio: 'inherit' })
-execFileSync('tsc', ['-p', 'tsconfig.tools.json'], { stdio: 'inherit' })
-const temp = await mkdtemp(resolve('.vizedocs-check-'))
+for (const config of [
+  'tsconfig.json',
+  'tsconfig.tools.json',
+  '__tests__/tsconfig.json',
+  'bench/tsconfig.json',
+]) {
+  execFileSync('tsc', ['-p', config], { stdio: 'inherit' })
+}
+
+const temp = await mkdtemp(resolve('.vizepress-check-'))
 try {
-  let count = 0
-  for await (const file of glob(['src/**/*.vue', 'examples/*/components/**/*.vue'])) {
+  const components: string[] = []
+  for await (const file of glob([
+    'src/**/*.vue',
+    'examples/*/components/**/*.vue',
+    '__tests__/e2e/**/*.vue',
+    '__tests__/e2e/.vitepress/theme/components/*.vue',
+  ])) {
     const source = await readFile(file, 'utf8')
     const { descriptor, errors } = parse(source, { filename: file })
     if (errors.length) throw errors[0]
@@ -29,22 +41,23 @@ try {
     const target = resolve(temp, file + '.ts')
     await mkdir(dirname(target), { recursive: true })
     await writeFile(target, result.virtualTs)
-    count++
+    components.push('./' + file + '.ts')
   }
   await writeFile(
     resolve(temp, 'tsconfig.json'),
     JSON.stringify({
-      extends: '../tsconfig.json',
+      extends: '../__tests__/tsconfig.json',
       compilerOptions: {
         rootDirs: ['.', '..'],
         noUnusedLocals: false,
         noUnusedParameters: false,
       },
-      include: ['./**/*.ts', '../src/client/shims.d.ts'],
+      files: [...components, '../src/client/shims.d.ts'],
+      include: [],
     }),
   )
   execFileSync('tsc', ['-p', temp], { stdio: 'inherit' })
-  console.log('Checked ' + count + ' Vue components with Vize and TypeScript')
+  console.log('Checked ' + components.length + ' Vue components with Vize and TypeScript')
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

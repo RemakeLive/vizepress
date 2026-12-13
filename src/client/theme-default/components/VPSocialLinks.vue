@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 import VPSocialLink from './VPSocialLink.vue'
 

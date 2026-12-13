@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useData, withBase } from '<%= packageName %>'
 
-// Access the active locale and page metadata in a custom Vize Docs layout.
+// Access the active locale and page metadata in a custom VizePress layout.
 const { site, frontmatter } = useData()
 </script>
 

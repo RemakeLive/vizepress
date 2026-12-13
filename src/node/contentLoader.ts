@@ -86,8 +86,8 @@ export function createContentLoader<T = ContentData[]>(
   const config = loaderContext.VITEPRESS_CONFIG
   if (!config) {
     throw new Error(
-      'content loader invoked without an active Vize Docs process, ' +
-        'or before the Vize Docs config is resolved.'
+      'content loader invoked without an active VizePress process, ' +
+        'or before the VizePress config is resolved.'
     )
   }
 

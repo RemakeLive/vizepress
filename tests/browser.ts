@@ -128,7 +128,7 @@ async function keyboard(page: Page, url: string) {
 
 // The home page is driven by frontmatter. The Vue article mixes static
 // prose with a live component, so it needs both forms of its page module.
-const assets = resolve('examples/showcase/.vizedocs/dist/assets')
+const assets = resolve('examples/showcase/.vizepress/dist/assets')
 const files = await readdir(assets)
 assert.ok(files.some((file) => /^index\.md\.[\w-]+\.js$/.test(file)))
 assert.ok(!files.some((file) => /^index\.md\..*\.lean\.js$/.test(file)))

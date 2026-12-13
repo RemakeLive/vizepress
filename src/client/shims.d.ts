@@ -1,6 +1,4 @@
-// vite/client rather than vitepress/client: the .vue declaration emit runs
-// outside a project and cannot resolve self-references, and client.d.ts would
-// pull the built dist into the program, clashing with the sources
+// Use Vite types directly so checking source files never requires a built package.
 /// <reference types="vite/client" />
 
 declare const __VP_HASH_MAP__: Record<string, string>
@@ -14,7 +12,7 @@ declare const __ASSETS_DIR__: string
 declare const __ASSETS_BASE__: string
 
 declare module '@siteData' {
-  import type { SiteData } from '@tiktools/vize-docs'
+  import type { SiteData } from '@remakelive/vizepress'
   const data: SiteData
   export default data
 }
@@ -26,7 +24,7 @@ declare module '@projectComponents' {
 }
 
 declare module '@theme/index' {
-  import type { Theme } from '@tiktools/vize-docs'
+  import type { Theme } from '@remakelive/vizepress'
   const theme: Theme
   export default theme
 }

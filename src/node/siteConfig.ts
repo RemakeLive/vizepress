@@ -80,8 +80,8 @@ export interface TransformPageContext<ThemeConfig = any> {
 }
 
 /**
- * Vize Docs config, typically defined in `.vizedocs/config.ts`.
- * Existing `.vitepress` projects keep their original configuration directory.
+ * VizePress config, typically defined in `.vizepress/config.ts`.
+ * Existing `.vizedocs` and `.vitepress` projects keep their original configuration directory.
  */
 export interface UserConfig<
   ThemeConfig = any
@@ -373,7 +373,7 @@ export interface SiteConfig<ThemeConfig = any> extends Pick<
 > {
   /**
    * Absolute path of the project root (the directory containing
-   * `.vizedocs` or `.vitepress`).
+   * `.vizepress`, `.vizedocs` or `.vitepress`).
    */
   root: string
   /**

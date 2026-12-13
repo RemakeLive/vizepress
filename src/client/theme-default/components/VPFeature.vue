@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 import VPImage from './VPImage.vue'
 import VPLink from './VPLink.vue'

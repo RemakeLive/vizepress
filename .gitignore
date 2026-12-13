@@ -2,6 +2,10 @@ node_modules/
 dist/
 *.tgz
 .vizedocs-*/
+.vizepress-*/
+
+**/.vizepress/cache/
+**/.vizepress/.temp/
 
 **/.vizedocs/cache/
 **/.vizedocs/.temp/

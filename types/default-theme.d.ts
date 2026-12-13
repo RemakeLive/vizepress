@@ -3,11 +3,11 @@ import type { ComputedRef, ShallowRef } from 'vue'
 
 import type { DocSearchProps } from './docsearch.js'
 import type { LocalSearchTranslations } from './local-search.js'
-import type { Header, PageData, Route, VizeDocsData } from './shared.js'
+import type { Header, PageData, Route, VizePressData } from './shared.js'
 
 export namespace DefaultTheme {
   /**
-   * The layout state returned by `useLayout` from `@tiktools/vize-docs/theme`.
+   * The layout state returned by `useLayout` from `@remakelive/vizepress/theme`.
    */
   export interface Layout {
     isHome: ComputedRef<boolean>
@@ -217,7 +217,7 @@ export namespace DefaultTheme {
   }
 
   export type I18nRouting = (
-    data: VizeDocsData<Config>,
+    data: VizePressData<Config>,
     route: Route,
     targetLocale: string
   ) => string

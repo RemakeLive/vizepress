@@ -1,5 +1,5 @@
-import { useRoute } from '@tiktools/vize-docs'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import { useRoute } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import {
   computed,
   nextTick,

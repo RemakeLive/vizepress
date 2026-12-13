@@ -27,7 +27,7 @@ import {
 } from '../shared.js'
 import { readTextFile } from '../utils/fs.js'
 
-const debug = createDebug('vizedocs:local-search')
+const debug = createDebug('vizepress:local-search')
 
 const previewId = '@localSearchPreview'
 const previewPath = '/' + previewId
@@ -81,7 +81,7 @@ export async function localSearchPlugin(
 ): Promise<Plugin> {
   if (!source?.ssr && externalSearch(siteConfig)) {
     return {
-      name: 'vizedocs:manifest-search',
+      name: 'vizepress:manifest-search',
       config: () => ({ optimizeDeps: { include: ['minisearch'] } }),
       resolveId(id) {
         if (id === LOCAL_SEARCH_INDEX_ID)
@@ -388,7 +388,7 @@ async function createSearchPlugin(
       output.manifest[locale] = { index, preview }
     }
     count('independentIndexes', locales().length)
-    return { name: 'vizedocs:search-assets' }
+    return { name: 'vizepress:search-assets' }
   }
   return {
     name: 'vitepress:local-search',

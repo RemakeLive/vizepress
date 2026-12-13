@@ -38,7 +38,7 @@ export { resolvePages } from './plugins/dynamicRoutesPlugin.js'
 export { resolveSiteDataByRoute } from './shared.js'
 export * from './siteConfig.js'
 
-const debug = createDebug('vizedocs:config')
+const debug = createDebug('vizepress:config')
 
 const additionalConfigRE = /(?:^|\/|\\)config\.m?[jt]s$/
 const additionalConfigGlob = `**/config.{js,mjs,ts,mts}`
@@ -135,7 +135,7 @@ export async function resolveConfig(
   const logger =
     userConfig.vite?.customLogger ??
     createLogger(userConfig.vite?.logLevel, {
-      prefix: '[vizedocs]',
+      prefix: '[vizepress]',
       allowClearScreen: userConfig.vite?.clearScreen
     })
   const site = await resolveSiteData(root, userConfig)
@@ -428,9 +428,9 @@ export async function resolveSiteData(
   return {
     lang: userConfig.lang || 'en-US',
     dir: userConfig.dir || 'ltr',
-    title: userConfig.title || 'Vize Docs',
+    title: userConfig.title || 'VizePress',
     titleTemplate: userConfig.titleTemplate,
-    description: userConfig.description || 'Documentation built with Vize Docs',
+    description: userConfig.description || 'Documentation built with VizePress',
     base: normalizeSiteBase(userConfig.base),
     head: resolveSiteDataHead(userConfig),
     router: {

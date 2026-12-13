@@ -1,4 +1,4 @@
-import { inBrowser, onContentUpdated } from '@tiktools/vize-docs'
+import { inBrowser, onContentUpdated } from '@remakelive/vizepress'
 
 export function useCodeGroups() {
   if (import.meta.env.DEV) {

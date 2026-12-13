@@ -34,7 +34,7 @@ export function documentationCompiler(
     !options?.template?.compilerOptions && !options?.customElements?.length
   const assets = options?.template?.transformAssetUrls !== false
   const components: Plugin = {
-    name: 'vizedocs:component-media',
+    name: 'vizepress:component-media',
     transform: {
       filter: { id: /\.vue$/ },
       handler(source) {
@@ -44,7 +44,7 @@ export function documentationCompiler(
     }
   }
   const markdown: Plugin = {
-    name: 'vizedocs:markdown-sfc',
+    name: 'vizepress:markdown-sfc',
     transform: {
       filter: { id: /\.md$/ },
       async handler(source, id, context) {

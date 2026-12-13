@@ -1,6 +1,6 @@
 import { useMediaQuery, whenever } from '@vueuse/core'
-import { inBrowser, useRoute } from '@tiktools/vize-docs'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import { inBrowser, useRoute } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import {
   computed,
   ref,

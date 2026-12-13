@@ -1,7 +1,7 @@
 import { createServer as createViteServer, type ServerOptions } from 'vite'
 
 import { normalizeSiteBase, resolveConfig, type SiteConfig } from './config.js'
-import { createVizeDocsPlugin } from './plugin.js'
+import { createVizePressPlugin } from './plugin.js'
 
 export async function createServer(
   root: string = process.cwd(), // for backwards compatibility
@@ -18,7 +18,7 @@ export async function createServer(
     root: config.srcDir,
     base: config.site.base,
     cacheDir: config.cacheDir,
-    plugins: await createVizeDocsPlugin(
+    plugins: await createVizePressPlugin(
       config,
       undefined,
       undefined,

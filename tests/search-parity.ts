@@ -42,7 +42,7 @@ const env: NodeJS.ProcessEnv = {
   VIZEDOCS_PROFILE: join(root, 'timings.json'),
   VIZEDOCS_RECORDS: join(root, 'rows.json'),
 }
-const output = join(root, '.vitepress/dist')
+const output = join(root, '.vizepress/dist')
 const records = () => readFile(join(root, 'rows.json'), 'utf8')
 const profile = async () =>
   (
@@ -52,9 +52,9 @@ const profile = async () =>
   ).counters
 try {
   await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir')
-  await mkdir(join(root, '.vitepress'))
+  await mkdir(join(root, '.vizepress'))
   await write('package.json', JSON.stringify({ type: 'module' }))
-  await write('.vitepress/config.ts', config)
+  await write('.vizepress/config.ts', config)
   await write('index.md', index)
   await write('a.md', '# Main {#main}\n\nuncompiled\n')
   await write(

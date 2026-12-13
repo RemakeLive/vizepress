@@ -21,9 +21,10 @@ import {
   type InlineConfig as ViteInlineConfig
 } from 'vite'
 
+import { packageNames } from '../configDirectory.js'
 import { APP_PATH } from '../alias.js'
 import type { SiteConfig } from '../config.js'
-import { createVizeDocsPlugin, type PageMeta } from '../plugin.js'
+import { createVizePressPlugin, type PageMeta } from '../plugin.js'
 import {
   RELATIVE_BASE_SENTINEL,
   escapeRegExp,
@@ -54,7 +55,7 @@ const excludedModules = [
 const cache = new Map<string, boolean>()
 const cacheTheme = new Map<string, boolean>()
 
-// bundles the Vize Docs app for both client AND server.
+// bundles the VizePress app for both client AND server.
 export async function bundle(
   config: SiteConfig,
   options: BuildOptions,
@@ -139,7 +140,7 @@ export async function bundle(
     // renderPage swaps for each page's ../-prefix
     base: ssr && relativeBase ? RELATIVE_BASE_SENTINEL : config.site.base,
     logLevel: config.vite?.logLevel ?? 'warn',
-    plugins: await createVizeDocsPlugin(
+    plugins: await createVizePressPlugin(
       config,
       ssr,
       pageToHashMap,
@@ -151,7 +152,7 @@ export async function bundle(
         : preparedPages,
       detached
     ),
-    ssr: { noExternal: ['vitepress', '@tiktools/vize-docs', '@docsearch/css'] },
+    ssr: { noExternal: [...packageNames, '@docsearch/css'] },
     build: {
       ...restOptions,
       ...(!ssr && writer ? { write: false } : {}),
@@ -269,7 +270,7 @@ export async function bundle(
       const viteConfig = await resolveViteConfig(ssr)
       if (shell)
         viteConfig.plugins?.push({
-          name: 'vizedocs:watch-shell',
+          name: 'vizepress:watch-shell',
           transform(_code, id) {
             watch.push(id)
           }

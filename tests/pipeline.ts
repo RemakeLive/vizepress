@@ -21,7 +21,7 @@ import { createRequire } from 'node:module'
 const root = await mkdtemp(join(tmpdir(), 'vd-pipeline-'))
 const media = process.argv.includes('--media')
 const src = (file: string, body: string) => writeFile(join(root, file), body)
-const dist = join(root, '.vizedocs/dist')
+const dist = join(root, '.vizepress/dist')
 const read = (name: string) => readFile(join(dist, name), 'utf8')
 const profile = join(root, 'profile.json')
 const build = async (fails = false) => {
@@ -52,7 +52,7 @@ const api: typeof import('../src/index.ts') = await import(
   pathToFileURL(resolve('dist/index.js')).href
 )
 try {
-  await mkdir(join(root, '.vizedocs'))
+  await mkdir(join(root, '.vizepress'))
   await mkdir(join(root, 'node_modules'))
   await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'dir')
   await src('package.json', '{"type":"module"}')
@@ -103,7 +103,7 @@ try {
     srcExclude: ['_*.md'],
     ...assets,
   }
-  await src('.vizedocs/config.ts', 'export default ' + JSON.stringify(config))
+  await src('.vizepress/config.ts', 'export default ' + JSON.stringify(config))
   await src(
     'index.md',
     '# Welcome\n\n[Open guide](./guide.md)\n\n[Vue](./demo.md)\n' +

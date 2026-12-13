@@ -13,7 +13,7 @@ type IconifyJSON = Parameters<typeof getIconsCSSData>[0]
 const { dependencies } = pkg
 const require = createRequire(import.meta.url)
 
-// collections Vize Docs itself depends on, resolvable even when the project
+// collections VizePress itself depends on, resolvable even when the project
 // doesn't install them
 const ownCollections = new Set(
   Object.keys(dependencies)

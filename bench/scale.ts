@@ -18,11 +18,11 @@ mkdirSync(lab)
 for (const size of (sizes.length ? sizes : ['1000', '5000', '10000']).map(Number)) {
   assert.ok(Number.isSafeInteger(size) && size > 1)
   const root = join(lab, String(size))
-  mkdirSync(join(root, '.vitepress'), { recursive: true })
+  mkdirSync(join(root, '.vizepress'), { recursive: true })
   symlinkSync(resolve('node_modules'), join(root, 'node_modules'), 'dir')
   writeFileSync(join(root, 'package.json'), '{"type":"module"}')
   writeFileSync(
-    join(root, '.vitepress/config.ts'),
+    join(root, '.vizepress/config.ts'),
     "export default {title:'Scale',themeConfig:{search:{provider:'local'}},router:{prefetchLinks:'intent'}}",
   )
   const file = (i: number) => join(root, (i === 0 ? 'index' : 'page-' + i) + '.md')
@@ -64,7 +64,7 @@ for (const size of (sizes.length ? sizes : ['1000', '5000', '10000']).map(Number
       peakKiB: number
       counters: Record<string, number>
     }
-    const dist = join(root, '.vitepress/dist')
+    const dist = join(root, '.vizepress/dist')
     assert.equal(readdirSync(dist).filter((f) => f.endsWith('.html')).length, size + 1)
     const last = readFileSync(join(dist, 'page-' + (size - 1) + '.html'), 'utf8')
     assert.equal(last.includes('ScaleEditProbe'), phase === 'edit')

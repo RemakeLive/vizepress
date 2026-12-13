@@ -24,6 +24,7 @@ export type {
   Route,
   SiteData,
   SSGContext,
+  VizePressData,
   VizeDocsData,
   VitePressData
 } from '../../types/shared.js'

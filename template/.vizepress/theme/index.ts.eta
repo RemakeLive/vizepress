@@ -6,7 +6,7 @@ import './style.css'
 export default {
   extends: DefaultTheme,
   Layout: () => h(DefaultTheme.Layout, null, {
-    'doc-after': () => h('small', 'Written with Vize Docs')
+    'doc-after': () => h('small', 'Written with VizePress')
   })
 } satisfies Theme
 <% } else { %>import Layout from './Layout.vue'

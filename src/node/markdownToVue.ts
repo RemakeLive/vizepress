@@ -29,7 +29,7 @@ import {
 } from './shared.js'
 import { getGitTimestamp } from './utils/getGitTimestamp.js'
 
-const debug = createDebug('vitepress:md')
+const debug = createDebug('vizepress:md')
 const cache = new LRUCache<string, MarkdownCompileResult>({
   maxSize: 64 * 1024 * 1024,
   sizeCalculation(value, key) {

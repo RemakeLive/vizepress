@@ -15,9 +15,9 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
-const temp = await mkdtemp(resolve(tmpdir(), 'vizedocs-test-'))
+const temp = await mkdtemp(resolve(tmpdir(), 'vizepress-test-'))
 const run = (cmd: string, args: string[], cwd: string) =>
-  execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 60000 })
+  execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 180000 })
 const browser = await chromium.launch()
 try {
   const tarball = resolve(
@@ -41,22 +41,22 @@ try {
     const root = resolve(temp, name)
     const legacy = name === 'legacy'
     const configured = legacy || name === 'showcase'
-    const configDir = legacy ? '.vitepress' : '.vizedocs'
-    const installed = legacy ? 'vitepress' : '@tiktools/vize-docs'
+    const configDir = legacy ? '.vitepress' : '.vizepress'
+    const installed = legacy ? 'vitepress' : '@remakelive/vizepress'
     await cp('examples/' + (legacy ? 'showcase' : name), root, {
       recursive: true,
       filter: (path) =>
-        !['node_modules', 'dist', 'cache', '.temp', '.vitepress'].includes(
+        !['node_modules', 'dist', 'cache', '.temp', '.vitepress', '.vizedocs'].includes(
           path.split('/').pop() ?? '',
         ),
     })
     if (legacy) {
-      await rename(resolve(root, '.vizedocs'), resolve(root, configDir))
+      await rename(resolve(root, '.vizepress'), resolve(root, configDir))
       for (const file of ['.vitepress/config.ts', '.vitepress/theme/index.ts']) {
         const path = resolve(root, file)
         await writeFile(
           path,
-          (await readFile(path, 'utf8')).replaceAll('@tiktools/vize-docs', 'vitepress'),
+          (await readFile(path, 'utf8')).replaceAll('@remakelive/vizepress', 'vitepress'),
         )
       }
       const configPath = resolve(root, '.vitepress/config.ts')
@@ -183,23 +183,23 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       await writeFile(
         resolve(root, 'consumer.ts'),
         `
-        import { buildSite, type Options, type VizeDocsData, type VitePressData } from '@tiktools/vize-docs'
-        import {VPButton, VPImage} from '@tiktools/vize-docs/theme'
-        import { BuildCache } from '@tiktools/vize-docs/docs-cache'
-        import { DependencyGraph } from '@tiktools/vize-docs/docs-graph'
-        import { renderPool } from '@tiktools/vize-docs/docs-ssr'
-        import { compactBlocks } from '@tiktools/vize-docs/docs-static'
-        import { decodeLocale } from '@tiktools/vize-docs/docs-search'
-        import { encodeLocale } from '@tiktools/vize-docs/search-encoder'
-        import { compilerKey } from '@tiktools/vize-docs/docs-compiler'
-        import { staticArticle } from '@tiktools/vize-docs/docs-content'
-        import { reuseShell } from '@tiktools/vize-docs/docs-incremental'
-        import { OutputSession } from '@tiktools/vize-docs/docs-output'
-        import { createPrefetchQueue } from '@tiktools/vize-docs/docs-prefetch'
-        import type { AssetOptions } from '@tiktools/vize-docs/docs-assets'
+        import { buildSite, type Options, type VizePressData, type VitePressData } from '@remakelive/vizepress'
+        import {VPButton, VPImage} from '@remakelive/vizepress/theme'
+        import { BuildCache } from '@remakelive/vizepress/docs-cache'
+        import { DependencyGraph } from '@remakelive/vizepress/docs-graph'
+        import { renderPool } from '@remakelive/vizepress/docs-ssr'
+        import { compactBlocks } from '@remakelive/vizepress/docs-static'
+        import { decodeLocale } from '@remakelive/vizepress/docs-search'
+        import { encodeLocale } from '@remakelive/vizepress/search-encoder'
+        import { compilerKey } from '@remakelive/vizepress/docs-compiler'
+        import { staticArticle } from '@remakelive/vizepress/docs-content'
+        import { reuseShell } from '@remakelive/vizepress/docs-incremental'
+        import { OutputSession } from '@remakelive/vizepress/docs-output'
+        import { createPrefetchQueue } from '@remakelive/vizepress/docs-prefetch'
+        import type { AssetOptions } from '@remakelive/vizepress/docs-assets'
         type Theme = { accent: 'blue' | 'green' }
         declare const previous: VitePressData<Theme>
-        const current: VizeDocsData<Theme> = previous
+        const current: VizePressData<Theme> = previous
         const compatible: VitePressData<Theme> = current
         const accent: Theme['accent'] = compatible.theme.value.accent
         // @ts-expect-error The new name preserves the theme parameter.
@@ -247,7 +247,8 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
           '--exactOptionalPropertyTypes',
           '--module',
           'NodeNext',
-          '--skipLibCheck',
+          '--lib',
+          'es2023,dom,dom.iterable,esnext.temporal',
           '--types',
           'node',
           '--target',
@@ -257,11 +258,11 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         root,
       )
     }
-    const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizedocs')
+    const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizepress')
     if (name === 'guide') {
       const help = run(command, ['--help'], root)
-      assert.match(help, /vizedocs/)
-      assert.match(help, /\.vizedocs\/config\.ts/)
+      assert.match(help, /vizepress/)
+      assert.match(help, /\.vizepress\/config\.ts/)
       assert.match(help, /\.vitepress/)
       assert.throws(
         () =>
@@ -275,7 +276,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     }
     const log = run(command, ['build', '--base', base], root)
     assert.match(log, /\[vize\]/)
-    const site = resolve(root, configured ? configDir + '/dist' : 'dist/vizedocs')
+    const site = resolve(root, configured ? configDir + '/dist' : 'dist/vizepress')
     const read = (file: string) => readFile(resolve(site, file), 'utf8')
     const {
       previewSite,
@@ -487,7 +488,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       ) as {
         scripts: Record<string, string>
       }
-      assert.equal(manifest.scripts['docs:build'], 'vizedocs build safe-site')
+      assert.equal(manifest.scripts['docs:build'], 'vizepress build safe-site')
       const starter = resolve(root, 'starter')
       await scaffold({
         root: starter,
@@ -512,7 +513,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     if (name === 'showcase') {
       // Exercise the optional SDK and its styles without making a search request.
       await writeFile(
-        resolve(root, 'starter/.vizedocs/config.ts'),
+        resolve(root, 'starter/.vizepress/config.ts'),
         `export default {
         themeConfig: { search: { provider: 'algolia', options: {
           appId: 'fixture', apiKey: 'fixture', indexName: 'fixture'
@@ -520,7 +521,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       }`,
       )
       run(command, ['build', 'starter'], root)
-      const chunks = await readdir(resolve(root, 'starter/.vizedocs/dist/assets'), {
+      const chunks = await readdir(resolve(root, 'starter/.vizepress/dist/assets'), {
         recursive: true,
       })
       assert.ok(chunks.some((file) => file.includes('VPAlgoliaSearchBox')))

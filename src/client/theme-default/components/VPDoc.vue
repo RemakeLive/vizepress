@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRoute } from '@tiktools/vize-docs'
+import { useRoute } from '@remakelive/vizepress'
 import { computed } from 'vue'
 
 import { runtimeBase } from '../../app/utils'

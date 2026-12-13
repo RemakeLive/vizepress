@@ -1,3 +1,4 @@
+import { packageNames } from './configDirectory.js'
 import { compactBlocks } from '../libraries/docs-static.ts'
 import { checkpoint } from './build/cache.ts'
 import { insertBlocks, type PreparedPages } from './staticPage.js'
@@ -56,13 +57,14 @@ import { cacheAllGitTimestamps } from './utils/getGitTimestamp.js'
 
 declare module 'vite' {
   interface UserConfig {
+    vizepress?: SiteConfig
     vizedocs?: SiteConfig
     /** Compatibility alias for plugins that inspect config.vitepress. */
     vitepress?: SiteConfig
   }
 }
 
-const themeRE = /(?:^|\/)\.(?:vizedocs|vitepress)\/theme\/index\.(m|c)?(j|t)s$/
+const themeRE = /(?:^|\/)\.(?:vizepress|vizedocs|vitepress)\/theme\/index\.(m|c)?(j|t)s$/
 const startsWithThemeRE = /^@theme(?:\/|$)/
 const docsearchRE = /\bdocsearch\b/ // narrow it if any issue arises
 
@@ -89,7 +91,7 @@ export interface PageMeta {
   lastUpdated?: number
 }
 
-export async function createVizeDocsPlugin(
+export async function createVizePressPlugin(
   siteConfig: SiteConfig,
   ssr = false,
   pageToHashMap?: Record<string, string>,
@@ -141,7 +143,7 @@ export async function createVizeDocsPlugin(
   let config: ResolvedConfig
   let importerMap: Record<string, Set<string> | undefined> = {}
 
-  const vizeDocsPlugin: Plugin = {
+  const vizePressPlugin: Plugin = {
     // Existing plugins locate this hook by its original name.
     name: 'vitepress',
 
@@ -187,8 +189,7 @@ export async function createVizeDocsPlugin(
           exclude: [
             '@docsearch/js',
             '@docsearch/sidepanel-js',
-            '@tiktools/vize-docs',
-            'vitepress'
+            ...packageNames
           ]
         },
         server: {
@@ -200,6 +201,7 @@ export async function createVizeDocsPlugin(
             ]
           }
         },
+        vizepress: siteConfig,
         vizedocs: siteConfig,
         vitepress: siteConfig
       }
@@ -409,7 +411,7 @@ export async function createVizeDocsPlugin(
         chunk.facadeModuleId &&
         preparedPages?.get(chunk.facadeModuleId)?.blocks.length
       )
-        return 'vizedocs-static-dictionary-v1'
+        return 'vizepress-static-dictionary-v1'
     },
 
     generateBundle: {
@@ -545,14 +547,14 @@ export async function createVizeDocsPlugin(
   }
 
   return [
-    vizeDocsPlugin,
+    vizePressPlugin,
     {
-      name: 'vizedocs:components',
+      name: 'vizepress:components',
       resolveId(id: string) {
-        if (id === '@projectComponents') return '\0vizedocs:components'
+        if (id === '@projectComponents') return '\0vizepress:components'
       },
       load(id: string) {
-        if (id !== '\0vizedocs:components') return
+        if (id !== '\0vizepress:components') return
         const entries = Object.entries(
           siteConfig.userConfig.globalComponents ?? {}
         )
@@ -614,4 +616,4 @@ function logDeadLinks(
 }
 
 // Keep integrations importing the original factory working during migration.
-export { createVizeDocsPlugin as createVitePressPlugin }
+export { createVizePressPlugin as createVitePressPlugin }

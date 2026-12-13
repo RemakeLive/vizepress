@@ -1,5 +1,4 @@
-import type { SidepanelProps } from '@docsearch/sidepanel-js'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 import type { DocSearchAskAi } from '../../../../types/docsearch.js'
 import { isObject } from '../../shared.js'
@@ -19,14 +18,6 @@ export interface ResolvedMode {
   mode: DocSearchMode
   showKeywordSearch: boolean
   useSidePanel: boolean
-}
-
-// FIXME: remove when https://github.com/algolia/docsearch/pull/2906 is released
-export type ResolvedSidePanelProps = SidepanelProps & {
-  agentStudio?: boolean
-  searchParameters?: DocSearchAskAi['searchParameters']
-  suggestedQuestions?: boolean
-  useStagingEnv?: boolean
 }
 
 /**
@@ -63,7 +54,7 @@ export function resolveMode(
       // Force hybrid - keyword search must be configured
       if (!hasKeyword) {
         console.error(
-          '[Vize Docs] mode: "hybrid" requires keyword search credentials (appId, apiKey, indexName).'
+          '[VizePress] mode: "hybrid" requires keyword search credentials (appId, apiKey, indexName).'
         )
       }
       return {
@@ -212,27 +203,6 @@ export function buildAskAiConfig(
   }
 
   return result
-}
-
-/**
- * Builds the DocSearch side panel config from the resolved Ask AI options.
- */
-export function buildSidePanelProps(
-  askAi: DocSearchAskAi,
-  options: DefaultTheme.AlgoliaSearchOptions
-): ResolvedSidePanelProps {
-  const { sidePanel, ...askAiRest } = JSON.parse(
-    JSON.stringify(askAi)
-  ) as DocSearchAskAi
-
-  return {
-    container: '#vp-docsearch-sidepanel',
-    indexName: options.indexName,
-    appId: options.appId,
-    apiKey: options.apiKey,
-    ...askAiRest,
-    ...(sidePanel && sidePanel !== true ? sidePanel : {})
-  } as ResolvedSidePanelProps
 }
 
 /**

@@ -8,7 +8,7 @@ import { createDebug } from 'obug'
 
 import { slash } from '../shared.js'
 
-const debug = createDebug('vitepress:git')
+const debug = createDebug('vizepress:git')
 const cache = new Map<string, number>()
 
 const RS = 0x1e

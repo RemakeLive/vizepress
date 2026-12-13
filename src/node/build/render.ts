@@ -217,7 +217,7 @@ export async function renderPage(
         ? ''
         : `<meta name="description" content="${escapeHtml(description)}">`
     }
-    <meta name="generator" content="Vize Docs v${version}">
+    <meta name="generator" content="VizePress v${version}">
     ${
       // recovers the absolute site root at runtime; a classic inline script
       // so it runs before any module resolves URLs

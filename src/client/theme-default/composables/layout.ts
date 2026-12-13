@@ -1,6 +1,6 @@
 import { useMediaQuery } from '@vueuse/core'
-import { onContentUpdated, useRoute } from '@tiktools/vize-docs'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import { onContentUpdated, useRoute } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import {
   computed,
   shallowReadonly,

@@ -1,14 +1,14 @@
 {
-  "name": "@tiktools/vize-docs",
+  "name": "@remakelive/vizepress",
   "version": "0.1.0-alpha.0",
   "private": true,
   "description": "Build static documentation with Vite, Vue and Vize, with a migration path from VitePress",
-  "homepage": "https://github.com/RemakeLive/vize-docs#readme",
+  "homepage": "https://github.com/RemakeLive/vizepress#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/RemakeLive/vize-docs.git"
+    "url": "git+https://github.com/RemakeLive/vizepress.git"
   },
-  "bugs": "https://github.com/RemakeLive/vize-docs/issues",
+  "bugs": "https://github.com/RemakeLive/vizepress/issues",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -25,6 +25,7 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "bin": {
+    "vizepress": "./dist/cli.js",
     "vizedocs": "./dist/cli.js",
     "vitepress": "./dist/node/cli.js"
   },
@@ -33,17 +34,7 @@
       "types": "./types/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./docs-assets": "./dist/libraries/docs-assets.js",
-    "./docs-incremental": "./dist/libraries/docs-incremental.js",
-    "./docs-output": "./dist/libraries/docs-output.js",
-    "./docs-content": "./dist/libraries/docs-content.js",
-    "./docs-compiler": "./dist/libraries/docs-compiler.js",
-    "./docs-prefetch": "./dist/libraries/docs-prefetch.js",
-    "./docs-cache": "./dist/libraries/docs-cache.js",
-    "./docs-graph": "./dist/libraries/docs-graph.js",
-    "./docs-static": "./dist/libraries/docs-static.js",
-    "./docs-ssr": "./dist/libraries/docs-ssr.js",
-    "./docs-search": "./dist/libraries/docs-search.js",
+    "./docs-*": "./dist/libraries/docs-*.js",
     "./search-encoder": "./dist/libraries/search-encoder.js",
     "./dist/*": "./dist/*",
     "./package.json": "./package.json",
@@ -98,6 +89,7 @@
     "@rolldown/pluginutils": "^1.0.1",
     "@shikijs/transformers": "^4.5.0",
     "@types/markdown-it": "^14.2.0",
+    "@types/web-bluetooth": "0.0.22",
     "@vizejs/vite-plugin": "0.898.0",
     "@vue/compiler-dom": "3.5.47",
     "@vue/devtools-api": "^8.2.1",
@@ -149,14 +141,18 @@
     "@types/minimist": "^1.2.5",
     "@types/node": "26.6.11",
     "@types/picomatch": "^4.0.3",
+    "@types/react": "19.3.3",
     "@vizejs/native": "0.898.0",
     "axe-core": "4.10.3",
     "markdown-it-mathjax3": "^4.3.2",
     "parse5": "8.1.1",
     "playwright": "1.65.2",
+    "preact": "11.3.0",
+    "search-insights": "2.17.3",
     "typescript": "7.1.0-beta",
     "vitest": "^5.0.3",
-    "vue": "^3.5.47"
+    "vue": "^3.5.47",
+    "vue-router": "4.6.4"
   },
   "types": "./types/index.d.ts",
   "license": "MIT",

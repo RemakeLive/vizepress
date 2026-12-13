@@ -8,7 +8,7 @@
       | DefaultTheme.NavItemWithLink
   "
 >
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import { computed, inject } from 'vue'
 
 import { navScreenInjectionKey } from '../composables/nav'

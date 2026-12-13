@@ -18,6 +18,7 @@
     "**/*.mts",
     "base/fixture/.vitepress/**/*.ts",
     "e2e/.vitepress/**/*.ts",
+    "../examples/*/.vizepress/**/*.ts",
     "../src/client/shims.d.ts"
   ],
   "exclude": ["**/node_modules", "**/.temp", "**/.vitepress/cache", "**/.vitepress/dist*"]

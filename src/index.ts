@@ -1,7 +1,11 @@
 export * from './node/index.js'
-export type { Options } from './types.js'
-import type { Options } from './types.js'
 import { build, createServer, resolveConfig, serve } from './node/index.js'
+
+export interface Options {
+  root?: string | undefined
+  base?: string | undefined
+  port?: number | undefined
+}
 
 export async function buildSite({ root, base }: Options = {}) {
   let dist = ''

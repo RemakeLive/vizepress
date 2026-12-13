@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test'
 import { installedPackage, projectLayout } from '../src/node/configDirectory.ts'
 
 async function fixture(t: TestContext) {
-  const root = await mkdtemp(join(tmpdir(), 'vizedocs-config-'))
+  const root = await mkdtemp(join(tmpdir(), 'vizepress-config-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const add = async (name: string) => {
     const path = join(root, name)
@@ -19,25 +19,27 @@ async function fixture(t: TestContext) {
 
 test('new sites prefer the TypeScript config and recognize a nested config', async (t) => {
   const { root, add } = await fixture(t)
-  assert.equal(installedPackage(root), '@tiktools/vize-docs')
-  assert.equal(projectLayout(root).directory, '.vizedocs')
-  await add('.vizedocs/config.js')
-  const config = await add('.vizedocs/config.ts')
+  assert.equal(installedPackage(root), '@remakelive/vizepress')
+  assert.equal(projectLayout(root).directory, '.vizepress')
+  await add('.vizepress/config.js')
+  const config = await add('.vizepress/config.ts')
   assert.equal(projectLayout(root).configPath, config)
-  const index = await add('.vizedocs/config/index.ts')
+  const index = await add('.vizepress/config/index.ts')
   assert.equal(projectLayout(root).configPath, index)
 })
 
 test('existing configuration and themes take precedence over generated directories', async (t) => {
   const { root, add } = await fixture(t)
-  await mkdir(join(root, '.vizedocs/cache'), { recursive: true })
+  await mkdir(join(root, '.vizepress/cache'), { recursive: true })
   await add('.vitepress/theme/index.ts')
   assert.equal(projectLayout(root).directory, '.vitepress')
   const legacy = await add('.vitepress/config/index.mts')
-  await add('.vizedocs/theme/index.ts')
+  await add('.vizepress/theme/index.ts')
   assert.deepEqual(projectLayout(root), { directory: '.vitepress', configPath: legacy })
-  const native = await add('.vizedocs/config.mts')
-  assert.deepEqual(projectLayout(root), { directory: '.vizedocs', configPath: native })
+  const previous = await add('.vizedocs/config.ts')
+  assert.deepEqual(projectLayout(root), { directory: '.vizedocs', configPath: previous })
+  const native = await add('.vizepress/config.mts')
+  assert.deepEqual(projectLayout(root), { directory: '.vizepress', configPath: native })
 })
 
 test('alias installations retain legacy defaults until a native project exists', async (t) => {
@@ -46,8 +48,8 @@ test('alias installations retain legacy defaults until a native project exists',
   await symlink(resolve('.'), join(root, 'node_modules/vitepress'), 'junction')
   assert.equal(installedPackage(root), 'vitepress')
   assert.equal(projectLayout(root).directory, '.vitepress')
-  const configPath = await add('.vizedocs/config.ts')
-  assert.deepEqual(projectLayout(root), { directory: '.vizedocs', configPath })
+  const configPath = await add('.vizepress/config.ts')
+  assert.deepEqual(projectLayout(root), { directory: '.vizepress', configPath })
 })
 
 test('an unrelated VitePress install does not change the generated package name', async (t) => {
@@ -55,6 +57,15 @@ test('an unrelated VitePress install does not change the generated package name'
   const previous = join(root, 'node_modules/vitepress')
   await mkdir(previous, { recursive: true })
   await writeFile(join(previous, 'package.json'), '{"name":"vitepress"}')
+  assert.equal(installedPackage(root), '@remakelive/vizepress')
+  assert.equal(projectLayout(root).directory, '.vizepress')
+})
+
+test('the previous scoped alias preserves config discovery and imports', async (t) => {
+  const { root } = await fixture(t)
+  const scope = join(root, 'node_modules/@tiktools')
+  await mkdir(scope, { recursive: true })
+  await symlink(resolve('.'), join(scope, 'vize-docs'), 'junction')
   assert.equal(installedPackage(root), '@tiktools/vize-docs')
   assert.equal(projectLayout(root).directory, '.vizedocs')
 })

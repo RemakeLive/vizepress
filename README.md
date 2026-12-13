@@ -89,7 +89,7 @@ The locked toolchain uses TypeScript 7.1.0-beta. With cached dependencies and Pl
 
 | Command | What it checks |
 | --- | --- |
-| `npm run check` | Strict TypeScript, Vize template checks and generated virtual TypeScript |
+| `npm run check` | Strict TypeScript for source, declarations, scripts, benchmarks, showcase settings and compatibility tests, plus Vize and virtual TypeScript for Vue components |
 | `npm test` | Content, internal links and compiler regressions |
 | `npm run test:compat` | Upstream unit, scaffold, base path, development and production browser suites |
 | `npm run test:pack` | Five isolated consumers of the same archive, including a legacy installation |

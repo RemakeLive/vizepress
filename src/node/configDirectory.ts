@@ -3,9 +3,14 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export const nativeDirectory = '.vizedocs'
+export const nativeDirectory = '.vizepress'
 export const legacyDirectory = '.vitepress'
-const directories = [nativeDirectory, legacyDirectory] as const
+const previousDirectory = '.vizedocs'
+const directories = [nativeDirectory, previousDirectory, legacyDirectory] as const
+const nativePackage = '@remakelive/vizepress'
+const previousPackage = '@tiktools/vize-docs'
+const legacyPackage = 'vitepress'
+export const packageNames = [nativePackage, previousPackage, legacyPackage] as const
 type ConfigDirectory = (typeof directories)[number]
 
 interface ProjectLayout {
@@ -13,24 +18,25 @@ interface ProjectLayout {
   configPath: string | undefined
 }
 
-// Only treat the alias as our own when both names refer to the same archive.
-// An unrelated upstream installation must not change a generated import.
-export function installedPackage(root: string): '@tiktools/vize-docs' | 'vitepress' {
+// Recognize only aliases resolving to this installation. A separate
+// upstream dependency must never change a new project's scaffold.
+export function installedPackage(root: string): (typeof packageNames)[number] {
   const require = createRequire(resolve(root, 'package.json'))
-  try {
-    const alias = require.resolve('vitepress/package.json')
-    const own = fileURLToPath(new URL('../../package.json', import.meta.url))
-    if (realpathSync(alias) === realpathSync(own)) return 'vitepress'
-  } catch (error) {
-    if (!(
-      error instanceof Error &&
-      'code' in error &&
-      (error.code === 'MODULE_NOT_FOUND' ||
-        error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')
-    ))
-      throw error
+  const own = realpathSync(fileURLToPath(new URL('../../package.json', import.meta.url)))
+  for (const name of packageNames) {
+    try {
+      if (realpathSync(require.resolve(name + '/package.json')) === own) return name
+    } catch (error) {
+      if (!(
+        error instanceof Error &&
+        'code' in error &&
+        (error.code === 'MODULE_NOT_FOUND' ||
+          error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED')
+      ))
+        throw error
+    }
   }
-  return '@tiktools/vize-docs'
+  return nativePackage
 }
 
 export function projectLayout(root: string): ProjectLayout {
@@ -59,8 +65,14 @@ export function projectLayout(root: string): ProjectLayout {
         return { directory, configPath: undefined }
     }
   }
+  const name = installedPackage(root)
   return {
-    directory: installedPackage(root) === 'vitepress' ? legacyDirectory : nativeDirectory,
+    directory:
+      name === legacyPackage
+        ? legacyDirectory
+        : name === previousPackage
+          ? previousDirectory
+          : nativeDirectory,
     configPath: undefined,
   }
 }

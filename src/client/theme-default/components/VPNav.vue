@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { inBrowser } from '@tiktools/vize-docs'
+import { inBrowser } from '@remakelive/vizepress'
 import { computed, provide, watchEffect } from 'vue'
 
 import { useData } from '../composables/data'

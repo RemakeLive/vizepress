@@ -1,3 +1,4 @@
+/// <reference types="web-bluetooth" />
 // types shared between server and client
 import type { UseDarkOptions } from '@vueuse/core'
 import type { Component, Ref } from 'vue'
@@ -174,7 +175,7 @@ export interface SiteData<ThemeConfig = any> {
    */
   base: string
   /**
-   * Whether Vize Docs generates URLs without a trailing `.html`.
+   * Whether VizePress generates URLs without a trailing `.html`.
    * @default false
    */
   cleanUrls?: boolean
@@ -191,7 +192,7 @@ export interface SiteData<ThemeConfig = any> {
   dir: 'ltr' | 'rtl' | 'auto'
   /**
    * The title of the site.
-   * @default 'Vize Docs'
+   * @default 'VizePress'
    */
   title: string
   /**
@@ -201,7 +202,7 @@ export interface SiteData<ThemeConfig = any> {
   titleTemplate?: string | boolean
   /**
    * The description of the site.
-   * @default 'Documentation built with Vize Docs'
+   * @default 'Documentation built with VizePress'
    */
   description: string
   /**
@@ -627,4 +628,6 @@ export interface MarkdownEnv {
 }
 
 /** Reactive page data. The original interface remains available for augmentation. */
-export type VizeDocsData<T = any> = VitePressData<T>
+export type VizePressData<T = any> = VitePressData<T>
+/** @deprecated Use VizePressData. */
+export type VizeDocsData<T = any> = VizePressData<T>

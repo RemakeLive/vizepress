@@ -43,7 +43,7 @@ let restartPromise: Promise<void> | undefined
 if (argv.version || argv.v) {
   logVersion(createLogger())
 } else if (argv.help || argv.h || command === 'help') {
-  console.log(`Usage: vizedocs [command] [root] [options]
+  console.log(`Usage: vizepress [command] [root] [options]
 
   dev       Start the development server (default)
   build     Generate static HTML and assets
@@ -54,9 +54,9 @@ if (argv.version || argv.v) {
   --port 5173      Select a dev or preview port
   --version        Print the package and Vite versions
 
-  Configure new sites in .vizedocs/config.ts.
-  Existing .vitepress projects keep their config, theme and output paths.
-  If both configs exist, .vizedocs takes priority.`)
+  Configure new sites in .vizepress/config.ts.
+  Existing .vizedocs and .vitepress projects keep their theme and output paths.
+  Config order: .vizepress, .vizedocs, .vitepress.`)
 } else if (!command || command === 'dev') {
   if (argv.force) {
     delete argv.force

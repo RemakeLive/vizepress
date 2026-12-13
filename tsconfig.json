@@ -4,7 +4,8 @@
     "module": "Preserve",
     "types": [
       "node",
-      "vite/client"
+      "vite/client",
+      "web-bluetooth"
     ],
     "strict": true,
     "noImplicitOverride": true,
@@ -13,18 +14,24 @@
     "verbatimModuleSyntax": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true,
     "moduleResolution": "bundler",
     "paths": {
-      "@tiktools/vize-docs": ["./src/client/index.ts"],
-      "@tiktools/vize-docs/theme": ["./types/default-theme.d.ts"],
-      "vitepress": [
+      "@remakelive/vizepress": [
         "./src/client/index.ts"
       ],
-      "vitepress/theme": [
+      "@remakelive/vizepress/theme": [
         "./types/default-theme.d.ts"
+      ],
+      "markdown-it-async": [
+        "./types/markdown-it-async.d.ts"
       ]
-    }
+    },
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable",
+      "ESNext.Temporal"
+    ]
   },
   "include": [
     "src",

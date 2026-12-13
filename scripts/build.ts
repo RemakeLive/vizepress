@@ -23,9 +23,14 @@ function localTypes(file: string, source: string) {
       return 'from ' + quote + path + '.js' + quote
     })
     .replace(
-      /from (['"])(?:vitepress|@tiktools\/vize-docs)(\/theme)?\1/g,
-      (_, quote: string, theme?: string) => {
-        const target = theme ? 'types/default-theme.js' : 'dist/client/index.js'
+      /from (['"])(@remakelive\/vizepress(?:\/theme)?|markdown-it-async)\1/g,
+      (_, quote: string, id: string) => {
+        const target =
+          id === 'markdown-it-async'
+            ? 'types/markdown-it-async.js'
+            : id.endsWith('/theme')
+              ? 'types/default-theme.js'
+              : 'dist/client/index.js'
         const path = relative(dirname(file), target).split(sep).join('/')
         return 'from ' + quote + (path.startsWith('.') ? path : './' + path) + quote
       },
@@ -81,7 +86,7 @@ async function install(output: string) {
   for (const file of ['dist/cli.js', 'dist/node/cli.js']) await chmod(file, 0o755)
 }
 
-const staging = await mkdtemp('.vizedocs-build-')
+const staging = await mkdtemp('.vizepress-build-')
 try {
   await compile(staging)
   await install(staging)

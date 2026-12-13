@@ -17,7 +17,7 @@ import { spawnSync } from 'node:child_process'
 import { chromium } from 'playwright'
 
 const base = await mkdtemp(join(tmpdir(), 'five-libraries-'))
-const output = join(base, '.vizedocs/dist')
+const output = join(base, '.vizepress/dist')
 const profile = join(base, 'counts.json')
 const records = join(base, 'records.json')
 const addon = resolve('target/release/docs.node')
@@ -73,9 +73,9 @@ const { renderPool }: typeof import('../src/libraries/docs-ssr.ts') = await impo
 )
 try {
   await symlink(resolve('node_modules'), join(base, 'node_modules'), 'dir')
-  await mkdir(join(base, '.vizedocs'))
+  await mkdir(join(base, '.vizepress'))
   await write('package.json', '{"type":"module"}')
-  await write('.vizedocs/config.ts', config)
+  await write('.vizepress/config.ts', config)
   await write('index.md', '# Home\n\n[Go to guide](./guide.md)')
   await write('guide.md', '# Guide\n\n<!--@include: ./_wrapper.md-->\n\n' + paragraphs)
   await write('_wrapper.md', '<!--@include: ./_child.md-->')
@@ -168,7 +168,7 @@ try {
   await assert.rejects(read('guide.html'))
   await assert.rejects(read('hidden.html'))
   await write(
-    '.vizedocs/config.ts',
+    '.vizepress/config.ts',
     config.replace('export default {', "export default { title:'New site',"),
   )
   const changed: Record<string, number> = await build()

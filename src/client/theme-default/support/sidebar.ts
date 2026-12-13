@@ -1,4 +1,4 @@
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 import { isActive, isExternal } from '../../shared.js'
 import { ensureStartingSlash } from './utils.js'

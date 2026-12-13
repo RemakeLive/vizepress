@@ -41,7 +41,7 @@ const getPackageManager = () => {
 }
 
 export async function init(root?: string) {
-  intro(c.bold(c.cyan('Welcome to Vize Docs!')))
+  intro(c.bold(c.cyan('Welcome to VizePress!')))
 
   type Answers = Required<Omit<ScaffoldOptions, 'useTs'>>
   const options = await group<{ [K in keyof Answers]: Answers[K] | symbol }>(
@@ -50,7 +50,7 @@ export async function init(root?: string) {
         if (root) return root
 
         return text({
-          message: 'Where should Vize Docs initialize the config?',
+          message: 'Where should VizePress initialize the config?',
           initialValue: './',
           defaultValue: './',
         })
@@ -58,7 +58,7 @@ export async function init(root?: string) {
 
       srcDir: async ({ results }) => {
         return text({
-          message: 'Where should Vize Docs look for your markdown files?',
+          message: 'Where should VizePress look for your markdown files?',
           initialValue: results.root ?? './',
           defaultValue: results.root ?? './',
         })
@@ -75,8 +75,8 @@ export async function init(root?: string) {
       description: async () => {
         return text({
           message: 'Site description:',
-          placeholder: 'A Vize Docs Site',
-          defaultValue: 'A Vize Docs Site',
+          placeholder: 'A VizePress Site',
+          defaultValue: 'A VizePress Site',
         })
       },
 
@@ -105,7 +105,7 @@ export async function init(root?: string) {
 
       injectNpmScripts: async () => {
         return confirm({
-          message: 'Add Vize Docs npm scripts to package.json?',
+          message: 'Add VizePress npm scripts to package.json?',
         })
       },
 
@@ -113,7 +113,7 @@ export async function init(root?: string) {
         if (!results.injectNpmScripts) return false
 
         return confirm({
-          message: 'Add a prefix for Vize Docs npm scripts?',
+          message: 'Add a prefix for VizePress npm scripts?',
         })
       },
 
@@ -121,7 +121,7 @@ export async function init(root?: string) {
         if (!results.addNpmScriptsPrefix) return 'docs'
 
         return text({
-          message: 'Prefix for Vize Docs npm scripts:',
+          message: 'Prefix for VizePress npm scripts:',
           placeholder: 'docs',
           defaultValue: 'docs',
         })
@@ -142,7 +142,7 @@ export async function scaffold({
   root: root_ = './',
   srcDir: srcDir_ = root_,
   title = 'My Awesome Project',
-  description = 'A Vize Docs Site',
+  description = 'A VizePress Site',
   theme = ScaffoldThemeType.Default,
   injectNpmScripts = true,
   addNpmScriptsPrefix = true,
@@ -163,7 +163,7 @@ export async function scaffold({
   const { directory, configPath } = projectLayout(resolvedRoot)
   if (configPath) {
     throw Error(
-      `Found an existing site at ${configPath}. Use vizedocs dev or build directly.`,
+      `Found an existing site at ${configPath}. Use vizepress dev or build directly.`,
     )
   }
 
@@ -191,7 +191,7 @@ export async function scaffold({
     if (!isObject(scripts)) throw Error('Expected a scripts object in package.json.')
     for (const command of ['dev', 'build', 'preview']) {
       const name = prefix + command
-      const line = `vizedocs ${command}${dir}`
+      const line = `vizepress ${command}${dir}`
       if (Object.hasOwn(scripts, name) && scripts[name] !== line)
         throw Error(
           `The ${name} script already exists. Choose another prefix or skip adding scripts.`,
@@ -263,6 +263,6 @@ export async function scaffold({
 
     return `Done! Now run ${c.cyan(`${pm} run ${prefix}dev`)} and start writing.${tip}`
   } else {
-    return `You're all set! Now run ${c.cyan(`${pm === 'npm' ? 'npx' : pm} vizedocs dev${dir}`)} and start writing.${tip}`
+    return `You're all set! Now run ${c.cyan(`${pm === 'npm' ? 'npx' : pm} vizepress dev${dir}`)} and start writing.${tip}`
   }
 }

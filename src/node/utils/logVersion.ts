@@ -8,7 +8,7 @@ const { version }: { version: string } = createRequire(import.meta.url)(
 
 export function logVersion(logger: Logger) {
   logger.info(
-    `\n  ${c.green(`${c.bold('vizedocs')} ${version}`)}  ${c.gray(`(using vite ${viteVersion})`)}\n`,
+    `\n  ${c.green(`${c.bold('vizepress')} ${version}`)}  ${c.gray(`(using vite ${viteVersion})`)}\n`,
     { clear: !logger.hasWarned },
   )
 }

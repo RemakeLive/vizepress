@@ -1,4 +1,4 @@
-import { useData as useData$ } from '@tiktools/vize-docs'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import { useData as useData$ } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 export const useData: typeof useData$<DefaultTheme.Config> = useData$

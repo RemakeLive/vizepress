@@ -1,4 +1,4 @@
-import { inBrowser } from '@tiktools/vize-docs'
+import { inBrowser } from '@remakelive/vizepress'
 import {
   computed,
   onScopeDispose,

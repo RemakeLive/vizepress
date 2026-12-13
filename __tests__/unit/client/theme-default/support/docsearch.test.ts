@@ -1,11 +1,11 @@
 import {
   buildAskAiConfig,
-  buildSidePanelProps,
   hasAskAi,
   hasKeywordSearch,
   mergeLangFacetFilters,
   validateCredentials
 } from 'client/theme-default/support/docsearch'
+import { buildSidePanelProps } from 'client/theme-default/support/sidepanel'
 
 describe('client/theme-default/support/docsearch', () => {
   describe('mergeLangFacetFilters', () => {

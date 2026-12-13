@@ -1,5 +1,5 @@
 import { useMediaQuery } from '@vueuse/core'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import { onMounted, onUnmounted, onUpdated, type TemplateRef } from 'vue'
 
 import { throttleAndDebounce } from '../support/utils.js'

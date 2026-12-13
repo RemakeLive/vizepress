@@ -10,7 +10,6 @@
     "tests/compare.ts",
     "src/anchors.ts",
     "src/content.ts",
-    "src/types.ts",
     "src/node/assets.ts",
     "src/node/vize.ts",
     "src/node/alias.ts"

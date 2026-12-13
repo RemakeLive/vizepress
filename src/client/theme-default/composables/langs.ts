@@ -1,8 +1,8 @@
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import { computed } from 'vue'
 
 import { useRoute } from '../../app/router.js'
-import type { Route, VizeDocsData } from '../../shared.js'
+import type { Route, VizePressData } from '../../shared.js'
 import { ensureStartingSlash } from '../support/utils.js'
 import { useData } from './data.js'
 
@@ -61,7 +61,7 @@ export function useLangs({
  * `i18nRouting` function is used.
  */
 export function resolveLocaleLink(
-  data: VizeDocsData<DefaultTheme.Config>,
+  data: VizePressData<DefaultTheme.Config>,
   route: Route,
   {
     targetLocale,

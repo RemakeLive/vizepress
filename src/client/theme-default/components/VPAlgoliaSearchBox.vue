@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import type { DocSearchInstance, DocSearchProps } from '@docsearch/js'
 import type { SidepanelInstance } from '@docsearch/sidepanel-js'
-import { inBrowser, useRouter } from '@tiktools/vize-docs'
-import type { DefaultTheme } from '@tiktools/vize-docs/theme'
+import { inBrowser, useRouter } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import { nextTick, onUnmounted, watch } from 'vue'
 
 import type { DocSearchAskAi } from '../../../../types/docsearch'
 import { useData } from '../composables/data'
 import {
-  buildSidePanelProps,
   resolveMode,
   validateCredentials
 } from '../support/docsearch'
+import { buildSidePanelProps } from '../support/sidepanel'
 
 import '../styles/docsearch.css'
 
@@ -86,7 +86,7 @@ async function update(options: DefaultTheme.AlgoliaSearchOptions) {
   })
 
   if (!valid) {
-    console.warn('[Vize Docs] Algolia search cannot be initialized: missing appId/apiKey/indexName.')
+    console.warn('[VizePress] Algolia search cannot be initialized: missing appId/apiKey/indexName.')
     return
   }
 
