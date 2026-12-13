@@ -15,11 +15,11 @@ export default defineConfig({
       { find: 'node', replacement: resolve(dir, '../../src/node') },
       { find: 'shared', replacement: resolve(dir, '../../src/shared') },
       {
-        find: /^(?:vitepress|@tiktools\/vize-docs)$/,
+        find: /^@remakelive\/vizepress$/,
         replacement: resolve(dir, '../../src/client/index.js')
       },
       {
-        find: /^(?:vitepress|@tiktools\/vize-docs)\/theme$/,
+        find: /^@remakelive\/vizepress\/theme$/,
         replacement: resolve(dir, '../../src/client/theme-default/index.js')
       }
     ]

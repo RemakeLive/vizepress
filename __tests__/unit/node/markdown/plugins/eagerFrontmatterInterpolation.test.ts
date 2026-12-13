@@ -3,10 +3,8 @@ import {
   disposeMdItInstance,
   type MarkdownOptions
 } from 'node/markdown/markdown'
-import { escapeHtml } from 'node/shared'
-// the full build, for compiling templates the way the Vue plugin would
-// @ts-expect-error no types for dist builds
-import { createSSRApp } from 'vue/dist/vue.cjs.js'
+import { escapeHtml, type MarkdownEnv } from 'node/shared'
+import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
 async function createMd(options: MarkdownOptions = {}) {
@@ -344,15 +342,15 @@ logo: /logo.png
   })
 
   describe('equivalence with runtime interpolation', () => {
-    async function ssr(html: string, $frontmatter: unknown) {
+    async function ssr(html: string, frontmatter: Record<string, unknown>) {
       const app = createSSRApp({ template: `<div>${html}</div>` })
-      app.config.globalProperties.$frontmatter = $frontmatter
+      app.config.globalProperties.$frontmatter = frontmatter
       app.config.warnHandler = () => {}
       return renderToString(app)
     }
 
     async function compare(body: string) {
-      const runtimeEnv: any = {}
+      const runtimeEnv: Pick<MarkdownEnv, 'frontmatter'> = {}
       const runtimeMd = await createMd({ eagerFrontmatterInterpolation: false })
       const runtimeHtml = await runtimeMd.renderAsync(
         frontmatter + body,

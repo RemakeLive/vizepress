@@ -12,7 +12,7 @@ describe('node/markdownToVue cache invalidation', () => {
   beforeEach(async () => {
     clearCache()
     disposeMdItInstance()
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-md-cache-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-md-cache-'))
   })
 
   afterEach(async () => {

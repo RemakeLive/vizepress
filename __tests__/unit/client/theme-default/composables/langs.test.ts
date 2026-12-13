@@ -1,6 +1,6 @@
 import { resolveLocaleLink } from 'client/theme-default/composables/langs'
-import type { Route, VitePressData } from 'vitepress'
-import type { DefaultTheme } from 'vitepress/theme'
+import type { Route, VizePressData } from '@remakelive/vizepress'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import { ref } from 'vue'
 
 // `currentPage` is the current page's relative path (like
@@ -40,7 +40,7 @@ function resolve(
       themeConfig
     }),
     theme: ref(themeConfig)
-  } as unknown as VitePressData<DefaultTheme.Config>
+  } as unknown as VizePressData<DefaultTheme.Config>
 
   return resolveLocaleLink(data, route, {
     targetLocale,

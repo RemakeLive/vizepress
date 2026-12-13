@@ -4,6 +4,7 @@ import path from 'node:path'
 
 import { resolveConfig } from 'node/config'
 import { createContentLoader } from 'node/contentLoader'
+import { loaderContext } from 'node/loaderContext'
 import { disposeMdItInstance } from 'node/markdown/markdown'
 
 describe('node/contentLoader', () => {
@@ -18,11 +19,11 @@ describe('node/contentLoader', () => {
       await rm(root, { recursive: true, force: true })
       root = undefined
     }
-    delete (global as any).VITEPRESS_CONFIG
+    delete loaderContext.VITEPRESS_CONFIG
   })
 
   async function setup(cleanUrls: boolean) {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-content-loader-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-content-loader-'))
     await writeFile(
       path.join(root, 'index.md'),
       '# Home\n\n[link](./other.md)\n'
@@ -31,7 +32,7 @@ describe('node/contentLoader', () => {
 
     const siteConfig = await resolveConfig(root, 'build', 'production')
     siteConfig.cleanUrls = cleanUrls
-    ;(global as any).VITEPRESS_CONFIG = siteConfig
+    loaderContext.VITEPRESS_CONFIG = siteConfig
   }
 
   test('excludes drafts with a string globOptions.ignore pattern', async () => {
@@ -86,9 +87,9 @@ describe('node/contentLoader', () => {
     'uses the rewritten locale for rendered content and excerpts (render: %s)',
     async (render) => {
       await setup(false)
-      await mkdir(path.join(root!, '.vitepress'))
+      await mkdir(path.join(root!, '.vizepress'))
       await writeFile(
-        path.join(root!, '.vitepress/config.mjs'),
+        path.join(root!, '.vizepress/config.mts'),
         `export default {
           rewrites: { 'translated.md': 'fr/post.md' },
           locales: {
@@ -105,7 +106,7 @@ describe('node/contentLoader', () => {
       await writeFile(path.join(root!, 'original.md'), content)
       await mkdir(path.join(root!, 'fr'))
       await writeFile(path.join(root!, 'fr/native.md'), content)
-      ;(global as any).VITEPRESS_CONFIG = await resolveConfig(
+      loaderContext.VITEPRESS_CONFIG = await resolveConfig(
         root!,
         'build',
         'production'

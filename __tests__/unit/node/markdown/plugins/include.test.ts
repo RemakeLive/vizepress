@@ -20,7 +20,7 @@ describe('node/markdown/plugins/include', () => {
   }
 
   beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-include-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-include-'))
     warnings = []
   })
 

@@ -1,8 +1,24 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": {
-    "noEmit": true,
-    "isolatedModules": false,
-    "types": ["node", "vitest/globals"]
-  }
+    "types": ["node", "vite/client", "web-bluetooth", "vitest/globals"],
+    "paths": {
+      "client/*": ["../src/client/*"],
+      "node/*": ["../src/node/*"],
+      "shared/*": ["../src/shared/*"],
+      "markdown-it-async": ["../types/markdown-it-async.d.ts"],
+      "@remakelive/vizepress": ["./package-api.ts"],
+      "@remakelive/vizepress/theme": ["./package-theme.ts"],
+      "vitepress": ["./package-api.ts"],
+      "vitepress/theme": ["./package-theme.ts"]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.mts",
+    "base/fixture/.vitepress/**/*.ts",
+    "e2e/.vitepress/**/*.ts",
+    "../src/client/shims.d.ts"
+  ],
+  "exclude": ["**/node_modules", "**/.temp", "**/.vitepress/cache", "**/.vitepress/dist*"]
 }

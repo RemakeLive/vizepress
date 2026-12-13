@@ -13,7 +13,7 @@ describe('page data script serialization', () => {
   let render: Awaited<ReturnType<typeof createMarkdownToVueRenderFn>>
 
   beforeAll(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-page-data-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-page-data-'))
     file = path.join(root, 'index.md')
     await writeFile(file, '# Page\n')
     const siteConfig = await resolveConfig(root, 'build', 'production')

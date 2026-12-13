@@ -13,7 +13,7 @@ describe('image dimensions with URL suffixes', () => {
   let md: MarkdownRenderer
 
   beforeAll(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-image-url-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-image-url-'))
     await mkdir(path.join(root, 'public'))
     for (const file of [
       'diagram.svg',

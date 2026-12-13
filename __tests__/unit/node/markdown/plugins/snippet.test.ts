@@ -107,7 +107,7 @@ describe('node/markdown/plugins/snippet', () => {
     }
 
     beforeEach(async () => {
-      root = await mkdtemp(path.join(tmpdir(), 'vitepress-snippet-'))
+      root = await mkdtemp(path.join(tmpdir(), 'vizepress-snippet-'))
       warnings = []
     })
 

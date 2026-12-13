@@ -1,11 +1,11 @@
-import { rm } from 'node:fs/promises'
+import { readFile, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import getPort from 'get-port'
 import { nanoid } from 'nanoid'
 import { chromium } from 'playwright'
-import { createServer, scaffold, ScaffoldThemeType } from 'vitepress'
+import { createServer, scaffold, ScaffoldThemeType } from '@remakelive/vizepress'
 
 const tempDir = fileURLToPath(new URL('./.temp', import.meta.url))
 const getTempRoot = () => path.join(tempDir, nanoid())
@@ -24,23 +24,18 @@ const themes = [
   ScaffoldThemeType.DefaultCustom,
   ScaffoldThemeType.Custom
 ]
-const usingTs = [true]
-const variations = themes.flatMap((theme) =>
-  usingTs.map(
-    (useTs) => [`${theme}${useTs ? ' + ts' : ''}`, { theme, useTs }] as const
-  )
-)
-
 afterAll(async () => {
   await page.close()
   await browser.close()
   await rm(tempDir, { recursive: true, force: true })
 })
 
-test.each(variations)('init %s', async (_, { theme, useTs }) => {
+test.each(themes)('init %s with TypeScript', async (theme) => {
   const root = getTempRoot()
   await rm(root, { recursive: true, force: true })
-  await scaffold({ root, theme, useTs, injectNpmScripts: false })
+  await scaffold({ root, theme, injectNpmScripts: false })
+  const config = await readFile(path.join(root, '.vizepress/config.ts'), 'utf8')
+  expect(config).toContain("from '@remakelive/vizepress'")
 
   const port = await getPort()
   const server = await createServer(root, { port })

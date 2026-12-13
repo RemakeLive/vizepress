@@ -8,7 +8,7 @@ describe('node/utils/glob', () => {
   let root: string
 
   beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-glob-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-glob-'))
     for (const dir of ['drafts', 'dist', 'node_modules']) {
       await mkdir(path.join(root, dir))
       await writeFile(path.join(root, dir, 'post.md'), '# Post')

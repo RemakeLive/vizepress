@@ -3,7 +3,7 @@ import type { Server } from 'node:net'
 import getPort from 'get-port'
 import { chromium, type BrowserServer } from 'playwright'
 import type { ViteDevServer } from 'vite'
-import { build, createServer, serve } from 'vitepress'
+import { build, createServer, serve } from '@remakelive/vizepress'
 
 let browserServer: BrowserServer
 let server: ViteDevServer | Server

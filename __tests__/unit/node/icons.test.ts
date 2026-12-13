@@ -41,7 +41,7 @@ describe('node/icons', () => {
   describe('generateIconsCSS', () => {
     test('emits base rules and per-icon rules, no legacy common rule', async () => {
       // simple-icons is not in the e2e workspace's package.json — this also
-      // covers the fallback to vitepress's own dependency
+      // covers the fallback to VizePress's own dependency
       const { css, warnings } = await generateIconsCSS(
         e2eRoot,
         new Set(['simple-icons:github']),

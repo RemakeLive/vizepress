@@ -7,7 +7,7 @@ import { resolveConfig } from 'node/config'
 import { disposeMdItInstance } from 'node/markdown/markdown'
 import { createMarkdownToVueRenderFn } from 'node/markdownToVue'
 import { localSearchPlugin } from 'node/plugins/localSearchPlugin'
-import type { DefaultTheme } from 'vitepress/theme'
+import type { DefaultTheme } from '@remakelive/vizepress/theme'
 
 describe('node/plugins/localSearchPlugin', () => {
   let root: string | undefined
@@ -35,8 +35,8 @@ describe('node/plugins/localSearchPlugin', () => {
   })
 
   test('indexes rewritten pages by rewritten locale path', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-local-search-'))
-    const configDir = path.join(root, '.vitepress')
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-local-search-'))
+    const configDir = path.join(root, '.vizepress')
     await mkdir(configDir)
 
     await writeFile(
@@ -110,8 +110,8 @@ describe('node/plugins/localSearchPlugin', () => {
   })
 
   test('applies per-locale markdown options (#5350)', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-local-search-'))
-    const configDir = path.join(root, '.vitepress')
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-local-search-'))
+    const configDir = path.join(root, '.vizepress')
     await mkdir(configDir)
     await mkdir(path.join(root, 'zh'))
 
@@ -187,8 +187,8 @@ describe('node/plugins/localSearchPlugin', () => {
   })
 
   test('segments Chinese and Japanese text by default (#4049)', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-local-search-'))
-    const configDir = path.join(root, '.vitepress')
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-local-search-'))
+    const configDir = path.join(root, '.vizepress')
     await mkdir(configDir)
 
     await writeFile(
@@ -224,8 +224,8 @@ describe('node/plugins/localSearchPlugin', () => {
   })
 
   test('keeps a user provided tokenize', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-local-search-'))
-    const configDir = path.join(root, '.vitepress')
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-local-search-'))
+    const configDir = path.join(root, '.vizepress')
     await mkdir(configDir)
 
     await writeFile(path.join(root, 'index.md'), '# Home\n\n全文搜索引擎\n')
@@ -267,8 +267,8 @@ describe('node/plugins/localSearchPlugin', () => {
   })
 
   test('warns and skips pages that fail to render', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-local-search-'))
-    const configDir = path.join(root, '.vitepress')
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-local-search-'))
+    const configDir = path.join(root, '.vizepress')
     await mkdir(configDir)
 
     await writeFile(path.join(root, 'index.md'), '# Home\n\nhealthytoken\n')

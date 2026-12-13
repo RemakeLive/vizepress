@@ -14,8 +14,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await page.close()
   await browser.close()
-  // @ts-ignore
-  delete globalThis.page
-  // @ts-ignore
-  delete globalThis.goto
+  Reflect.deleteProperty(globalThis, 'page')
+  Reflect.deleteProperty(globalThis, 'goto')
 })

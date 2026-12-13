@@ -17,7 +17,7 @@ describe('node/markdownToVue', () => {
   })
 
   test('records source line numbers for dead links', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-dead-link-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-dead-link-'))
 
     const file = path.join(root, 'index.md')
     const src = '# Home\n\nIntro\n\n[Missing](./missing.md)\n'
@@ -43,7 +43,7 @@ describe('node/markdownToVue', () => {
   })
 
   test('records source line numbers after frontmatter', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-dead-link-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-dead-link-'))
 
     const file = path.join(root, 'index.md')
     const src =
@@ -70,7 +70,7 @@ describe('node/markdownToVue', () => {
   })
 
   test('selects included heading sections after frontmatter', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-include-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-include-'))
 
     const file = path.join(root, 'index.md')
     const source = path.join(root, 'source.md')
@@ -127,7 +127,7 @@ describe('node/markdownToVue', () => {
   })
 
   test('applies rewrites with mismatched Windows drive letter case', async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-rewrite-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-rewrite-'))
 
     const file = path.join(root, 'index.md')
     await writeFile(file, '# Home\n')
@@ -157,7 +157,7 @@ describe('node/markdownToVue', () => {
 
   test('warns when transformPageData rewrites an interpolated value', async () => {
     disposeMdItInstance()
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-eager-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-eager-'))
 
     const file = path.join(root, 'index.md')
     const src = '---\ntitle: Old\n---\n\n# {{ $frontmatter.title }}\n'

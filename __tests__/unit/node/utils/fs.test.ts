@@ -8,7 +8,7 @@ describe('node/utils/fs', () => {
   let root: string
 
   beforeEach(async () => {
-    root = await mkdtemp(path.join(tmpdir(), 'vitepress-fs-'))
+    root = await mkdtemp(path.join(tmpdir(), 'vizepress-fs-'))
   })
 
   afterEach(async () => {
