@@ -326,3 +326,13 @@ mod tests {
         assert_eq!(index.query("keyword")[0].excerpt.chars().count(), EXCERPT);
     }
 }
+
+/// Opaque transport for an existing locale index. No schema coupling.
+#[cfg(feature = "transport")]
+pub fn compress_locale(data: &[u8]) -> std::io::Result<Vec<u8>> {
+    use flate2::{Compression, write::GzEncoder};
+    use std::io::Write;
+    let mut stream = GzEncoder::new(Vec::new(), Compression::default());
+    stream.write_all(data)?;
+    stream.finish()
+}

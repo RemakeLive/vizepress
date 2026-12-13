@@ -25,6 +25,12 @@
       "types": "./types/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./docs-cache": "./dist/libraries/docs-cache.js",
+    "./docs-graph": "./dist/libraries/docs-graph.js",
+    "./docs-static": "./dist/libraries/docs-static.js",
+    "./docs-ssr": "./dist/libraries/docs-ssr.js",
+    "./docs-search": "./dist/libraries/docs-search.js",
+    "./search-encoder": "./dist/libraries/search-encoder.js",
     "./dist/*": "./dist/*",
     "./package.json": "./package.json",
     "./client": {

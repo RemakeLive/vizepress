@@ -28,3 +28,31 @@ pub fn build_indexes(input: String) -> Result<HashMap<String, Buffer>> {
 pub fn echo_batch(input: String) -> String {
     input
 }
+
+fn json_error(error: serde_json::Error) -> Error {
+    Error::from_reason(error.to_string())
+}
+
+#[napi]
+pub fn snapshot(paths: Vec<String>) -> Result<String> {
+    serde_json::to_string(&docs_cache::snapshot(paths)).map_err(json_error)
+}
+
+#[napi]
+pub fn affected(edges: String, changes: Vec<String>) -> Result<Vec<String>> {
+    let graph = serde_json::from_str(&edges).map_err(json_error)?;
+    Ok(docs_graph::affected(graph, changes).into_iter().collect())
+}
+
+#[napi]
+pub fn pack_blocks(blocks: Vec<String>) -> Result<String> {
+    let output: Vec<_> = blocks.iter().map(|s| docs_static::pack(s)).collect();
+    serde_json::to_string(&output).map_err(json_error)
+}
+
+#[napi]
+pub fn compress_locale(data: String) -> Result<Buffer> {
+    docs_index::compress_locale(data.as_bytes())
+        .map(Buffer::from)
+        .map_err(|e| Error::from_reason(e.to_string()))
+}

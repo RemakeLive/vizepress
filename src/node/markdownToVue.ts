@@ -1,3 +1,4 @@
+import { checkpoint } from './build/cache.ts'
 import { nativeRenderer } from './native.js'
 import { count, measure } from './profile.js'
 import { hash } from 'node:crypto'
@@ -159,6 +160,17 @@ export async function createMarkdownToVueRenderFn(
       }
     }
 
+    const disk = checkpoint(siteConfig)
+    const id = 'md:' + fileOrig
+    const diskKey = disk
+      ? JSON.stringify([srcHash, relativePath, includeLastUpdatedData ? await getGitTimestamp(fileOrig) : 0])
+      : ''
+    const restored = disk?.get<MarkdownCompileResult>(id, diskKey)
+    if (restored) {
+      count('diskMarkdownHits')
+      cache.set(cacheKey, restored)
+      return restored
+    }
     const start = Date.now()
 
     // resolve params for dynamic routes
@@ -360,6 +372,7 @@ export async function createMarkdownToVueRenderFn(
         ''
       )
     }
+    disk?.set(id, diskKey, result, includes)
     if (options.cache !== false) cache.set(cacheKey, result)
     return result
   }

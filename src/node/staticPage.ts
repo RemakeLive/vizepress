@@ -4,6 +4,7 @@ import { escapeHtml, isHTMLTag, isVoidTag } from '@vue/shared'
 import { bindMedia, frozenContent } from './assets.ts'
 
 interface PreparedPage {
+  expressions?: (string|undefined)[]
   digest: string
   source: string
   blocks: string[]
@@ -154,7 +155,7 @@ export function insertBlocks(
       if (!page) return match
       const html = page.blocks[Number(value)]
       if (html === undefined) throw Error('Invalid static block ' + value)
-      return digest === omit ? '""' : JSON.stringify(html)
+      return digest === omit ? '""' : page.expressions?.[Number(value)] ?? JSON.stringify(html)
     },
   )
 }

@@ -1,3 +1,5 @@
+import { compactBlocks } from '../libraries/docs-static.ts'
+import { checkpoint } from './build/cache.ts'
 import { insertBlocks, type PreparedPages } from './staticPage.js'
 import { documentationCompiler } from './vize.js'
 import path from 'node:path'
@@ -105,7 +107,7 @@ export async function createVitePressPlugin(
       ? new Map<string, { raw: string; result: MarkdownCompileResult }>()
       : undefined
 
-  const compilers = documentationCompiler(ssr, userVuePluginOptions, preparedPages)
+  const compilers = documentationCompiler(ssr, userVuePluginOptions, preparedPages, checkpoint(siteConfig))
 
   const processClientJS = (code: string, id: string) => {
     return scriptClientRE.test(code)
@@ -362,6 +364,14 @@ export async function createVitePressPlugin(
       }
     },
 
+    augmentChunkHash(chunk) {
+      if (
+        !ssr && process.env.VIZEDOCS_STATIC === 'dictionary' &&
+        chunk.facadeModuleId && preparedPages?.get(chunk.facadeModuleId)?.blocks.length
+      )
+        return 'vizedocs-static-dictionary-v1'
+    },
+
     generateBundle: {
       order: ssr ? null : 'post',
       handler(_options, bundle) {
@@ -380,6 +390,9 @@ export async function createVitePressPlugin(
         preparedPages?.forEach((page) => {
           if (page.blocks.length) blocks.set(page.digest, page)
         })
+        if (process.env.VIZEDOCS_STATIC === 'dictionary') {
+          for (const page of blocks.values()) page.expressions = compactBlocks(page.blocks)
+        }
         for (const name in bundle) {
           const chunk = bundle[name]
           if (isPageChunk(chunk)) {

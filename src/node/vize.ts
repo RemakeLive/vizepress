@@ -1,4 +1,6 @@
-import { startSpan } from './profile.js'
+import type { BuildCache } from '../libraries/docs-cache.ts'
+import { hash } from 'node:crypto'
+import { count, startSpan } from './profile.js'
 import { insertBlocks, preparePage, type PreparedPages } from './staticPage.js'
 import { bindMedia } from './assets.js'
 import { vize, type VizeOptions } from '@vizejs/vite-plugin'
@@ -11,6 +13,7 @@ export function documentationCompiler(
   ssr: boolean,
   options?: VizeOptions,
   cache?: PreparedPages,
+  disk?: BuildCache,
 ): Plugin[] {
   const plugins: Plugin[] = vize({
     exclude: [],
@@ -41,8 +44,18 @@ export function documentationCompiler(
       filter: { id: /\.md$/ },
       async handler(source, id, context) {
         const stop = startSpan('vizeMarkdown')
+        const key =
+          disk && optimize && cache && !ssr ? hash('sha256', String(assets) + source) : ''
+        const stored =
+          key && disk?.get<ReturnType<typeof preparePage>>('prepared:' + id, key)
         const page =
-          optimize && cache ? preparePage(source, id, assets, cache, ssr) : undefined
+          stored ||
+          (optimize && cache ? preparePage(source, id, assets, cache, ssr) : undefined)
+        if (stored) {
+          count('preparedHits')
+          cache?.set(id, stored)
+        } else if (page && key) disk?.set('prepared:' + id, key, page)
+        if (ssr && page) delete page.expressions
         const result = await compile.call(
           this,
           page?.source ?? bindMedia(source, assets),

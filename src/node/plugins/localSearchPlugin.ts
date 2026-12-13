@@ -1,3 +1,5 @@
+import { checkpoint } from '../build/cache.ts'
+import { encodeLocale } from '../../libraries/search-encoder.ts'
 import { hash } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -74,6 +76,7 @@ export async function localSearchPlugin(
   let server: ViteDevServer | undefined
   let pending = Promise.resolve()
   let version = 0
+  let compact = false
   let deferred = false
   let requested = false
   const pages = new Map<string, IndexedPage>()
@@ -138,6 +141,19 @@ export async function localSearchPlugin(
     remove(page)
     const entry: IndexedPage = { locale, records: [], includes: [] }
     pages.set(page, entry)
+    const disk = deferred ? checkpoint(siteConfig) : undefined
+    const transformed = source?.pages?.get(page)
+    const key =
+      disk && transformed
+        ? hash('sha256', JSON.stringify([transformed.raw, transformed.result.vueSrc]))
+        : ''
+    const restored = key && disk?.get<IndexedPage>('records:' + page, key)
+    if (restored) {
+      pages.set(page, restored)
+      count('diskSearchHits')
+      count('sections', restored.records.length)
+      return
+    }
     let html: string | undefined
     try {
       const cached = source?.pages?.get(page)
@@ -183,7 +199,10 @@ export async function localSearchPlugin(
       entry.includes.push(...(env.includes ?? []))
       if (server && entry.includes.length) server.watcher.add(entry.includes)
     }
-    if (!html) return
+    if (!html) {
+      if (key) disk?.set('records:' + page, key, entry, entry.includes)
+      return
+    }
     const stop = startSpan('index')
     const sections =
       (await options.miniSearch?._splitIntoSections?.(file, html)) ??
@@ -206,8 +225,9 @@ export async function localSearchPlugin(
       })
     }
     entry.records = [...unique.values()]
+    if (key) disk?.set('records:' + page, key, entry, entry.includes)
     count('sections', entry.records.length)
-    if (!native) indexFor(locale).addAll(entry.records)
+    if (!native && !disk) indexFor(locale).addAll(entry.records)
     stop()
   }
 
@@ -235,13 +255,15 @@ export async function localSearchPlugin(
     if (mod) return client.reloadModule(mod)
   }
   function serialize(locale: string) {
-    return JSON.stringify(JSON.stringify(indexFor(locale)))
+    const json = JSON.stringify(indexFor(locale))
+    return JSON.stringify(compact ? encodeLocale(json) : json)
   }
   return {
     name: 'vitepress:local-search',
     async configResolved(config) {
       deferred = !!source?.pages && config.command === 'build'
       if (deferred) native = queryAssets()
+      compact = deferred && !native && process.env.VIZEDOCS_SEARCH === 'gzip'
       md = await createMarkdownRenderer(
         siteConfig.srcDir,
         mergeMarkdownLocales(siteConfig.markdown, siteConfig.site.locales),
@@ -287,6 +309,8 @@ export async function localSearchPlugin(
             const specifier = JSON.stringify(LOCAL_SEARCH_INDEX_ID + suffix)
               .slice(1, -1)
               .replaceAll("'", "\\'")
+            if (compact)
+              return `${key}: () => import('${specifier}').then(async m=>({default:await m.default}))`
             return `${key}: () => import('${specifier}')`
           })
           return [
@@ -304,6 +328,18 @@ export async function localSearchPlugin(
           )
         }
         const locale = id.slice(LOCAL_SEARCH_INDEX_REQUEST_PATH.length).split('?')[0]
+        if (compact) {
+          const decoder = slash(
+            path.resolve(DEFAULT_THEME_PATH, '../../libraries/docs-search.js'),
+          )
+          return (
+            'import {decodeLocale} from ' +
+            JSON.stringify(decoder) +
+            ';export default decodeLocale(' +
+            JSON.stringify(token(locale)) +
+            ')'
+          )
+        }
         if (native) {
           const loader = slash(path.join(DEFAULT_THEME_PATH, 'support/native-search.js'))
           return (
@@ -349,7 +385,21 @@ export async function localSearchPlugin(
         return
       }
       for (const locale of locales()) {
-        replacements.set(token(locale), serialize(locale))
+        const cache = checkpoint(siteConfig)
+        if (cache) {
+          const docs = [...pages.values()]
+            .filter((entry) => entry.locale === locale)
+            .flatMap((entry) => entry.records)
+          const id = 'index:' + locale
+          const key = hash('sha256', JSON.stringify([compact, docs]))
+          let value = cache.get<string>(id, key)
+          if (value === undefined) {
+            indexFor(locale).addAll(docs)
+            value = serialize(locale)
+            cache.set(id, key, value)
+          } else count('localeHits')
+          replacements.set(token(locale), value)
+        } else replacements.set(token(locale), serialize(locale))
         if (details) manifests.set(previewToken(locale), Object.create(null))
       }
       if (!details) return

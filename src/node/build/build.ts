@@ -1,4 +1,7 @@
-import { startSpan, measure, flushProfile } from '../profile.js'
+import { checkpoint, openCache, serverKeys } from './cache.ts'
+import { renderPool } from '../../libraries/docs-ssr.ts'
+import { sanitizeFileName, type SSGContext } from '../shared.js'
+import { count, startSpan, measure, flushProfile } from '../profile.js'
 import { exportMarkdown } from './exports.js'
 import { disposeMdItInstance } from '../markdown/markdown.js'
 import { createHash } from 'node:crypto'
@@ -111,6 +114,7 @@ export async function build(
   const staging = await mkdtemp(destination + '.build-')
   siteConfig.outDir = staging
   try {
+    const disk = await openCache(siteConfig)
     setup()
     await generate(siteConfig, buildOptions)
     // mkdtemp creates a private directory. Restore normal directory permissions
@@ -126,6 +130,7 @@ export async function build(
       if (hadSite) await rename(backup, destination)
       throw error
     }
+    if (disk && !(await disk.save())) count('cacheSaveFailed')
     if (hadSite) await rm(backup, { recursive: true, force: true })
   } finally {
     siteConfig.outDir = destination
@@ -153,7 +158,9 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
       return
     }
 
-    await measure('ssrAndOutput', () => task('rendering pages', render.bind(null, siteConfig, out)))
+    await measure('ssrAndOutput', () =>
+      task('rendering pages', render.bind(null, siteConfig, out)),
+    )
   } finally {
     await unlinkVue()
     if (!process.env.DEBUG) {
@@ -270,26 +277,56 @@ async function render(
   const include = siteConfig.icons?.include
   const usedIcons = new Set<string>(Array.isArray(include) ? include : [])
 
-  await pMap(
-    ['404.md', ...siteConfig.pages],
-    async (page) => {
-      await renderPage(
-        render,
-        siteConfig,
-        siteConfig.rewrites.map[page] || page,
-        clientFiles,
-        appChunk,
-        cssChunk,
-        assets,
-        pageToHashMap,
-        metadataScript,
-        additionalHeadTags,
-        usedIcons,
-      )
-    },
-    { concurrency: siteConfig.buildConcurrency },
+  const disk = checkpoint(siteConfig)
+  const keyFor = disk && !siteConfig.postRender ? serverKeys(serverResult) : undefined
+  const pool = renderPool(
+    entryPath,
+    siteConfig.postRender ? 0 : Number(process.env.VIZEDOCS_WORKERS),
+    render,
   )
-
+  const cachedRender = async (route: string) => {
+    const key = keyFor?.(
+      sanitizeFileName(route.slice(1).replaceAll('/', '_') + '.md') + '.js',
+    )
+    const id = 'ssr:' + route
+    const cached = key && disk?.get<SSGContext>(id, key)
+    if (cached) {
+      count('ssrCacheHits')
+      return cached
+    }
+    const ctx = route === '/404' ? await render(route) : await pool.render(route)
+    if (key)
+      disk?.set(id, key, {
+        content: ctx.content,
+        vpIcons: ctx.vpIcons,
+        teleports: ctx.teleports,
+      })
+    return ctx
+  }
+  try {
+    await pMap(
+      ['404.md', ...siteConfig.pages],
+      async (page) => {
+        await renderPage(
+          cachedRender,
+          siteConfig,
+          siteConfig.rewrites.map[page] || page,
+          clientFiles,
+          appChunk,
+          cssChunk,
+          assets,
+          pageToHashMap,
+          metadataScript,
+          additionalHeadTags,
+          usedIcons,
+        )
+      },
+      { concurrency: siteConfig.buildConcurrency },
+    )
+  } finally {
+    if (pool.degraded) count('workerFallback')
+    await pool.close()
+  }
   await emitIconsCSS(siteConfig, usedIcons)
 
   // emit page hash map for the case where a user session is open

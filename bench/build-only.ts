@@ -176,6 +176,13 @@ function inventory() {
   }
 }
 
+if (process.argv.includes('--libraries')) {
+  assert.ok(previousCommit)
+  const { benchmark } = await import('./libraries.ts')
+  benchmark({lab,cwd,dist,alias,snapshots,fork,prior,env,inventory})
+  process.exit(0)
+}
+
 async function build(mode: Engine, round: number) {
   const id = round + '-' + mode
   const pkg = engines[mode]
