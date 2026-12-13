@@ -1,6 +1,6 @@
 import type { SearchManifest } from '../../client/theme-default/support/manifest-search.ts'
 import { checkpoint } from '../build/cache.ts'
-import { encodeLocale } from '../../libraries/search-encoder.ts'
+import { encodeLocale, localeModule } from '../../libraries/search-encoder.ts'
 import { hash } from 'node:crypto'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -369,10 +369,7 @@ async function createSearchPlugin(
       const payload = replacements.get(token(locale))
       if (!payload) throw Error('Missing locale index for ' + locale)
       const suffix = encodeURIComponent(locale).replaceAll('.', '_')
-      const index = emit(
-        LOCAL_SEARCH_INDEX_ID + suffix,
-        'const data=' + payload + ';export default data',
-      )
+      const index = emit(LOCAL_SEARCH_INDEX_ID + suffix, localeModule(payload))
       const files = manifests.get(previewToken(locale))
       if (!files) {
         output.manifest[locale] = { index }

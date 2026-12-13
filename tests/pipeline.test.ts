@@ -97,3 +97,25 @@ test('output verifies previous bytes and never links to live files', async (t) =
       files[1].body,
     )
 })
+
+test('a locale module round trips literal quotes and code-like search content', async () => {
+  const { localeModule } = await import('../src/libraries/search-encoder.ts')
+  const value = JSON.stringify({
+    title: "d'Artagnan",
+    body: [
+      '\\',
+      '\\"',
+      "\\'",
+      '雪',
+      'line\nbreak',
+      '`',
+      '${oops}',
+      "';throw Error(1);//",
+    ],
+  })
+  const module = localeModule(JSON.stringify(value))
+  const result: { default: unknown } = await import(
+    'data:text/javascript;base64,' + Buffer.from(module).toString('base64')
+  )
+  assert.equal(result.default, value)
+})

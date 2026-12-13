@@ -472,6 +472,22 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       )
     }
     if (configured) {
+      const check = resolve(root, 'check-scaffold.ts')
+      await writeFile(
+        check,
+        `import { scaffold } from '${installed}'
+         import assert from 'node:assert/strict'
+         await scaffold({ root: 'safe-site' })
+         await assert.rejects(scaffold({ root: 'second-site' }), /script already exists/)`,
+      )
+      run(process.execPath, [check], root)
+      assert.ok(!(await readdir(root)).includes('second-site'))
+      const manifest = JSON.parse(
+        await readFile(resolve(root, 'package.json'), 'utf8'),
+      ) as {
+        scripts: Record<string, string>
+      }
+      assert.equal(manifest.scripts['docs:build'], 'vizedocs build safe-site')
       const starter = resolve(root, 'starter')
       await scaffold({
         root: starter,

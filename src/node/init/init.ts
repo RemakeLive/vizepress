@@ -31,6 +31,10 @@ export interface ScaffoldOptions {
   npmScriptsPrefix?: string
 }
 
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 const getPackageManager = () => {
   const name = process.env?.npm_config_user_agent || 'npm'
   return name.split('/')[0]
@@ -173,7 +177,29 @@ export async function scaffold({
   }
 
   const pkgPath = path.resolve('package.json')
-  const userPkg = fs.existsSync(pkgPath) ? JSON.parse(await readFile(pkgPath)) : {}
+  const userPkg: unknown = fs.existsSync(pkgPath)
+    ? JSON.parse(await readFile(pkgPath))
+    : {}
+  if (!isObject(userPkg)) throw Error('Expected an object in package.json.')
+  const hasVue = [userPkg.dependencies, userPkg.devDependencies].some(
+    (entries) => isObject(entries) && Object.hasOwn(entries, 'vue'),
+  )
+  const prefix = addNpmScriptsPrefix ? `${npmScriptsPrefix}:` : ''
+  if (injectNpmScripts) {
+    const scripts = userPkg.scripts ?? {}
+    if (!isObject(scripts)) throw Error('Expected a scripts object in package.json.')
+    const dir = root ? ' ' + slash(root) : ''
+    for (const command of ['dev', 'build', 'preview']) {
+      const name = prefix + command
+      const line = `vizedocs ${command}${dir}`
+      if (Object.hasOwn(scripts, name) && scripts[name] !== line)
+        throw Error(
+          `The ${name} script already exists. Choose another prefix or skip adding scripts.`,
+        )
+      scripts[name] = line
+    }
+    userPkg.scripts = scripts
+  }
 
   const useMts = userPkg.type !== 'module'
 
@@ -223,29 +249,16 @@ export async function scaffold({
     )
   }
 
-  if (
-    theme !== ScaffoldThemeType.Default &&
-    !userPkg.dependencies?.['vue'] &&
-    !userPkg.devDependencies?.['vue']
-  ) {
+  if (theme !== ScaffoldThemeType.Default && !hasVue) {
     tips.push(
       `Since you've chosen to customize the theme, you should also explicitly install ${c.cyan(`vue`)} as a dev dependency.`,
     )
   }
 
   const tip = tips.length ? c.yellow([`\n\nTips:`, ...tips].join('\n- ')) : ``
-  const dir = root ? ' ' + root : ''
   const pm = getPackageManager()
 
   if (injectNpmScripts) {
-    const scripts: Record<string, string> = {}
-    const prefix = addNpmScriptsPrefix ? `${npmScriptsPrefix}:` : ''
-
-    scripts[`${prefix}dev`] = `vizedocs dev${dir}`
-    scripts[`${prefix}build`] = `vizedocs build${dir}`
-    scripts[`${prefix}preview`] = `vizedocs preview${dir}`
-
-    Object.assign(userPkg.scripts || (userPkg.scripts = {}), scripts)
     await writeFile(pkgPath, JSON.stringify(userPkg, null, 2))
 
     return `Done! Now run ${c.cyan(`${pm} run ${prefix}dev`)} and start writing.${tip}`

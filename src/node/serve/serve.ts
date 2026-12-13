@@ -58,9 +58,11 @@ export async function serve(options: ServeOptions = {}) {
     maxAge: 31536000,
     immutable: true,
     setHeaders(res, pathname) {
-      if (notAnAsset(pathname)) {
-        // force server validation for non-asset files since they
-        // are not fingerprinted
+      if (
+        notAnAsset(pathname) ||
+        pathname === `/${config.assetsDir}/chunks/metadata.js`
+      ) {
+        // The optional stable metadata URL must revalidate alongside the HTML.
         res.setHeader('cache-control', 'no-cache')
       }
     }

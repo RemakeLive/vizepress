@@ -206,6 +206,11 @@ try {
       if (r.status() >= 400) errors.push(r.url())
     })
     const origin = 'http://127.0.0.1:' + addr.port
+    for (const path of ['assets/chunks/metadata.js', 'hashmap.json']) {
+      const response = await page.request.get(origin + '/manual/' + path)
+      assert.equal(response.status(), 200)
+      assert.equal(response.headers()['cache-control'], 'no-cache')
+    }
     const requests: string[] = []
     page.on('request', (r) => requests.push(r.url()))
     await page.goto(origin + '/manual/')
