@@ -16,3 +16,5 @@ __tests__/init/.temp/
 
 /target/
 /bench/.work/
+
+/release/

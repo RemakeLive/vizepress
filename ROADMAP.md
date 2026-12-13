@@ -22,6 +22,11 @@
 - [x] Verify optional [incremental builds](specs/incremental-results.md), including one-page edits and capacity checks through 10,000 synthetic articles.
 - [x] Document the [migration path](MIGRATION.md) and [typed configuration](CONFIGURATION.md).
 
+## GitHub distribution
+
+- [x] Build, install and checksum the compiled archive with the [release workflow](RELEASING.md).
+- [x] Deploy the documentation and interactive Vue demo through GitHub Pages.
+
 ## Before an npm release
 
 - [ ] Repeat the [external pilot matrix](specs/001-migracion-del-sitio.md) with the final release archive. Review the documented 1.x differences with each consumer.

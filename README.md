@@ -2,7 +2,9 @@
 
 Build a searchable static site from Markdown and Vue components. Vite serves the development site and bundles the browser and server code. Vize compiles Vue components, including the ones generated from Markdown. Vue renders HTML for each page and hydrates interactive examples in the browser.
 
-**Source alpha** · `@remakelive/vizepress` is available from this checkout as an npm archive. The package remains private and unpublished. A site can use it without a TikTools checkout or a Rust toolchain.
+**First alpha** · [Documentation](https://remakelive.github.io/vizepress/) · [Live Vue demo](https://remakelive.github.io/vizepress/guide/vue#props-and-slots) · [Download the installable archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) · [SHA-256](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256)
+
+The GitHub release includes the compiled CLI, theme, templates and TypeScript declarations. The package is unpublished on the npm registry. Use Node.js 22.18 or newer. Installing the archive requires npm access to its dependencies or a populated cache. No Rust toolchain or TikTools checkout is required.
 
 [Run the showcase](#run-the-showcase) · [Create a site](#create-a-site) · [Migrate an existing site](MIGRATION.md) · [Configure a project](CONFIGURATION.md) · [Review benchmarks](specs/README.md)
 
@@ -34,16 +36,25 @@ The site is in `examples/showcase/.vizepress/dist/`. Preview listens on [http://
 
 ## Create a site
 
-In the renderer checkout, run `npm pack --offline`. Copy the generated `.tgz` file into an empty project directory. Run these commands in that directory. On an offline machine with all dependencies cached, add `--offline` to each install command.
+Start in an empty directory. Install the versioned release directly from GitHub.
 
 ```sh
 npm init -y
 npm pkg set type=module
 npm install vue@3.5.47
-npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tgz
+npm install --save-dev https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz
 npx --no-install vizepress init docs
 npx --no-install vizepress dev docs
 ```
+
+To verify the download first, save the [archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in the same directory. Replace the URL installation above with these commands.
+
+```sh
+sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
+npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tar.gz
+```
+
+Choose the named package asset on the release page. GitHub's automatic source archives require a separate build. See [Release and Pages workflows](RELEASING.md) to reproduce the package from source.
 
 Accept `docs` as the Markdown directory and choose the default theme. Edit `docs/index.md` to change the home page. The scaffold uses TypeScript. A minimal `docs/.vizepress/config.ts` can be as short as this.
 

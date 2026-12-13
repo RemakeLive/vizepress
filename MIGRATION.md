@@ -24,20 +24,20 @@ If the project has its own build script, use that script on both sides. It may g
 
 ## 2. Install the archive under the existing name
 
-Run `npm pack --offline` in a prepared VizePress checkout. Copy the resulting archive next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
+Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tgz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tar.gz"
   }
 }
 ```
 
-With dependencies cached, update the copy's lockfile and verify the selected CLI.
+Update the copy's lockfile and verify the selected CLI.
 
 ```sh
-npm install --offline
+npm install
 npx --no-install vitepress --version
 npx --no-install vitepress build docs
 npx --no-install vitepress preview docs
@@ -74,7 +74,7 @@ The [compatibility report](specs/001-migracion-del-sitio.md) records results for
 
 ## 4. Modernize when ready
 
-Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@remakelive/vizepress`, keep the archive path and run `npm install --offline` again. Update Node configuration and TypeScript imports to match the installed name.
+Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@remakelive/vizepress`, keep the archive path and run `npm install` again. Update Node configuration and TypeScript imports to match the installed name.
 
 | Existing import | Scoped import |
 | --- | --- |

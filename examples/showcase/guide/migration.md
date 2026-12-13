@@ -4,20 +4,20 @@ You can try VizePress without renaming your existing configuration or rewriting 
 
 ## Keep existing imports
 
-Build the archive with `npm pack --offline` in a prepared VizePress checkout. Copy it next to the existing project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
+Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) next to the disposable project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tgz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tar.gz"
   }
 }
 ```
 
-Keep Vue as a project dependency. With a populated cache, run these commands from the copied project. Substitute the original site root if it differs from `docs`.
+Keep Vue as a project dependency. Run these commands from the copied project. Substitute the original site root if it differs from `docs`.
 
 ```sh
-npm install --offline
+npm install
 npx --no-install vitepress --version
 npx --no-install vitepress build docs
 npx --no-install vitepress preview docs

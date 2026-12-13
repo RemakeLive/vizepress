@@ -1,17 +1,21 @@
 import { defineConfig } from '@remakelive/vizepress'
 
+const base = process.env.VIZEPRESS_BASE ?? '/'
+
 export default defineConfig({
   title: 'VizePress',
+  base,
   description: 'Publish static Markdown guides with interactive Vue examples.',
   cleanUrls: true,
   markdown: { math: true },
   markdownExports: true,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/mark.svg' }]],
+  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: base + 'mark.svg' }]],
   themeConfig: {
     logo: '/mark.svg',
     nav: [
       { text: 'Guide', link: '/guide/start', activeMatch: '^/guide/' },
       { text: 'Reference', link: '/reference' },
+      { text: 'Live demo', link: '/guide/vue#props-and-slots' },
       {
         text: 'Resources',
         items: [

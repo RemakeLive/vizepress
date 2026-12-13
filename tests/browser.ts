@@ -169,7 +169,7 @@ try {
       page.on('console', (message) => {
         if (/hydration/i.test(message.text())) errors.push(message.text())
       })
-      await keyboard(page, origin + '/')
+      await keyboard(page, origin + (process.env.VIZEPRESS_BASE ?? '/'))
       assert.deepEqual(errors, [])
       console.log(
         'Passed keyboard, accessibility and hydration checks in',

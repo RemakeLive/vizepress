@@ -13,8 +13,8 @@ hero:
       text: Get started
       link: /guide/start
     - theme: alt
-      text: Explore examples
-      link: /guide/markdown
+      text: Live demo
+      link: /guide/vue#props-and-slots
 features:
   - title: Write in Markdown
     details: Use callouts, tabbed code samples and highlighted lines to guide readers through a task.

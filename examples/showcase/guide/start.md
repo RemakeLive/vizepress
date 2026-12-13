@@ -4,14 +4,16 @@ Build a small handbook with a home page, a setup guide and local search. If you 
 
 ## Install the archive
 
-Use Node.js 22.18 or newer. Run `npm pack --offline` in the prepared VizePress checkout. Copy the generated archive to a new project directory. In that directory, run the following commands with the dependencies cached.
+Use Node.js 22.18 or newer. In a new project directory, install Vue and the compiled [VizePress alpha](https://github.com/RemakeLive/vizepress/releases/tag/v0.1.0-alpha.0) from GitHub.
 
 ```sh
 npm init -y
 npm pkg set type=module
-npm install --offline vue@3.5.47
-npm install --offline --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tgz
+npm install vue@3.5.47
+npm install --save-dev https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz
 ```
+
+If you downloaded the [package archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) instead, run `sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256` and pass `./remakelive-vizepress-0.1.0-alpha.0.tar.gz` to `npm install --save-dev`. Leave the file compressed. The automatic source downloads on GitHub require building the renderer first.
 
 ::: tip Prefer a generated project?
 Run `npx --no-install vizepress init docs`, accept the default source directory and choose the default theme. Then skip to [Start the server](#start-the-server). The remaining tutorial creates the files by hand.
