@@ -1,5 +1,14 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, rm, cp, writeFile, readFile, readdir, stat } from 'node:fs/promises'
+import {
+  mkdtemp,
+  rm,
+  cp,
+  writeFile,
+  readFile,
+  readdir,
+  stat,
+  rename,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -32,13 +41,17 @@ try {
     const root = resolve(temp, name)
     const legacy = name === 'legacy'
     const configured = legacy || name === 'showcase'
+    const configDir = legacy ? '.vitepress' : '.vizedocs'
     const installed = legacy ? 'vitepress' : '@tiktools/vize-docs'
     await cp('examples/' + (legacy ? 'showcase' : name), root, {
       recursive: true,
       filter: (path) =>
-        !['node_modules', 'dist', 'cache'].includes(path.split('/').pop() ?? ''),
+        !['node_modules', 'dist', 'cache', '.temp', '.vitepress'].includes(
+          path.split('/').pop() ?? '',
+        ),
     })
     if (legacy) {
+      await rename(resolve(root, '.vizedocs'), resolve(root, configDir))
       for (const file of ['.vitepress/config.ts', '.vitepress/theme/index.ts']) {
         const path = resolve(root, file)
         await writeFile(
@@ -170,7 +183,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       await writeFile(
         resolve(root, 'consumer.ts'),
         `
-        import {buildSite, type Options} from '@tiktools/vize-docs'
+        import { buildSite, type Options, type VizeDocsData, type VitePressData } from '@tiktools/vize-docs'
         import {VPButton, VPImage} from '@tiktools/vize-docs/theme'
         import { BuildCache } from '@tiktools/vize-docs/docs-cache'
         import { DependencyGraph } from '@tiktools/vize-docs/docs-graph'
@@ -184,6 +197,13 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         import { OutputSession } from '@tiktools/vize-docs/docs-output'
         import { createPrefetchQueue } from '@tiktools/vize-docs/docs-prefetch'
         import type { AssetOptions } from '@tiktools/vize-docs/docs-assets'
+        type Theme = { accent: 'blue' | 'green' }
+        declare const previous: VitePressData<Theme>
+        const current: VizeDocsData<Theme> = previous
+        const compatible: VitePressData<Theme> = current
+        const accent: Theme['accent'] = compatible.theme.value.accent
+        // @ts-expect-error The new name preserves the theme parameter.
+        const invalidAccent: 'purple' = current.theme.value.accent
         const key: string = compilerKey('source', 'client', {})
         const content: string | undefined = staticArticle('test')?.html
         const out = new OutputSession('stage', 'dist')
@@ -239,7 +259,10 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     }
     const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizedocs')
     if (name === 'guide') {
-      assert.match(run(command, ['--help'], root), /vizedocs/)
+      const help = run(command, ['--help'], root)
+      assert.match(help, /vizedocs/)
+      assert.match(help, /\.vizedocs\/config\.ts/)
+      assert.match(help, /\.vitepress/)
       assert.throws(
         () =>
           execFileSync(command, ['dev', '--port', 'invalid'], {
@@ -252,16 +275,24 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     }
     const log = run(command, ['build', '--base', base], root)
     assert.match(log, /\[vize\]/)
-    const site = resolve(root, configured ? '.vitepress/dist' : 'dist/vizedocs')
+    const site = resolve(root, configured ? configDir + '/dist' : 'dist/vizedocs')
     const read = (file: string) => readFile(resolve(site, file), 'utf8')
     const {
       previewSite,
       devSite,
       scaffold,
+      resolveConfig,
       ScaffoldThemeType,
     }: typeof import('../src/index.ts') = await import(
       pathToFileURL(resolve(root, 'node_modules', installed, 'dist/index.js')).href
     )
+    if (configured) {
+      const config = await resolveConfig(root, 'build', 'production')
+      assert.equal(resolve(config.outDir), site)
+      assert.equal(resolve(config.tempDir), resolve(root, configDir, '.temp'))
+      assert.equal(resolve(config.cacheDir), resolve(root, configDir, 'cache'))
+      assert.equal(resolve(config.themeDir), resolve(root, configDir, 'theme'))
+    }
     const server = await previewSite({ root, base, port: 0 })
     const page = await browser.newPage()
     page.setDefaultTimeout(5000)
@@ -421,7 +452,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     }
     if (name === 'showcase') {
       const prior = await read('index.html')
-      const config = resolve(root, '.vitepress/config.ts')
+      const config = resolve(root, configDir, 'config.ts')
       await writeFile(
         config,
         (await readFile(config, 'utf8')).replace(
@@ -435,7 +466,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       )
       assert.equal(await read('index.html'), prior)
       assert.ok(
-        !(await readdir(resolve(root, '.vitepress'))).some((path) =>
+        !(await readdir(resolve(root, configDir))).some((path) =>
           path.startsWith('dist.build-'),
         ),
       )
@@ -448,20 +479,24 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         theme: ScaffoldThemeType.DefaultCustom,
       })
       assert.ok(
-        (await readFile(resolve(starter, '.vitepress/config.ts'), 'utf8')).includes(
+        (await readFile(resolve(starter, configDir, 'config.ts'), 'utf8')).includes(
           "from '" + installed + "'",
         ),
       )
+      await assert.rejects(
+        scaffold({ root: starter, injectNpmScripts: false }),
+        /existing site/,
+      )
       run(command, ['build', 'starter'], root)
       assert.match(
-        await readFile(resolve(starter, '.vitepress/dist/api-examples.html'), 'utf8'),
+        await readFile(resolve(starter, configDir, 'dist/api-examples.html'), 'utf8'),
         /Runtime API Examples · My Awesome Project/,
       )
     }
     if (name === 'showcase') {
       // Exercise the optional SDK and its styles without making a search request.
       await writeFile(
-        resolve(root, 'starter/.vitepress/config.ts'),
+        resolve(root, 'starter/.vizedocs/config.ts'),
         `export default {
         themeConfig: { search: { provider: 'algolia', options: {
           appId: 'fixture', apiKey: 'fixture', indexName: 'fixture'
@@ -469,7 +504,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       }`,
       )
       run(command, ['build', 'starter'], root)
-      const chunks = await readdir(resolve(root, 'starter/.vitepress/dist/assets'), {
+      const chunks = await readdir(resolve(root, 'starter/.vizedocs/dist/assets'), {
         recursive: true,
       })
       assert.ok(chunks.some((file) => file.includes('VPAlgoliaSearchBox')))

@@ -80,7 +80,8 @@ export interface TransformPageContext<ThemeConfig = any> {
 }
 
 /**
- * VitePress config, usually defined in `.vitepress/config.[ext]`.
+ * Vize Docs config, typically defined in `.vizedocs/config.ts`.
+ * Existing `.vitepress` projects keep their original configuration directory.
  */
 export interface UserConfig<
   ThemeConfig = any
@@ -115,7 +116,7 @@ export interface UserConfig<
   globalComponents?: Record<string,string>
   /**
    * Build output location, relative to the project root.
-   * @default './.vitepress/dist'
+   * @default The dist folder inside the active config directory.
    */
   outDir?: string
   /**
@@ -173,7 +174,7 @@ export interface UserConfig<
   }
   /**
    * Directory for cache files, relative to the project root.
-   * @default './.vitepress/cache'
+   * @default The cache folder inside the active config directory.
    */
   cacheDir?: string
   assetPipeline?: import('../libraries/docs-assets.ts').AssetOptions
@@ -372,7 +373,7 @@ export interface SiteConfig<ThemeConfig = any> extends Pick<
 > {
   /**
    * Absolute path of the project root (the directory containing
-   * `.vitepress`).
+   * `.vizedocs` or `.vitepress`).
    */
   root: string
   /**

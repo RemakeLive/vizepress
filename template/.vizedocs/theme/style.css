@@ -1,13 +1,11 @@
 <% if (defaultTheme) { %>/**
- * Customize default theme styling by overriding CSS variables:
- * https://github.com/vuejs/vitepress/blob/main/src/client/theme-default/styles/vars.css
+ * Override the Vize Docs default theme variables in this stylesheet.
  */
 
 /**
  * Colors
  *
- * Each colors have exact same color scale system with 3 levels of solid
- * colors with different brightness, and 1 soft color.
+ * Each color scale has three solid shades and one soft background.
  *
  * - `XXX-1`: The most solid color used mainly for colored text. It must
  *   satisfy the contrast ratio against when used on top of `XXX-soft`.

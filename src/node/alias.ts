@@ -22,6 +22,11 @@ const vueRuntimePath = 'vue/dist/vue.runtime.esm-bundler.js'
 
 export function resolveAliases(root: string, ssr: boolean): AliasOptions {
   const aliases: Alias[] = [
+    // Older themes import a few internal components by their built paths.
+    {
+      find: /^(?:vitepress|@tiktools\/vize-docs)\/dist\/client\//,
+      replacement: DIST_CLIENT_PATH.replaceAll('\\', '/') + '/',
+    },
     {
       find: /^(?:vitepress|@tiktools\/vize-docs)\/theme-without-fonts$/,
       replacement: join(DIST_CLIENT_PATH, 'theme-default/without-fonts.js'),
@@ -42,7 +47,7 @@ export function resolveAliases(root: string, ssr: boolean): AliasOptions {
 
   if (!ssr) {
     // Prioritize vue installed in project root and fallback to
-    // vue that comes with vitepress itself.
+    // the package runtime used by Vize Docs.
     // Only do this when not running SSR build, since `vue` needs to be
     // externalized during SSR
     let vuePath

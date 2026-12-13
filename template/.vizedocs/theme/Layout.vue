@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useData, withBase } from '<%= packageName %>'
 
-// https://vitepress.dev/reference/runtime-api#usedata
+// Access the active locale and page metadata in a custom Vize Docs layout.
 const { site, frontmatter } = useData()
 </script>
 

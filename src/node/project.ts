@@ -1,16 +1,18 @@
 import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { projectLayout } from './configDirectory.js'
 import { readSite } from '../content.js'
 import type { UserConfig } from './siteConfig.js'
 import type { DefaultTheme } from './defaultTheme.js'
 
-// Keep the standalone docs/ convention without overriding a VitePress project.
+// Keep the standalone docs/ convention without overriding an explicit site configuration.
 export async function projectDefaults(
   root: string,
+  directory = projectLayout(root).directory,
 ): Promise<UserConfig<DefaultTheme.Config>> {
   if (
-    existsSync(resolve(root, '.vitepress/config')) ||
+    existsSync(resolve(root, directory, 'config')) ||
     existsSync(resolve(root, 'index.md')) ||
     !existsSync(resolve(root, 'docs/index.md'))
   )

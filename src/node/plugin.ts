@@ -56,11 +56,13 @@ import { cacheAllGitTimestamps } from './utils/getGitTimestamp.js'
 
 declare module 'vite' {
   interface UserConfig {
+    vizedocs?: SiteConfig
+    /** Compatibility alias for plugins that inspect config.vitepress. */
     vitepress?: SiteConfig
   }
 }
 
-const themeRE = /(?:^|\/)\.vitepress\/theme\/index\.(m|c)?(j|t)s$/
+const themeRE = /(?:^|\/)\.(?:vizedocs|vitepress)\/theme\/index\.(m|c)?(j|t)s$/
 const startsWithThemeRE = /^@theme(?:\/|$)/
 const docsearchRE = /\bdocsearch\b/ // narrow it if any issue arises
 
@@ -87,7 +89,7 @@ export interface PageMeta {
   lastUpdated?: number
 }
 
-export async function createVitePressPlugin(
+export async function createVizeDocsPlugin(
   siteConfig: SiteConfig,
   ssr = false,
   pageToHashMap?: Record<string, string>,
@@ -139,7 +141,8 @@ export async function createVitePressPlugin(
   let config: ResolvedConfig
   let importerMap: Record<string, Set<string> | undefined> = {}
 
-  const vitePressPlugin: Plugin = {
+  const vizeDocsPlugin: Plugin = {
+    // Existing plugins locate this hook by its original name.
     name: 'vitepress',
 
     async configResolved(resolvedConfig) {
@@ -181,7 +184,12 @@ export async function createVitePressPlugin(
         optimizeDeps: {
           // force include vue to avoid duplicated copies when linked + optimized
           include: ['vue', '@vue/devtools-api', '@vueuse/core'],
-          exclude: ['@docsearch/js', '@docsearch/sidepanel-js', 'vitepress']
+          exclude: [
+            '@docsearch/js',
+            '@docsearch/sidepanel-js',
+            '@tiktools/vize-docs',
+            'vitepress'
+          ]
         },
         server: {
           fs: {
@@ -192,6 +200,7 @@ export async function createVitePressPlugin(
             ]
           }
         },
+        vizedocs: siteConfig,
         vitepress: siteConfig
       }
       return userViteConfig
@@ -328,7 +337,7 @@ export async function createVitePressPlugin(
         logDeadLinks(allDeadLinks, siteConfig.logger)
         siteConfig.logger.info(
           c.cyan(
-            '\nIf this is expected, you can disable this check via config. Refer: https://vitepress.dev/reference/site-config#ignoredeadlinks\n'
+            '\nUse ignoreDeadLinks in your site config for intentional exceptions.\n'
           )
         )
         throw new Error(`${allDeadLinks.length} dead link(s) found.`)
@@ -483,7 +492,12 @@ export async function createVitePressPlugin(
         return restartServer?.()
       }
 
-      if (themeRE.test(relativePath) && type !== 'update') {
+      if (
+        themeRE.test(relativePath) &&
+        type !== 'update' &&
+        path.posix.dirname(path.posix.dirname(file)) ===
+          path.posix.dirname(siteConfig.tempDir)
+      ) {
         siteConfig.themeDir =
           type === 'create' ? path.posix.dirname(file) : DEFAULT_THEME_PATH
         siteConfig.logger.info(c.green('page reload ') + c.dim(relativePath), {
@@ -531,7 +545,7 @@ export async function createVitePressPlugin(
   }
 
   return [
-    vitePressPlugin,
+    vizeDocsPlugin,
     {
       name: 'vizedocs:components',
       resolveId(id: string) {
@@ -598,3 +612,6 @@ function logDeadLinks(
     )
   })
 }
+
+// Keep integrations importing the original factory working during migration.
+export { createVizeDocsPlugin as createVitePressPlugin }

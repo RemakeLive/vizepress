@@ -52,7 +52,11 @@ if (argv.version || argv.v) {
 
   --base /docs/    Set the site base
   --port 5173      Select a dev or preview port
-  --version        Print the package and Vite versions`)
+  --version        Print the package and Vite versions
+
+  Configure new sites in .vizedocs/config.ts.
+  Existing .vitepress projects keep their config, theme and output paths.
+  If both configs exist, .vizedocs takes priority.`)
 } else if (!command || command === 'dev') {
   if (argv.force) {
     delete argv.force
@@ -93,7 +97,7 @@ if (argv.version || argv.v) {
   )
 } else if (command === 'init') {
   createLogger().info('', { clear: true })
-  await init(argv.root)
+  await init(argv.root).catch(logErrorAndExit.bind(null, 'Initialization failed.'))
 } else {
   if (command === 'build') {
     await build(root, argv).catch(logErrorAndExit.bind(null, `build error:`))

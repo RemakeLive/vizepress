@@ -1,4 +1,5 @@
 import { projectDefaults } from './project.js'
+import { projectLayout } from './configDirectory.js'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -37,14 +38,10 @@ export { resolvePages } from './plugins/dynamicRoutesPlugin.js'
 export { resolveSiteDataByRoute } from './shared.js'
 export * from './siteConfig.js'
 
-const debug = createDebug('vitepress:config')
+const debug = createDebug('vizedocs:config')
 
-const supportedConfigExtensions = ['js', 'ts', 'mjs', 'mts']
 const additionalConfigRE = /(?:^|\/|\\)config\.m?[jt]s$/
 const additionalConfigGlob = `**/config.{js,mjs,ts,mts}`
-
-const resolve = (root: string, file: string) =>
-  normalizePath(path.resolve(root, `.vitepress`, file))
 
 export function normalizeSiteBase(base?: string): string {
   let normalized = base ? base.replace(/([^/])$/, '$1/') : '/'
@@ -125,10 +122,14 @@ export async function resolveConfig(
   // normalize root into absolute path
   root = normalizePath(path.resolve(root))
 
-  const [userConfig, configPath, configDeps] = await resolveUserConfig(
+  const layout = projectLayout(root)
+  const resolve = (file: string) =>
+    normalizePath(path.resolve(root, layout.directory, file))
+  const [userConfig, configPath, configDeps] = await readUserConfig(
     root,
     command,
-    mode
+    mode,
+    layout
   )
 
   const logger =
@@ -144,10 +145,10 @@ export async function resolveConfig(
     : 'assets'
   const outDir = userConfig.outDir
     ? normalizePath(path.resolve(root, userConfig.outDir))
-    : resolve(root, 'dist')
+    : resolve('dist')
   const cacheDir = userConfig.cacheDir
     ? normalizePath(path.resolve(root, userConfig.cacheDir))
-    : resolve(root, 'cache')
+    : resolve('cache')
 
   const resolvedAssetsDir = normalizePath(path.resolve(outDir, assetsDir))
   if (!resolvedAssetsDir.startsWith(outDir)) {
@@ -162,7 +163,7 @@ export async function resolveConfig(
   }
 
   // resolve theme path
-  const userThemeDir = resolve(root, 'theme')
+  const userThemeDir = resolve('theme')
   const themeDir = fs.existsSync(userThemeDir)
     ? userThemeDir
     : DEFAULT_THEME_PATH
@@ -216,7 +217,7 @@ export async function resolveConfig(
     outDir,
     cacheDir,
     logger,
-    tempDir: resolve(root, '.temp'),
+    tempDir: resolve('.temp'),
     markdown: userConfig.markdown,
     lastUpdated:
       userConfig.lastUpdated ?? !!userConfig.themeConfig?.lastUpdated,
@@ -306,18 +307,20 @@ export async function resolveUserConfig(
   command: 'serve' | 'build',
   mode: string
 ): Promise<[UserConfig, configPath: string | undefined, configDeps: string[]]> {
-  // load user config
-  const configPath = supportedConfigExtensions
-    .flatMap((ext) => [
-      resolve(root, `config/index.${ext}`),
-      resolve(root, `config.${ext}`)
-    ])
-    .find((p) => fs.existsSync(p))
+  return readUserConfig(root, command, mode, projectLayout(root))
+}
 
+async function readUserConfig(
+  root: string,
+  command: 'serve' | 'build',
+  mode: string,
+  layout: ReturnType<typeof projectLayout>
+): Promise<[UserConfig, configPath: string | undefined, configDeps: string[]]> {
+  const configPath = layout.configPath && normalizePath(layout.configPath)
   let userConfig: RawConfigExports = {}
   let configDeps: string[] = []
   if (!configPath) {
-    userConfig = await projectDefaults(root)
+    userConfig = await projectDefaults(root, layout.directory)
   } else {
     const configExports = await loadConfigFromFile(
       { command, mode },

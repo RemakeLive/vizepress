@@ -1,6 +1,5 @@
 import fs from 'node:fs'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,6 +7,7 @@ import { cancel, confirm, group, intro, outro, select, text } from '@clack/promp
 import { Eta } from 'eta'
 import c from 'picocolors'
 
+import { installedPackage, nativeDirectory, projectLayout } from '../configDirectory.js'
 import { slash } from '../shared.js'
 import { readFile } from '../utils/fs.js'
 
@@ -39,7 +39,8 @@ const getPackageManager = () => {
 export async function init(root?: string) {
   intro(c.bold(c.cyan('Welcome to Vize Docs!')))
 
-  const options = await group(
+  type Answers = Required<Omit<ScaffoldOptions, 'useTs'>>
+  const options = await group<{ [K in keyof Answers]: Answers[K] | symbol }>(
     {
       root: async () => {
         if (root) return root
@@ -48,18 +49,14 @@ export async function init(root?: string) {
           message: 'Where should Vize Docs initialize the config?',
           initialValue: './',
           defaultValue: './',
-          validate() {
-            // TODO make sure directory is inside
-            return undefined
-          },
         })
       },
 
-      srcDir: async ({ results }: any) => {
+      srcDir: async ({ results }) => {
         return text({
           message: 'Where should Vize Docs look for your markdown files?',
-          initialValue: results.root,
-          defaultValue: results.root,
+          initialValue: results.root ?? './',
+          defaultValue: results.root ?? './',
         })
       },
 
@@ -108,7 +105,7 @@ export async function init(root?: string) {
         })
       },
 
-      addNpmScriptsPrefix: async ({ results }: any) => {
+      addNpmScriptsPrefix: async ({ results }) => {
         if (!results.injectNpmScripts) return false
 
         return confirm({
@@ -116,7 +113,7 @@ export async function init(root?: string) {
         })
       },
 
-      npmScriptsPrefix: async ({ results }: any) => {
+      npmScriptsPrefix: async ({ results }) => {
         if (!results.addNpmScriptsPrefix) return 'docs'
 
         return text({
@@ -158,20 +155,12 @@ export async function scaffold({
     '../../../template',
   )
 
-  // Consumers can install the same archive under the VitePress alias.
-  const require = createRequire(path.join(resolvedRoot, 'package.json'))
-  let packageName = '@tiktools/vize-docs'
-  try {
-    const alias = require.resolve('vitepress/package.json')
-    if (
-      fs.realpathSync(alias) ===
-      fs.realpathSync(path.resolve(templateDir, '../package.json'))
-    ) {
-      packageName = 'vitepress'
-    }
-  } catch (error) {
-    if (!(error instanceof Error && 'code' in error && error.code === 'MODULE_NOT_FOUND'))
-      throw error
+  const packageName = installedPackage(resolvedRoot)
+  const { directory, configPath } = projectLayout(resolvedRoot)
+  if (configPath) {
+    throw Error(
+      `Found an existing site at ${configPath}. Use vizedocs dev or build directly.`,
+    )
   }
 
   const data = {
@@ -194,51 +183,40 @@ export async function scaffold({
     autoTrim: false,
   })
 
-  const renderFile = async (file: string) => {
-    const filePath = path.resolve(
-      templateDir,
-      file.endsWith('.ts') ? file + '.eta' : file,
-    )
-    let targetPath = path.resolve(resolvedRoot, file)
-
-    if (useMts && file === '.vitepress/config.ts') {
-      targetPath = targetPath.replace(/\.ts$/, '.mts')
-    }
-    if (file.endsWith('.md')) {
-      targetPath = path.resolve(resolvedSrcDir, file)
-    }
-
-    const content = await readFile(filePath)
-    const compiled = eta.renderString(content, data)
-
-    await mkdir(path.dirname(targetPath), { recursive: true })
-    await writeFile(targetPath, compiled)
+  const files = ['index.md', 'api-examples.md', 'markdown-examples.md', 'config.ts']
+  if (theme !== ScaffoldThemeType.Default) {
+    files.push('theme/index.ts', 'theme/style.css')
+    if (theme === ScaffoldThemeType.Custom) files.push('theme/Layout.vue')
   }
+  const targets = files.map((file) => {
+    const page = file.endsWith('.md')
+    const source = page ? file : nativeDirectory + '/' + file
+    const filename = useMts && file === 'config.ts' ? 'config.mts' : file
+    return {
+      template: path.resolve(
+        templateDir,
+        source.endsWith('.ts') ? source + '.eta' : source,
+      ),
+      target: page
+        ? path.resolve(resolvedSrcDir, filename)
+        : path.resolve(resolvedRoot, directory, filename),
+    }
+  })
 
-  const filesToScaffold = [
-    'index.md',
-    'api-examples.md',
-    'markdown-examples.md',
-    '.vitepress/config.ts',
-  ]
-
-  if (theme === ScaffoldThemeType.DefaultCustom) {
-    filesToScaffold.push('.vitepress/theme/index.ts', '.vitepress/theme/style.css')
-  } else if (theme === ScaffoldThemeType.Custom) {
-    filesToScaffold.push(
-      '.vitepress/theme/index.ts',
-      '.vitepress/theme/style.css',
-      '.vitepress/theme/Layout.vue',
-    )
+  // Never replace a guide when a user tries init on an existing project.
+  for (const { target } of targets) {
+    if (fs.existsSync(target))
+      throw Error(`Cannot initialize over existing file ${target}.`)
   }
-
-  for (const file of filesToScaffold) {
-    await renderFile(file)
+  for (const { template, target } of targets) {
+    const compiled = eta.renderString(await readFile(template), data)
+    await mkdir(path.dirname(target), { recursive: true })
+    await writeFile(target, compiled, { flag: 'wx' })
   }
 
   const tips = []
 
-  const gitignorePrefix = root ? `${slash(root)}/.vitepress` : '.vitepress'
+  const gitignorePrefix = root ? `${slash(root)}/${directory}` : directory
   if (fs.existsSync('.git')) {
     tips.push(
       `Make sure to add ${c.cyan(`${gitignorePrefix}/dist`)} and ${c.cyan(`${gitignorePrefix}/cache`)} to your ${c.cyan(`.gitignore`)} file.`,
