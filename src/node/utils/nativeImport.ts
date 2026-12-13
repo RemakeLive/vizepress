@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url)
 
 // A Vite module runner rewrites dynamic imports and cannot load a temporary
 // SSR bundle with relative page imports. Use Node's loader when possible.
-export async function nativeImport(file: string): Promise<any> {
+export async function nativeImport<Module = unknown>(file: string): Promise<Module> {
   try {
     return require(file)
   } catch (e) {

@@ -139,7 +139,6 @@ describe('node/markdownToVue', () => {
       map: { 'en/index.md': 'index.md' },
       inv: { 'index.md': 'en/index.md' }
     }
-    ;(siteConfig as any).__dirty = true
 
     const render = await createMarkdownToVueRenderFn(
       siteConfig.srcDir,

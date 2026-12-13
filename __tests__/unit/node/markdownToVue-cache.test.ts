@@ -21,6 +21,29 @@ describe('node/markdownToVue cache invalidation', () => {
     await rm(root, { recursive: true, force: true })
   })
 
+  test('isolates interleaved sites and refreshes replaced route collections', async () => {
+    const file = path.join(root, 'index.md')
+    const src = '# Home'
+    await writeFile(file, src)
+    const config = await resolveConfig(root, 'serve', 'development')
+    const other = {
+      ...config,
+      rewrites: {
+        map: { 'index.md': 'other.md' },
+        inv: { 'other.md': 'index.md' }
+      }
+    }
+    const create = (site: typeof config) =>
+      createMarkdownToVueRenderFn(root, {}, '/', false, false, site)
+    const render = await create(config)
+    const renderOther = await create(other)
+    const original = await render(src, file)
+    expect((await renderOther(src, file)).pageData.relativePath).toBe('other.md')
+    expect(await render(src, file)).toBe(original)
+    config.rewrites = other.rewrites
+    expect((await render(src, file)).pageData.relativePath).toBe('other.md')
+  })
+
   test.each([
     ['include', '<!-- @include: ./shared.md -->'],
     ['snippet', '<<< ./shared.md{txt}']

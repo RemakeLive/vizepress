@@ -47,10 +47,8 @@ const scriptClientRE = /<\s*script[^>]*\bclient\b[^>]*/
 const defaultExportRE = /((?:^|\n|;)\s*)export(\s*)default/
 const namedDefaultExportRE = /((?:^|\n|;)\s*)export(.+)as(\s*)default/
 
-let __pages: string[] = []
-let __dynamicRoutes = new Map<string, [string, string]>()
-let __rewrites = new Map<string, string>()
-let __ts = 0
+let routeVersion = 0
+const resolutions = new WeakMap<SiteConfig, ReturnType<typeof resolveRoutes>>()
 
 export interface MarkdownCompileResult {
   searchHtml: string
@@ -76,37 +74,38 @@ function normalizeDriveLetter(file: string) {
   return file.replace(/^[a-z]:/i, (drive) => drive.toLowerCase())
 }
 
-function getResolutionCache(siteConfig: SiteConfig) {
-  // @ts-expect-error internal
-  if (siteConfig.__dirty) {
-    __pages = siteConfig.pages.map((p) => slash(p.replace(/\.md$/, '')))
-
-    __dynamicRoutes = new Map(
-      siteConfig.dynamicRoutes.map((r) => [
-        r.fullPath,
-        [slash(path.join(siteConfig.srcDir, r.route)), r.loaderPath]
-      ])
-    )
-
-    __rewrites = new Map(
-      Object.entries(siteConfig.rewrites.map).map(([key, value]) => [
-        normalizeDriveLetter(slash(path.join(siteConfig.srcDir, key))),
-        normalizeDriveLetter(slash(path.join(siteConfig.srcDir, value!)))
-      ])
-    )
-
-    __ts++
-
-    // @ts-expect-error internal
-    siteConfig.__dirty = false
-  }
-
+function resolveRoutes({ pages, dynamicRoutes, rewrites, srcDir }: SiteConfig) {
+  const absolute = (file: string) => normalizeDriveLetter(slash(path.join(srcDir, file)))
   return {
-    pages: __pages,
-    dynamicRoutes: __dynamicRoutes,
-    rewrites: __rewrites,
-    ts: __ts
+    source: { pages, dynamicRoutes, rewrites, srcDir },
+    pages: pages.map((p) => slash(p.replace(/\.md$/, ''))),
+    dynamicRoutes: new Map<string, [string, string]>(
+      dynamicRoutes.map((r) => [
+        r.fullPath,
+        [slash(path.join(srcDir, r.route)), r.loaderPath]
+      ])
+    ),
+    rewrites: new Map(
+      Object.entries(rewrites.map).map(([key, value]) => [absolute(key), absolute(value!)])
+    ),
+    version: ++routeVersion
   }
+}
+
+// Route discovery replaces the collections on each update. Keep each site's
+// lookup tables and cache keys independent, including interleaved builds.
+function getResolutionCache(config: SiteConfig) {
+  const cached = resolutions.get(config)
+  if (
+    cached &&
+    cached.source.pages === config.pages &&
+    cached.source.dynamicRoutes === config.dynamicRoutes &&
+    cached.source.rewrites === config.rewrites &&
+    cached.source.srcDir === config.srcDir
+  ) return cached
+  const next = resolveRoutes(config)
+  resolutions.set(config, next)
+  return next
 }
 
 export async function createMarkdownToVueRenderFn(
@@ -136,7 +135,7 @@ export async function createMarkdownToVueRenderFn(
     src: string,
     file: string
   ): Promise<MarkdownCompileResult> {
-    const { pages, dynamicRoutes, rewrites, ts } =
+    const { pages, dynamicRoutes, rewrites, version } =
       getResolutionCache(siteConfig)
 
     const dynamicRoute = dynamicRoutes.get(file)
@@ -150,7 +149,7 @@ export async function createMarkdownToVueRenderFn(
     const relativePath = slash(path.relative(srcDir, file))
 
     const srcHash = hash('sha256', src, 'base64url')
-    const cacheKey = `${srcHash}:${ts}:${relativePath}`
+    const cacheKey = `${srcHash}:${version}:${relativePath}`
     if (options.cache !== false) {
       const cached = cache.get(cacheKey)
       if (cached) {

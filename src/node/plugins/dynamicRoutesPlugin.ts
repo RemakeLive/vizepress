@@ -121,9 +121,7 @@ export async function resolvePages(
   Object.assign(siteConfig, {
     pages: finalPages,
     dynamicRoutes: finalDynamicRoutes,
-    rewrites,
-    // @ts-expect-error internal flag to reload resolution cache in ../markdownToVue.ts
-    __dirty: true
+    rewrites
   } satisfies Partial<SiteConfig>)
 
   discoveredPages = new Set(pages)

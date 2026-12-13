@@ -254,7 +254,9 @@ async function render(
   }: Awaited<ReturnType<typeof bundle>>
 ): Promise<void> {
   const entryPath = path.join(siteConfig.tempDir, 'app.js')
-  const { render } = await nativeImport(entryPath)
+  const { render } = await nativeImport<{
+    render: (path: string) => Promise<SSGContext>
+  }>(entryPath)
 
   const clientOutput: (Rolldown.OutputChunk | Rolldown.OutputAsset)[] =
     clientResult?.output || []

@@ -82,7 +82,9 @@ export async function renderPage(
     // resolve page data so we can render head tags
     const { __pageData } = staticData
       ? { __pageData: JSON.parse(JSON.stringify(staticData)) }
-      : await nativeImport(path.join(config.tempDir, pageServerJsFileName))
+      : await nativeImport<{ __pageData: PageData }>(
+          path.join(config.tempDir, pageServerJsFileName)
+        )
     pageData = __pageData
   } catch (e) {
     if (page === '404.md') {
