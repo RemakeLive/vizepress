@@ -1,3 +1,4 @@
+import { measure } from '../profile.js'
 import { mkdir, realpath, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -48,7 +49,7 @@ export async function renderPage(
   const desentinel = (value: string) =>
     relativeBase ? value.replaceAll(RELATIVE_BASE_SENTINEL, pageBase) : value
 
-  const context = await render(routePath)
+  const context = await measure('ssr', () => render(routePath))
   if (relativeBase) {
     context.content = desentinel(context.content)
     if (context.teleports) {
@@ -247,7 +248,7 @@ export async function renderPage(
     htmlFileName,
     transformContext(head)
   )
-  await writeFile(htmlFileName, transformedHtml || finalHtml)
+  await measure('htmlWrite', () => writeFile(htmlFileName, transformedHtml || finalHtml))
 }
 
 async function resolvePageImports(

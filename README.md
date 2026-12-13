@@ -40,6 +40,10 @@ Once the package is built, run `node dist/cli.js dev examples/guide` or replace 
 
 Use the same `--base` for development, build and preview. For example, run `node dist/cli.js dev examples/library --base /ui/`.
 
+## Evaluate local build performance
+
+The default renderer shares page output with local search. The [benchmark report](specs/native-results.md) compares this path with the original fork, two Rust libraries, a WASM query engine and Pagefind. Follow the [experiment guide](bench/README.md) to reproduce the measurements or try a native backend on another site. Ordinary installs and the showcase require no Rust toolchain.
+
 ## Use an isolated consumer
 
 Run `npm pack --offline` in this checkout. Copy the resulting archive to a disposable project with Vue 3.5.47 and cached dependencies. In that project, run the following commands.

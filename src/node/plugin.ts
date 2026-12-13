@@ -102,6 +102,10 @@ export async function createVitePressPlugin(
   } = siteConfig
 
   let markdownToVue: Awaited<ReturnType<typeof createMarkdownToVueRenderFn>>
+  const searchPages =
+    !ssr && siteConfig.site.themeConfig?.search?.provider === 'local'
+      ? new Map<string, { raw: string; result: MarkdownCompileResult }>()
+      : undefined
 
   const compilers = documentationCompiler(ssr, userVuePluginOptions)
 
@@ -233,7 +237,7 @@ export async function createVitePressPlugin(
           }
 
           // transform .md files into vueSrc so Vize can compile it
-          const { vueSrc, deadLinks, includes, pageData, source } = await markdownToVue(
+          const result = await markdownToVue(
             code,
             id
           ).catch((e: { includes?: string[] }) => {
@@ -242,6 +246,10 @@ export async function createVitePressPlugin(
             watchIncludes(e.includes)
             throw e
           })
+          const { vueSrc, deadLinks, includes, pageData, source } = result
+          if (config.command === 'build') {
+            searchPages?.set(slash(path.relative(srcDir, id)), { raw: code, result })
+          }
           if (pageMetaMap) {
             pageMetaMap[pageData.relativePath] = {
               lastUpdated: pageData.lastUpdated,
@@ -508,7 +516,11 @@ export async function createVitePressPlugin(
     // must stay after the user plugins; see assetsBasePlugin
     ...(siteConfig.assetsBase ? [assetsBasePlugin(siteConfig)] : []),
     iconsPlugin(siteConfig),
-    await localSearchPlugin(siteConfig),
+    await localSearchPlugin(siteConfig, {
+      ssr,
+      pages: searchPages,
+      compile: (src, file) => markdownToVue(src, file)
+    }),
     staticDataPlugin,
     await dynamicRoutesPlugin(siteConfig)
   ]

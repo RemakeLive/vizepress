@@ -1,3 +1,5 @@
+import { nativeRenderer } from './native.js'
+import { count, measure } from './profile.js'
 import { hash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -30,7 +32,10 @@ const debug = createDebug('vitepress:md')
 const cache = new LRUCache<string, MarkdownCompileResult>({
   maxSize: 64 * 1024 * 1024,
   sizeCalculation(value, key) {
-    return Math.max(1, 2 * (key.length + value.vueSrc.length + value.source.length))
+    return Math.max(
+      1,
+      2 * (key.length + value.vueSrc.length + value.source.length)
+    )
   }
 })
 
@@ -44,9 +49,10 @@ const namedDefaultExportRE = /((?:^|\n|;)\s*)export(.+)as(\s*)default/
 let __pages: string[] = []
 let __dynamicRoutes = new Map<string, [string, string]>()
 let __rewrites = new Map<string, string>()
-let __ts: number
+let __ts = 0
 
 export interface MarkdownCompileResult {
+  searchHtml: string
   source: string
   vueSrc: string
   pageData: PageData
@@ -88,7 +94,7 @@ function getResolutionCache(siteConfig: SiteConfig) {
       ])
     )
 
-    __ts = Date.now()
+    __ts++
 
     // @ts-expect-error internal
     siteConfig.__dirty = false
@@ -118,7 +124,17 @@ export async function createMarkdownToVueRenderFn(
     siteConfig?.publicDir
   )
 
-  return async (src: string, file: string): Promise<MarkdownCompileResult> => {
+  const native =
+    base.startsWith('/') &&
+    !Object.values(siteConfig?.site.locales ?? {}).some(
+      (locale) => 'markdown' in locale
+    )
+      ? nativeRenderer(options)
+      : undefined
+  async function compile(
+    src: string,
+    file: string
+  ): Promise<MarkdownCompileResult> {
     const { pages, dynamicRoutes, rewrites, ts } =
       getResolutionCache(siteConfig)
 
@@ -137,6 +153,7 @@ export async function createMarkdownToVueRenderFn(
     if (options.cache !== false) {
       const cached = cache.get(cacheKey)
       if (cached) {
+        count('markdownCacheHits')
         debug(`[cache hit] ${relativePath}`)
         return cached
       }
@@ -169,7 +186,11 @@ export async function createMarkdownToVueRenderFn(
     }
     let html: string
     try {
-      html = await md.renderAsync(src, env)
+      html = await measure('markdown', async () => {
+        const rendered = native ? await native(src, env) : undefined
+        count(rendered === undefined ? 'typescriptPages' : 'nativePages')
+        return rendered ?? md.renderAsync(src, env)
+      })
     } catch (e) {
       // surface the dependencies collected so far, so that the caller can
       // watch them and a missing snippet or include recovers once created
@@ -306,23 +327,51 @@ export async function createMarkdownToVueRenderFn(
       }
     }
 
+    const scripts = injectPageDataCode(
+      sfcBlocks?.scripts.map((item) => item.content) ?? [],
+      pageData
+    )
+    const prefix = '<template><div>'
+    const startOfHtml = scripts.reduce(
+      (n, s) => n + s.length + 1,
+      prefix.length
+    )
     const vueSrc = [
-      ...injectPageDataCode(
-        sfcBlocks?.scripts.map((item) => item.content) ?? [],
-        pageData
-      ),
-      `<template><div>${html}</div></template>`,
+      ...scripts,
+      `${prefix}${html}</div></template>`,
       ...(sfcBlocks?.styles.map((item) => item.content) ?? []),
       ...(sfcBlocks?.customBlocks.map((item) => item.content) ?? [])
     ].join('\n')
 
     debug(`[render] ${file} in ${Date.now() - start}ms.`)
 
-    const result = { vueSrc, pageData, deadLinks, includes,
-      source: (content ?? src).replace(/<!-- @include-(?:start: .*|end) -->/g, '')
+    const result = {
+      vueSrc,
+      pageData,
+      deadLinks,
+      includes,
+      // Keep a slice of the SFC in the cache instead of a second rendered copy.
+      searchHtml:
+        frontmatter.search === false
+          ? ''
+          : vueSrc.slice(startOfHtml, startOfHtml + html.length),
+      source: (content ?? src).replace(
+        /<!-- @include-(?:start: .*|end) -->/g,
+        ''
+      )
     }
     if (options.cache !== false) cache.set(cacheKey, result)
     return result
+  }
+  const pending = new Map<string, Promise<MarkdownCompileResult>>()
+  return (source: string, file: string) => {
+    if (options.cache === false) return compile(source, file)
+    const key = file + ':' + hash('sha256', source, 'base64url')
+    const current = pending.get(key)
+    if (current) return current
+    const work = compile(source, file).finally(() => pending.delete(key))
+    pending.set(key, work)
+    return work
   }
 }
 

@@ -12,6 +12,12 @@ import type { Awaitable, MarkdownEnv } from './shared.js'
 declare module '../../types/default-theme.js' {
   namespace DefaultTheme {
     interface LocalSearchOptions {
+      /** Reuse page HTML. Return undefined to request the independent _render hook. */
+      _rendered?: (
+        html: string,
+        frontmatter: Record<string, unknown>,
+        source: string
+      ) => Awaitable<string | undefined>
       /**
        * Allows transformation of content before indexing (node only)
        * Return empty string to skip indexing

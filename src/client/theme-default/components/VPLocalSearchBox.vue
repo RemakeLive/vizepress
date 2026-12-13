@@ -10,7 +10,8 @@ import {
 } from '@vueuse/core'
 import { useFocusTrap } from '@vueuse/integrations/useFocusTrap'
 import Mark from 'mark.js/src/vanilla.js'
-import { type SearchResult } from 'minisearch'
+import type { SearchResult } from 'minisearch'
+import type { LocalHit } from '../support/native-search'
 import { dataSymbol, useRouter, withBase } from 'vitepress'
 import {
   computed,
@@ -49,16 +50,21 @@ const searchIndexData = shallowRef(localSearchIndex)
 
 // hmr
 if (import.meta.hot) {
-  import.meta.hot.accept('@localSearchIndex', (m) => {
-    if (m) {
-      searchIndexData.value = m.default
-    }
-  })
+  // Closing the dialog unmounts this component. Keep one subscription
+  // per module and hand the latest locale loader to the next instance.
+  const state = import.meta.hot.data as { active?: typeof searchIndexData }
+  if (state.active) {
+    searchIndexData.value = state.active.value
+  } else {
+    import.meta.hot.accept('@localSearchIndex', (m) => {
+      if (m && state.active) state.active.value = m.default
+    })
+  }
+  state.active = searchIndexData
 }
 
-interface Result {
-  title: string
-  titles: string[]
+interface Result extends LocalHit {
+  match?: Record<string, unknown>
   text?: string
 }
 
@@ -80,14 +86,19 @@ const searchIndex = computedAsync(
   async () => {
     const json = (await searchIndexData.value[localeIndex.value]?.())?.default
     if (!json) return null
-    return markRaw(
-      loadLocalSearchIndex<Result>(
-        json,
-        theme.value.search?.provider === 'local'
-          ? theme.value.search.options?.miniSearch
-          : undefined
-      )
-    )
+    const start = performance.getEntriesByName('vizedocs:benchmark').length
+      ? performance.now()
+      : undefined
+    const index = typeof json === 'function'
+      ? await json()
+      : loadLocalSearchIndex<Result>(
+          json,
+          theme.value.search?.provider === 'local'
+            ? theme.value.search.options?.miniSearch
+            : undefined
+        )
+    if (start !== undefined) performance.measure('vizedocs:index-init', { start })
+    return markRaw(index)
   },
   undefined,
   isSearchIndexLoading
@@ -124,7 +135,7 @@ watchEffect(() => {
   }
 })
 
-const results: Ref<(SearchResult & Result)[]> = shallowRef([])
+const results: Ref<Result[]> = shallowRef([])
 
 const enableNoResults = ref(false)
 
@@ -161,9 +172,22 @@ watchDebounced(
     isSearching.value = true
 
     // Search
+    if ('query' in index) {
+      const found = await index.query(filterTextValue)
+      if (canceled) return
+      results.value = found
+      enableNoResults.value = true
+      isSearching.value = false
+      return
+    }
     results.value = index
       .search(filterTextValue)
-      .slice(0, 16) as (SearchResult & Result)[]
+      .slice(0, 16)
+      .filter((result): result is SearchResult & Result =>
+        typeof result.id === 'string' &&
+        typeof result.title === 'string' &&
+        Array.isArray(result.titles)
+      )
     enableNoResults.value = true
 
     // Highlighting
@@ -569,16 +593,24 @@ function onMouseMove(e: MouseEvent) {
                     :key="index"
                     class="title"
                   >
-                    <span class="text" dir="auto" v-html="t" />
+                    <span v-if="p.fragments" class="text" dir="auto">{{ t }}</span>
+                    <span v-else class="text" dir="auto" v-html="t" />
                     <span class="vpi-chevron-right local-search-icon" />
                   </span>
                   <span class="title main">
-                    <span class="text" dir="auto" v-html="p.title" />
+                    <span v-if="p.fragments" class="text" dir="auto">{{ p.title }}</span>
+                    <span v-else class="text" dir="auto" v-html="p.title" />
                   </span>
                 </div>
 
                 <div v-if="showDetailedList" class="excerpt-wrapper">
-                  <div v-if="p.text" class="excerpt" inert>
+                  <div v-if="p.fragments" class="excerpt" inert>
+                    <template v-for="(part, i) in p.fragments" :key="i">
+                      <mark v-if="part.marked">{{ part.value }}</mark>
+                      <template v-else>{{ part.value }}</template>
+                    </template>
+                  </div>
+                  <div v-else-if="p.text" class="excerpt" inert>
                     <div class="vp-doc" v-html="p.text" />
                   </div>
                   <div class="excerpt-gradient-bottom" />

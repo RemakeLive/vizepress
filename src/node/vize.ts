@@ -1,3 +1,4 @@
+import { startSpan } from './profile.js'
 import { bindMedia } from './assets.js'
 import { vize, type VizeOptions } from '@vizejs/vite-plugin'
 import type { Plugin } from 'vite'
@@ -32,12 +33,14 @@ export function documentationCompiler(ssr: boolean, options?: VizeOptions): Plug
     transform: {
       filter: { id: /\.md$/ },
       async handler(source, id, context) {
+        const stop = startSpan('vizeMarkdown')
         const result = await compile.call(
           this,
           bindMedia(source, assets),
           id + '.vue',
           context,
         )
+        stop()
         if (!result) this.error('Vize skipped Markdown component ' + id)
         return result
       },

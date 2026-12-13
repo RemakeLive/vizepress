@@ -1,3 +1,4 @@
+import { startSpan, measure, flushProfile } from '../profile.js'
 import { exportMarkdown } from './exports.js'
 import { disposeMdItInstance } from '../markdown/markdown.js'
 import { createHash } from 'node:crypto'
@@ -57,6 +58,7 @@ export async function build(
   } = {},
 ): Promise<void> {
   const start = performance.now()
+  const setup = startSpan('setup')
 
   process.env.NODE_ENV = 'production'
   const siteConfig = await resolveConfig(root, 'build', 'production')
@@ -109,6 +111,7 @@ export async function build(
   const staging = await mkdtemp(destination + '.build-')
   siteConfig.outDir = staging
   try {
+    setup()
     await generate(siteConfig, buildOptions)
     // mkdtemp creates a private directory. Restore normal directory permissions
     // so a separate static file server can traverse the finished site.
@@ -130,6 +133,7 @@ export async function build(
     disposeMdItInstance()
     await rm(staging, { recursive: true, force: true })
   }
+  flushProfile()
   siteConfig.logger.info(
     `build complete in ${((performance.now() - start) / 1000).toFixed(2)}s.`,
   )
@@ -149,7 +153,7 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
       return
     }
 
-    await task('rendering pages', render.bind(null, siteConfig, out))
+    await measure('ssrAndOutput', () => task('rendering pages', render.bind(null, siteConfig, out)))
   } finally {
     await unlinkVue()
     if (!process.env.DEBUG) {
@@ -161,12 +165,14 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
     }
   }
 
+  const finish = startSpan('postBuild')
   if (siteConfig.sitemap?.hostname) {
     await task('generating sitemap', generateSitemap.bind(null, siteConfig, pageMetaMap))
   }
 
   if (siteConfig.userConfig.markdownExports) await exportMarkdown(siteConfig, pageMetaMap)
   await siteConfig.buildEnd?.(siteConfig)
+  finish()
 }
 
 // link vitepress' vue unless the user installed their own

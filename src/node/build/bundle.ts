@@ -1,3 +1,4 @@
+import { startSpan } from '../profile.js'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -165,12 +166,16 @@ export async function bundle(
     configFile: config.vite?.configFile
   })
 
+  const clientDone = startSpan('clientBundle')
   let clientResult = config.mpa
     ? null
     : ((await build(await resolveViteConfig(false))) as Rolldown.RolldownOutput)
+  clientDone()
+  const serverDone = startSpan('serverBundle')
   const serverResult = (await build(
     await resolveViteConfig(true)
   )) as Rolldown.RolldownOutput
+  serverDone()
 
   if (config.mpa) {
     // in MPA mode, we need to copy over the non-js asset files from the

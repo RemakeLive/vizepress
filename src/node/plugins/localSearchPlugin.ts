@@ -1,3 +1,5 @@
+import { hash } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { prefixRegex } from '@rolldown/pluginutils'
@@ -6,17 +8,18 @@ import { createDebug } from 'obug'
 import c from 'picocolors'
 import type { Plugin, ViteDevServer } from 'vite'
 
+import { DEFAULT_THEME_PATH } from '../alias.js'
+import { clearCache, type MarkdownCompileResult } from '../markdownToVue.js'
+import { queryAssets } from '../native.js'
+import { count, startSpan, measure } from '../profile.js'
 import type { SiteConfig } from '../config.js'
 import type { DefaultTheme } from '../defaultTheme.js'
-import {
-  createMarkdownRenderer,
-  mergeMarkdownLocales
-} from '../markdown/markdown.js'
+import { createMarkdownRenderer, mergeMarkdownLocales } from '../markdown/markdown.js'
 import {
   getLocaleForPath,
   slash,
   tokenizeSearchText,
-  type MarkdownEnv
+  type MarkdownEnv,
 } from '../shared.js'
 import { readTextFile } from '../utils/fs.js'
 
@@ -35,253 +38,339 @@ interface IndexObject {
   titles: string[]
 }
 
+interface SearchSource {
+  ssr: boolean
+  pages?: Map<string, { raw: string; result: MarkdownCompileResult }>
+  compile: (raw: string, path: string) => Promise<MarkdownCompileResult>
+}
+interface IndexedPage {
+  locale: string
+  records: IndexObject[]
+  includes: string[]
+}
 export async function localSearchPlugin(
-  siteConfig: SiteConfig<DefaultTheme.Config>
+  siteConfig: SiteConfig<DefaultTheme.Config>,
+  source?: SearchSource,
 ): Promise<Plugin> {
-  if (siteConfig.site.themeConfig?.search?.provider !== 'local') {
+  const search = siteConfig.site.themeConfig?.search
+  if (search?.provider !== 'local' || source?.ssr) {
     return {
       name: 'vitepress:local-search',
       resolveId: {
         filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_ID) },
-        handler() {
-          return LOCAL_SEARCH_INDEX_REQUEST_PATH
-        }
+        handler: () => LOCAL_SEARCH_INDEX_REQUEST_PATH,
       },
       load: {
         filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_REQUEST_PATH) },
-        handler() {
-          return `export default '{}'`
-        }
-      }
+        handler: () => 'export default {}',
+      },
     }
   }
-
-  // created in configResolved to use the resolved publicDir
+  const options = search.options ?? {}
   let md: Awaited<ReturnType<typeof createMarkdownRenderer>>
+  let server: ViteDevServer | undefined
+  let pending = Promise.resolve()
+  let version = 0
+  let deferred = false
+  let requested = false
+  const pages = new Map<string, IndexedPage>()
+  const indexes = new Map<string, MiniSearch<IndexObject>>()
+  const replacements = new Map<string, string>()
+  const artifacts = new Map<string, { wasm: string; index: string }>()
+  let native: ReturnType<typeof queryAssets>
+  const route = (page: string) => siteConfig.rewrites.map[page] ?? page
+  const localeOf = (page: string) => getLocaleForPath(siteConfig.site, route(page))
+  const locales = () => [...new Set(siteConfig.pages.map(localeOf))]
+  const token = (locale: string) =>
+    '__VIZEDOCS_INDEX_' + Buffer.from(locale).toString('hex') + '__'
 
-  const options = siteConfig.site.themeConfig.search.options || {}
-
-  async function render(file: string, localeIndex: string) {
-    const { srcDir, cleanUrls = false } = siteConfig
-    const relativePath = slash(path.relative(srcDir, file))
-    const env: MarkdownEnv = {
-      path: file,
-      relativePath,
-      cleanUrls,
-      localeIndex
-    }
-    const raw = await readTextFile(file).catch((e) => {
-      if (e.code === 'ENOENT') {
-        debug(`File not found: ${file}`)
-        return ''
-      }
-      throw e
-    })
-    if (options._render) {
-      return options._render(raw, env, md)
-    } else {
-      const html = await md.renderAsync(raw, env)
-      return env.frontmatter?.search === false ? '' : html
-    }
-  }
-
-  const indexByLocales = new Map<string, MiniSearch<IndexObject>>()
-
-  function getIndexByLocale(locale: string) {
-    let index = indexByLocales.get(locale)
+  function indexFor(locale: string) {
+    let index = indexes.get(locale)
     if (!index) {
       index = new MiniSearch<IndexObject>({
         fields: ['title', 'titles', 'text'],
         storeFields: ['title', 'titles'],
         tokenize: tokenizeSearchText,
-        ...options.miniSearch?.options
+        ...options.miniSearch?.options,
       })
-      indexByLocales.set(locale, index)
+      indexes.set(locale, index)
     }
     return index
   }
 
-  let server: ViteDevServer | undefined
-  let pending: Promise<void>
-
-  let indexVersion = 0
-
-  function onIndexUpdated() {
-    if (!server) return
-    // bust the per-locale import urls emitted below — the browser module
-    // cache and the transform cache would otherwise serve the old index
-    indexVersion++
-    server.moduleGraph.onFileChange(LOCAL_SEARCH_INDEX_REQUEST_PATH)
-    // HMR
-    const mod = server.moduleGraph.getModuleById(
-      LOCAL_SEARCH_INDEX_REQUEST_PATH
-    )
-    if (!mod) return
-    server.ws.send({
-      type: 'update',
-      updates: [
-        {
-          acceptedPath: mod.url,
-          path: mod.url,
-          timestamp: Date.now(),
-          type: 'js-update'
-        }
-      ]
-    })
-  }
-
-  function getDocId(file: string) {
-    let relFile = slash(path.relative(siteConfig.srcDir, file))
-    relFile = siteConfig.rewrites.map[relFile] || relFile
-    // site-relative — the search box applies the runtime base on use, so
-    // the same index works for absolute and relative bases
-    let id = '/' + relFile
-    id = id.replace(/(^|\/)index\.md$/, '$1')
-    id = id.replace(/\.md$/, siteConfig.cleanUrls ? '' : '.html')
-    return id
+  function remove(page: string) {
+    const previous = pages.get(page)
+    if (!previous) return
+    const index = indexes.get(previous.locale)
+    for (const record of previous.records)
+      if (index?.has(record.id)) index.discard(record.id)
+    pages.delete(page)
   }
 
   async function indexFile(page: string) {
-    const file = path.join(siteConfig.srcDir, page)
-    // get file metadata
-    const fileId = getDocId(file)
-    const locale = getLocaleForPath(
-      siteConfig.site,
-      siteConfig.rewrites.map[page] || page
-    )
-    const index = getIndexByLocale(locale)
-    // retrieve file and split into "sections"
-    let html: string
+    const file = slash(path.join(siteConfig.srcDir, page))
+    const locale = localeOf(page)
+    const env: MarkdownEnv = {
+      path: file,
+      relativePath: page,
+      cleanUrls: !!siteConfig.cleanUrls,
+      localeIndex: locale,
+      includes: [],
+    }
+    remove(page)
+    const entry: IndexedPage = { locale, records: [], includes: [] }
+    pages.set(page, entry)
+    let html: string | undefined
     try {
-      html = await render(file, locale)
-    } catch (e) {
-      // in dev this runs unawaited, so a page that fails to render must not
-      // reject and take the server down with it — the page reports the error
-      // itself through the markdown transform
+      const cached = source?.pages?.get(page)
+      if (deferred && !cached) throw Error('Missing transformed page ' + page)
+      const dynamic = siteConfig.dynamicRoutes.find((d) => d.path === page)
+      const template = dynamic ? slash(path.join(siteConfig.srcDir, dynamic.route)) : file
+      if (dynamic) entry.includes.push(template)
+      const raw = cached?.raw ?? (await readTextFile(template))
+      if (!options._render || options._rendered) {
+        const input =
+          !cached && dynamic
+            ? '__VP_PARAMS_START' +
+              JSON.stringify(dynamic.params) +
+              '__VP_PARAMS_END__' +
+              raw.replace(/<!--\s*@content\s*-->/, () => dynamic.content ?? '')
+            : raw
+        const result = cached?.result ?? (await source?.compile(input, file))
+        if (result) {
+          entry.includes.push(...result.includes)
+          count('sharedSearchPages')
+          html = options._rendered
+            ? await options._rendered(result.searchHtml, result.pageData.frontmatter, raw)
+            : result.searchHtml
+          if (result.pageData.frontmatter.search === false) html = ''
+        }
+      }
+      if (html === undefined) {
+        if (options._render) {
+          html = await measure('customRender', async () => options._render!(raw, env, md))
+        } else {
+          html = await measure('searchRender', () => md.renderAsync(raw, env))
+          if (env.frontmatter?.search === false) html = ''
+        }
+      }
+    } catch (error) {
+      entry.includes.push(...((error as { includes?: string[] }).includes ?? []))
+      if (deferred) throw error
       siteConfig.logger.warn(
-        c.yellow(`Failed to index ${page} for search: ${(e as Error).message}`)
+        c.yellow('Failed to index ' + page + ' for search: ' + (error as Error).message),
       )
       return
+    } finally {
+      entry.includes.push(...(env.includes ?? []))
+      if (server && entry.includes.length) server.watcher.add(entry.includes)
     }
     if (!html) return
+    const stop = startSpan('index')
     const sections =
-      // user provided generator
       (await options.miniSearch?._splitIntoSections?.(file, html)) ??
-      // default implementation
       splitPageIntoSections(html)
-    // add sections to the locale index
+    const fileId =
+      '/' +
+      route(page)
+        .replace(/(^|\/)index\.md$/, '$1')
+        .replace(/\.md$/, siteConfig.cleanUrls ? '' : '.html')
+    const unique = new Map<string, IndexObject>()
     for await (const section of sections) {
       if (!section || !(section.text || section.titles)) break
       const { anchor, text, titles } = section
-      const id = anchor ? [fileId, anchor].join('#') : fileId
-      index.has(id) && index.discard(id)
-      index.add({
+      const id = anchor ? fileId + '#' + anchor : fileId
+      unique.set(id, {
         id,
         text,
-        title: titles.at(-1)!,
-        titles: titles.slice(0, -1)
+        title: titles.at(-1) ?? '',
+        titles: titles.slice(0, -1),
       })
     }
+    entry.records = [...unique.values()]
+    count('sections', entry.records.length)
+    if (!native) indexFor(locale).addAll(entry.records)
+    stop()
   }
 
-  async function scanForBuild() {
-    debug('🔍️ Indexing files for search...')
-    for (const page of siteConfig.pages) {
-      await indexFile(page)
-    }
-    debug('✅ Indexing finished...')
+  async function scan() {
+    for (const page of siteConfig.pages) await indexFile(page)
+    source?.pages?.clear()
   }
 
+  function manifest() {
+    return JSON.stringify(
+      [...pages.values()].flatMap(({ locale, records }) =>
+        records.map(({ id, ...r }) => {
+          const [route, anchor = ''] = id.split('#')
+          return { locale, route, anchor, ...r }
+        }),
+      ),
+    )
+  }
+
+  function updated() {
+    if (!server) return
+    version++
+    const client = server.environments.client
+    const mod = client.moduleGraph.getModuleById(LOCAL_SEARCH_INDEX_REQUEST_PATH)
+    if (mod) return client.reloadModule(mod)
+  }
+  function serialize(locale: string) {
+    return JSON.stringify(JSON.stringify(indexFor(locale)))
+  }
   return {
     name: 'vitepress:local-search',
-
     async configResolved(config) {
-      // fold in `locales.*.markdown` like markdownToVue does — the renderer
-      // is a singleton, so whichever configResolved hook creates it first
-      // must pass the complete options (#5350)
+      deferred = !!source?.pages && config.command === 'build'
+      if (deferred) native = queryAssets()
       md = await createMarkdownRenderer(
         siteConfig.srcDir,
         mergeMarkdownLocales(siteConfig.markdown, siteConfig.site.locales),
         siteConfig.site.base,
         siteConfig.logger,
-        config.publicDir
+        config.publicDir,
       )
     },
-
     config() {
       return {
         optimizeDeps: {
           include: [
             '@vueuse/integrations/useFocusTrap',
             'mark.js/src/vanilla.js',
-            'minisearch'
-          ]
-        }
+            'minisearch',
+          ],
+        },
       }
     },
-
-    configureServer(_server) {
-      server = _server
-      pending = scanForBuild().then(onIndexUpdated)
+    configureServer(vite) {
+      server = vite
+      pending = scan().then(updated)
     },
-
     resolveId: {
       filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_ID) },
       handler(id) {
-        return `/${id}`
-      }
+        return '/' + id
+      },
     },
-
     load: {
       filter: { id: prefixRegex(LOCAL_SEARCH_INDEX_REQUEST_PATH) },
       async handler(id) {
+        if (!requested && !server && !deferred) pending = scan()
+        requested = true
+        await pending
         if (id === LOCAL_SEARCH_INDEX_REQUEST_PATH) {
-          await pending
-          if (process.env.NODE_ENV === 'production') {
-            await scanForBuild()
-          }
-          let records: string[] = []
-          for (const [locale] of indexByLocales) {
-            records.push(
-              `${JSON.stringify(
-                locale
-              )}: () => import('${LOCAL_SEARCH_INDEX_ID}${locale}${
-                server ? `?v=${indexVersion}` : ''
-              }')`
-            )
-          }
-          return `export default {${records.join(',')}}`
-        } else {
-          await pending
-          return `export default ${JSON.stringify(
-            JSON.stringify(
-              indexByLocales.get(
-                id
-                  .replace(LOCAL_SEARCH_INDEX_REQUEST_PATH, '')
-                  .replace(/\?.*$/, '')
-              ) ?? {}
-            )
-          )}`
+          const records = locales().map(
+            (locale) =>
+              JSON.stringify(locale) +
+              ": () => import('" +
+              LOCAL_SEARCH_INDEX_ID +
+              locale +
+              (server ? '?v=' + version : '') +
+              "')",
+          )
+          return 'export default {' + records.join(',') + '}'
         }
-      }
+        const locale = id.slice(LOCAL_SEARCH_INDEX_REQUEST_PATH.length).split('?')[0]
+        if (native) {
+          const loader = slash(path.join(DEFAULT_THEME_PATH, 'support/native-search.js'))
+          return (
+            'import { connect } from ' +
+            JSON.stringify(loader) +
+            ';export default () => connect(' +
+            JSON.stringify(token(locale)) +
+            ', import.meta.url)'
+          )
+        }
+        return (
+          'export default ' +
+          (deferred ? JSON.stringify(token(locale)) : serialize(locale))
+        )
+      },
     },
-
+    // Virtual modules can load before pages. Defer expansion until the
+    // entire transform graph is complete, but before chunk hashes are set.
+    async renderStart() {
+      if (!deferred || !requested) return
+      await measure('search', scan)
+      const data = native || process.env.VIZEDOCS_RECORDS ? manifest() : ''
+      if (process.env.VIZEDOCS_RECORDS)
+        await writeFile(process.env.VIZEDOCS_RECORDS, data)
+      if (native) {
+        const stop = startSpan('nativeIndex')
+        const buffers = native.binding.buildIndexes(data)
+        stop()
+        const emit = (source: Buffer, ext: string) => {
+          const fileName = path.posix.join(
+            siteConfig.assetsDir,
+            'search-' + hash('sha256', source).slice(0, 16) + ext,
+          )
+          this.emitFile({ type: 'asset', fileName, source })
+          return fileName
+        }
+        const wasm = emit(native.wasm, '.wasm')
+        for (const locale of locales()) {
+          if (buffers[locale])
+            artifacts.set(token(locale), { wasm, index: emit(buffers[locale], '.vdi') })
+          else replacements.set(token(locale), 'null')
+        }
+        return
+      }
+      for (const locale of locales()) replacements.set(token(locale), serialize(locale))
+    },
+    renderChunk(code, chunk) {
+      if (
+        !deferred ||
+        !code.includes('__VIZEDOCS_INDEX_') ||
+        !chunk.moduleIds.some((id) => id.startsWith(LOCAL_SEARCH_INDEX_REQUEST_PATH))
+      )
+        return null
+      for (const [key, assets] of artifacts) {
+        const relative = (name: string) =>
+          path.posix.relative(path.posix.dirname(chunk.fileName), name)
+        replacements.set(
+          key,
+          JSON.stringify({ index: relative(assets.index), wasm: relative(assets.wasm) }),
+        )
+      }
+      return code.replace(
+        /(["'`])(__VIZEDOCS_INDEX_[0-9a-f]+__)\1/g,
+        (match: string, _quote: string, key: string) => replacements.get(key) ?? match,
+      )
+    },
     async hotUpdate({ file }) {
       if (this.environment.name !== 'client') return
-
-      if (file.endsWith('.md')) {
-        const page = slash(path.relative(siteConfig.srcDir, file))
-        // only index actual pages, not includes or route templates
-        if (siteConfig.pages.includes(page)) {
+      const changed = slash(file)
+      pending = pending.then(async () => {
+        const live = new Set(siteConfig.pages)
+        let dirty = false
+        for (const page of pages.keys())
+          if (!live.has(page)) {
+            remove(page)
+            dirty = true
+          }
+        for (const page of live) {
+          const previous = pages.get(page)
+          if (
+            previous &&
+            slash(path.join(siteConfig.srcDir, page)) !== changed &&
+            !previous.includes.includes(changed) &&
+            previous.locale === localeOf(page)
+          )
+            continue
+          clearCache(route(page))
           await indexFile(page)
-          debug('🔍️ Updated', file)
-          onIndexUpdated()
+          dirty = true
         }
-      }
-    }
+        if (dirty) {
+          debug('Updated search', changed)
+          await updated()
+        }
+      })
+      await pending
+    },
   }
 }
-
 /**
  * Splits HTML into sections based on headings
  */

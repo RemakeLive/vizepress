@@ -1,0 +1,16 @@
+{
+  "archive": 1102975,
+  "unpacked": 1833346,
+  "platforms": {
+    "linux-x64": {
+      "addon": 1222848,
+      "cli": 683912
+    },
+    "x86_64-pc-windows-gnu": {
+      "addon": null,
+      "cli": 1323520
+    }
+  },
+  "wasm": 200134,
+  "wasmHash": "5f8a60113b447417a0c233ea8d037b52e44fe2a172e0d53ba386c9834ef231ba"
+}

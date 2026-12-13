@@ -1,0 +1,78 @@
+{
+  "results": [
+    {
+      "mode": "original",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "initial",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "control",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "markdown",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "index",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "both",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "fontless",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    },
+    {
+      "mode": "pagefind",
+      "routes": 482,
+      "headings": 9089,
+      "links": 34621,
+      "fences": 6342,
+      "rendered": "df71436c896f69c720532290941b74e2ee70ab89fc96863c9c75353331ac0f58",
+      "pageData": 481
+    }
+  ],
+  "records": "c86124e1a038453d130d8952a2fa5e146776af47eebfa94451b3163b4db90a0d",
+  "sections": 3168
+}

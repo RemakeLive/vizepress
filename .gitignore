@@ -7,3 +7,6 @@ dist/
 **/.vitepress/.temp/
 __tests__/base/fixture/.vitepress/dist-*/
 __tests__/init/.temp/
+
+/target/
+/bench/.work/

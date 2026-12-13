@@ -30,7 +30,11 @@ declare module '@theme/index' {
 }
 
 declare module '@localSearchIndex' {
-  const data: Record<string, () => Promise<{ default: string }>>
+  type QueryEngine = import('./theme-default/support/native-search').QueryEngine
+  const data: Record<
+    string,
+    () => Promise<{ default: string | (() => Promise<QueryEngine>) }>
+  >
   export default data
 }
 

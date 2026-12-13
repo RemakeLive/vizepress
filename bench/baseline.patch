@@ -1,0 +1,228 @@
+diff --git a/src/node/build/build.ts b/src/node/build/build.ts
+index 3279370..e3c7982 100644
+--- a/src/node/build/build.ts
++++ b/src/node/build/build.ts
+@@ -1,3 +1,4 @@
++import { startSpan, measure, flushProfile } from '../profile.js'
+ import { exportMarkdown } from './exports.js'
+ import { disposeMdItInstance } from '../markdown/markdown.js'
+ import { createHash } from 'node:crypto'
+@@ -57,6 +58,7 @@ export async function build(
+   } = {},
+ ): Promise<void> {
+   const start = performance.now()
++  const setup = startSpan('setup')
+
+   process.env.NODE_ENV = 'production'
+   const siteConfig = await resolveConfig(root, 'build', 'production')
+@@ -109,6 +111,7 @@ export async function build(
+   const staging = await mkdtemp(destination + '.build-')
+   siteConfig.outDir = staging
+   try {
++    setup()
+     await generate(siteConfig, buildOptions)
+     // mkdtemp creates a private directory. Restore normal directory permissions
+     // so a separate static file server can traverse the finished site.
+@@ -130,6 +133,7 @@ export async function build(
+     disposeMdItInstance()
+     await rm(staging, { recursive: true, force: true })
+   }
++  flushProfile()
+   siteConfig.logger.info(
+     `build complete in ${((performance.now() - start) / 1000).toFixed(2)}s.`,
+   )
+@@ -149,7 +153,7 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
+       return
+     }
+
+-    await task('rendering pages', render.bind(null, siteConfig, out))
++    await measure('ssrAndOutput', () => task('rendering pages', render.bind(null, siteConfig, out)))
+   } finally {
+     await unlinkVue()
+     if (!process.env.DEBUG) {
+@@ -161,12 +165,14 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
+     }
+   }
+
++  const finish = startSpan('postBuild')
+   if (siteConfig.sitemap?.hostname) {
+     await task('generating sitemap', generateSitemap.bind(null, siteConfig, pageMetaMap))
+   }
+
+   if (siteConfig.userConfig.markdownExports) await exportMarkdown(siteConfig, pageMetaMap)
+   await siteConfig.buildEnd?.(siteConfig)
++  finish()
+ }
+
+ // link vitepress' vue unless the user installed their own
+diff --git a/src/node/build/bundle.ts b/src/node/build/bundle.ts
+index bb07f9a..de33857 100644
+--- a/src/node/build/bundle.ts
++++ b/src/node/build/bundle.ts
+@@ -1,3 +1,4 @@
++import { startSpan } from '../profile.js'
+ import { createHash } from 'node:crypto'
+ import fs from 'node:fs'
+ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'
+@@ -165,12 +166,16 @@ export async function bundle(
+     configFile: config.vite?.configFile
+   })
+
++  const clientDone = startSpan('clientBundle')
+   let clientResult = config.mpa
+     ? null
+     : ((await build(await resolveViteConfig(false))) as Rolldown.RolldownOutput)
++  clientDone()
++  const serverDone = startSpan('serverBundle')
+   const serverResult = (await build(
+     await resolveViteConfig(true)
+   )) as Rolldown.RolldownOutput
++  serverDone()
+
+   if (config.mpa) {
+     // in MPA mode, we need to copy over the non-js asset files from the
+diff --git a/src/node/build/render.ts b/src/node/build/render.ts
+index e50b966..ec2e5e2 100644
+--- a/src/node/build/render.ts
++++ b/src/node/build/render.ts
+@@ -1,3 +1,4 @@
++import { measure } from '../profile.js'
+ import { mkdir, realpath, rm, writeFile } from 'node:fs/promises'
+ import path from 'node:path'
+
+@@ -48,7 +49,7 @@ export async function renderPage(
+   const desentinel = (value: string) =>
+     relativeBase ? value.replaceAll(RELATIVE_BASE_SENTINEL, pageBase) : value
+
+-  const context = await render(routePath)
++  const context = await measure('ssr', () => render(routePath))
+   if (relativeBase) {
+     context.content = desentinel(context.content)
+     if (context.teleports) {
+@@ -247,7 +248,7 @@ export async function renderPage(
+     htmlFileName,
+     transformContext(head)
+   )
+-  await writeFile(htmlFileName, transformedHtml || finalHtml)
++  await measure('htmlWrite', () => writeFile(htmlFileName, transformedHtml || finalHtml))
+ }
+
+ async function resolvePageImports(
+diff --git a/src/node/markdown/plugins/highlight.ts b/src/node/markdown/plugins/highlight.ts
+index 440fd0f..f73e6ae 100644
+--- a/src/node/markdown/plugins/highlight.ts
++++ b/src/node/markdown/plugins/highlight.ts
+@@ -1,3 +1,4 @@
++import { startSpan } from '../../profile.js'
+ import {
+   transformerMetaHighlight,
+   transformerNotationDiff,
+@@ -158,6 +159,7 @@ export async function highlight(
+       const embeddedLang = guessEmbeddedLanguages(str, lang, highlighter)
+       await highlighter.loadLanguage(...(embeddedLang as BundledLanguage[]))
+
++      const stop = startSpan('shiki')
+       const highlighted = highlighter.codeToHtml(str, {
+         lang,
+         transformers: [
+@@ -219,6 +221,7 @@ export async function highlight(
+         }
+       })
+
++      stop()
+       return restoreMustache(highlighted)
+     },
+     highlighter.dispose
+diff --git a/src/node/markdownToVue.ts b/src/node/markdownToVue.ts
+index 0a052eb..07961fb 100644
+--- a/src/node/markdownToVue.ts
++++ b/src/node/markdownToVue.ts
+@@ -1,3 +1,4 @@
++import { count, measure } from './profile.js'
+ import { hash } from 'node:crypto'
+ import fs from 'node:fs'
+ import path from 'node:path'
+@@ -137,6 +138,7 @@ export async function createMarkdownToVueRenderFn(
+     if (options.cache !== false) {
+       const cached = cache.get(cacheKey)
+       if (cached) {
++        count('markdownCacheHits')
+         debug(`[cache hit] ${relativePath}`)
+         return cached
+       }
+@@ -169,7 +171,7 @@ export async function createMarkdownToVueRenderFn(
+     }
+     let html: string
+     try {
+-      html = await md.renderAsync(src, env)
++      html = await measure('markdown', () => md.renderAsync(src, env))
+     } catch (e) {
+       // surface the dependencies collected so far, so that the caller can
+       // watch them and a missing snippet or include recovers once created
+diff --git a/src/node/plugins/localSearchPlugin.ts b/src/node/plugins/localSearchPlugin.ts
+index 8c8b4e2..33f62f2 100644
+--- a/src/node/plugins/localSearchPlugin.ts
++++ b/src/node/plugins/localSearchPlugin.ts
+@@ -1,3 +1,4 @@
++import { startSpan, measure } from '../profile.js'
+ import path from 'node:path'
+
+ import { prefixRegex } from '@rolldown/pluginutils'
+@@ -153,7 +154,7 @@ export async function localSearchPlugin(
+     // retrieve file and split into "sections"
+     let html: string
+     try {
+-      html = await render(file, locale)
++      html = await measure(options._render ? 'customRender' : 'searchRender', () => render(file, locale))
+     } catch (e) {
+       // in dev this runs unawaited, so a page that fails to render must not
+       // reject and take the server down with it — the page reports the error
+@@ -164,6 +165,7 @@ export async function localSearchPlugin(
+       return
+     }
+     if (!html) return
++    const stop = startSpan('index')
+     const sections =
+       // user provided generator
+       (await options.miniSearch?._splitIntoSections?.(file, html)) ??
+@@ -182,6 +184,7 @@ export async function localSearchPlugin(
+         titles: titles.slice(0, -1)
+       })
+     }
++    stop()
+   }
+
+   async function scanForBuild() {
+@@ -238,7 +241,7 @@ export async function localSearchPlugin(
+         if (id === LOCAL_SEARCH_INDEX_REQUEST_PATH) {
+           await pending
+           if (process.env.NODE_ENV === 'production') {
+-            await scanForBuild()
++            await measure('search', scanForBuild)
+           }
+           let records: string[] = []
+           for (const [locale] of indexByLocales) {
+diff --git a/src/node/vize.ts b/src/node/vize.ts
+index fffb333..5f38212 100644
+--- a/src/node/vize.ts
++++ b/src/node/vize.ts
+@@ -1,3 +1,4 @@
++import { startSpan } from './profile.js'
+ import { bindMedia } from './assets.js'
+ import { vize, type VizeOptions } from '@vizejs/vite-plugin'
+ import type { Plugin } from 'vite'
+@@ -32,12 +33,14 @@ export function documentationCompiler(ssr: boolean, options?: VizeOptions): Plug
+     transform: {
+       filter: { id: /\.md$/ },
+       async handler(source, id, context) {
++        const stop = startSpan('vizeMarkdown')
+         const result = await compile.call(
+           this,
+           bindMedia(source, assets),
+           id + '.vue',
+           context,
+         )
++        stop()
+         if (!result) this.error('Vize skipped Markdown component ' + id)
+         return result
+       },

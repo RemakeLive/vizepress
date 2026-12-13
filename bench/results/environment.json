@@ -1,0 +1,51 @@
+{
+  "baseline": "172891561ee9de86b01ba978bcff84af08f0e8a9",
+  "site": "8c61921e529b99ece38fdf3d0b2dabea3e639489",
+  "config": "b0653208764442bfcfeccb4e52b5dd5b84638842b0db339ed61475cdaecc68d6",
+  "corpus": {
+    "en": 80,
+    "es": 80,
+    "fr": 80,
+    "pt": 80,
+    "ja": 80,
+    "zh": 80
+  },
+  "pages": 481,
+  "markdown": "ce620f68d48d579e0712000fb71afa6dc51d336dd6e7dc56413b71f9b83c5a6d",
+  "platform": "linux",
+  "osRelease": "7.3.8-1-cachyos",
+  "arch": "x64",
+  "cpu": "AMD BC-250",
+  "cpus": 12,
+  "available": 12,
+  "ramBytes": 15939588096,
+  "node": "v26.15.0",
+  "bun": "1.4.4",
+  "npm": "12.2.3",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: x86_64-unknown-linux-gnu\nrelease: 1.100.1\nLLVM version: 23.1.5",
+  "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+  "chromium": "159.0.8154.6",
+  "libraries": {
+    "typescript": "7.1.0-beta",
+    "vite": "8.4.2",
+    "vue": "3.5.47",
+    "@vizejs/vite-plugin": "0.898.0",
+    "@vizejs/native": "0.898.0",
+    "minisearch": "7.2.0",
+    "shiki": "4.6.1",
+    "playwright": "1.65.2"
+  },
+  "packages": {
+    "baseline": {
+      "archive": 1097882,
+      "unpacked": 1814595
+    },
+    "candidate": {
+      "archive": 1102625,
+      "unpacked": 1832093
+    }
+  },
+  "addon": 1222848,
+  "cli": 683912,
+  "wasm": 200128
+}

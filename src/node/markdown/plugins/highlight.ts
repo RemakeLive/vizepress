@@ -1,3 +1,4 @@
+import { startSpan } from '../../profile.js'
 import {
   transformerMetaHighlight,
   transformerNotationDiff,
@@ -158,6 +159,7 @@ export async function highlight(
       const embeddedLang = guessEmbeddedLanguages(str, lang, highlighter)
       await highlighter.loadLanguage(...(embeddedLang as BundledLanguage[]))
 
+      const stop = startSpan('shiki')
       const highlighted = highlighter.codeToHtml(str, {
         lang,
         transformers: [
@@ -219,6 +221,7 @@ export async function highlight(
         }
       })
 
+      stop()
       return restoreMustache(highlighted)
     },
     highlighter.dispose
