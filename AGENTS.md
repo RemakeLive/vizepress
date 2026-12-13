@@ -1,10 +1,9 @@
-# TikTools documentation contributor guide
+# Contributor instructions
 
-Start with [README.md](README.md) and [ROADMAP.md](ROADMAP.md). Use [SPEC-001](specs/001-migracion-del-sitio.md) for page migration, [SPEC-002](specs/002-vize-rendimiento.md) for the build, and [SPEC-003](specs/003-markdown-llms.md) for the Markdown corpus.
+Read [README.md](README.md), [PLAN.md](PLAN.md) and [ROADMAP.md](ROADMAP.md) first.
 
-- Write migration plans, specs, and contributor documentation in English. Use English as the source for product documentation and maintain its five translated editions.
-- Work in Markdown, the documentation renderer and configuration, and documentation tasks. Reuse the app, demo, and components through their existing interfaces.
-- Preserve `docId`, `translationKey`, all six language variants, public paths, and documented anchors. Review changed canonical Markdown and update the corresponding review hashes. Propagate a changed English source revision to its translations after review.
-- Verify claims against the code and contracts at the source revision. Edit reference inputs and regenerate their outputs.
-- Link to canonical Markdown or its generated export. Keep internal and historical material out of public indexes and retain archived files under their repository policy.
-- Run content and generation checks, assembled-site checks, and browser tests before switching renderers. Record the source revision, tool versions, runner, and cache conditions for every performance comparison.
+- Keep this repository independent. Avoid app source imports, absolute workspace paths and sibling repository dependencies. TikTools will consume the released npm package later.
+- Write all documentation in English. Keep language samples as test data. Use strict TypeScript 7.1 for all authored code and Vue setup scripts. Keep generated runtime files and archives out of Git.
+- Verify locally with the locked cache, type checks, content tests and packed consumer tests. Use disposable projects and loopback servers. Do not publish, push, trigger remote workflows or change the application during evaluation.
+- Follow [SPEC-001](specs/001-migracion-del-sitio.md) for future compatibility work, [SPEC-002](specs/002-vize-rendimiento.md) for measurements and [SPEC-003](specs/003-markdown-llms.md) for public content.
+- In a later authorized TikTools migration, reuse existing application and demo interfaces. Preserve docId, translationKey, all six language editions, routes, anchors and archive policy. Review hashes only for actual content changes. Regenerate references from verified contracts. Check content, generated outputs, the assembled site and browser behavior before switching renderers.

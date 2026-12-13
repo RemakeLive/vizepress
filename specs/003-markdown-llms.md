@@ -1,27 +1,21 @@
-# SPEC-003 · Markdown and LLM documentation
+# SPEC-003 · Markdown and public exports
 
-**Status.** Verified on the staged branch with 480 downloadable articles and one public index. See the [validation record](../PLAN.md#validation-record). HTML and downloadable Markdown use the same reviewed source and generated references.
+## Alpha contract
 
-## Sources and outputs
+A project contains `docs/index.md`, additional Markdown under `docs/`, optional `public/` assets and optional `components/*.vue` files. Only use trusted sources. Markdown permits raw HTML and Vue code executes during rendering.
 
-| Path | Contract |
+| Input | Behavior |
 | --- | --- |
-| `README.md`, `AGENTS.md`, `PLAN.md`, `ROADMAP.md`, `specs/*.md` | Write migration, technical planning, and contributor material in English. |
-| `docs/content/<locale>/` | Canonical product documentation. Keep English as the source language and maintain the `es`, `fr`, `ja`, `pt`, and `zh` editions alongside `en`. Keep the existing shared selector at `docs/content/index.md`. |
-| `dist/docs/llms.md` | Publish a concise index with direct links to eligible Markdown files grouped by locale and audience. |
-| `dist/docs/markdown/<locale>/…/*.md` | Publish each eligible article at a stable Markdown URL that mirrors its source path. Publish the shared selector at `markdown/index.md` if eligible. |
+| `docs/index.md` and `docs/guide/index.md` | Serve the base and the nested directory URL. |
+| `docs/setup.md` | Emit `setup.html`. Rewrite Markdown links and preserve query strings and fragments. |
+| YAML frontmatter | Optional text fields `title` and `lang` set the title and language. The default language is English. |
+| `search: false` | Publish the HTML page and omit it from search, downloadable Markdown and the public index. |
+| A Markdown path segment starting with a dot or underscore | Exclude that article from the generated site. Keep sensitive files outside project roots. |
+| `## Setup {#install}` | Preserve the explicit anchor. Generate unique IDs for repeated headings. |
+| `<Counter />` on its own surrounded by blank lines | Render `components/Counter.vue` and hydrate it in the browser. Props and named slots are pending. |
 
-## Preparation and export
+The static output includes `search.json`, `llms.md` and `markdown/<path>.md`. Search filters entries by page language. Downloads preserve the article body without YAML. The alpha retains component tags and original source links. Treat those files as source exports until fallback text and link rewriting are complete.
 
-1. Parse YAML frontmatter and GitHub Flavored Markdown features used in the corpus, including tables, links, images, and fenced code. Preserve explicit headings and anchors, command examples, and translations. Route legacy documentation syntax through an adapter that recognizes code fences and registered component blocks.
-2. Expand includes from the generated reference directory. Resolve their relative links in the context of the source fragment before rewriting links for each output. Preserve version, source links, Markdown tables, and code blocks. Fail on missing or cyclic includes and keep the generators as the authority for their output.
-3. Use the shared page manifest for links in HTML, Markdown, and `llms.md`. In Markdown exports, rewrite article links to their Markdown counterparts when they are exported, retain fragments and query strings, and link to the canonical web page when an eligible article references a public page outside the export. Link images and demo URLs under the shared deployment base. Carry the source commit and canonical HTML URL with each article.
-4. Generate readable text from the same content model used by the website. Keep all installation tab instructions under labeled sections. Preserve slot text for steps and callouts. Give demo blocks a description and a link to the existing full demo with the appropriate locale and scenario. Generate release text and links from the same release data. Preserve heading IDs through Markdown-compatible anchors and verify referenced fragments in a rendered export.
-5. Apply the shared reviewed-public eligibility predicate to the search index and LLM index. Omit internal, historical, unreviewed, and explicitly excluded entries from the public index and export. Retain archived files under their existing repository policy. If a consumer requires `llms.txt`, generate it from the same index.
+## Release gates
 
-## Acceptance criteria
-
-- Account for every baseline page in the shared manifest, including any intentionally excluded pages. Check that each listed Markdown file exists under the public base, declares its locale and source revision, and resolves its links, images, and fragments.
-- Validate `docId`, `translationKey`, all six locale variants where applicable, and review hashes. Reuse existing hashes for unchanged Markdown bodies. Review each changed body and synchronize its revision metadata with the English source and corresponding translations.
-- Rebuild with the same source and inputs and compare sorted index entries and file hashes. Verify that the export includes complete generated reference text and contains zero unresolved includes, Vue tags, or private entries.
-- Follow an installation guide and an API reference from the index using only the downloaded Markdown. Verify the equivalent HTML routes retain access to the existing interactive examples.
+Generate readable alternatives for interactive examples. Rewrite links to eligible downloads or canonical HTML, preserve fragments and check every destination. Expand approved generated references with cycle and path checks. Keep internal material and archives out of public indexes. Test nested bases, exclusions, multilingual search and Markdown consumption without Vue. Keep release snapshots, reference contracts and product-specific transformations in consumer adapters.
