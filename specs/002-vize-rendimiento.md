@@ -12,6 +12,8 @@ Run the [local commands](../README.md) from a clean checkout. Record the OS, CPU
 
 The 13 December 2026 run used Linux x64 on an AMD BC-250 with 12 logical CPUs and 14 GiB of visible memory. Tool versions were Node 26.15.0, npm 12.2.3, Bun 1.4.4 canary, TypeScript 7.1.0-beta, Vite 8.4.2, Vize 0.898.0, Vue 3.5.47 and Playwright 1.65.2 with Chromium. The [reference trial](001-migracion-del-sitio.md) checked content equivalence using local dependencies. It did not collect the repeated samples required for a speed comparison.
 
+The [build-only comparison](static-build.md) measures the stock CLI and the optimized fork with the original TikTools configuration. It tracks the static Markdown optimization independently of the native experiments.
+
 ## Single-pass search and native experiments
 
 The [local benchmark](native-results.md) holds Vite, Vue and Vize fixed and uses an isolated copy of the six-language corpus. It evaluates the original fork, shared TypeScript rendering, native Markdown, native indexing, both backends and the fontless theme. The [protocol and commands](../bench/README.md) are independent of the broader compiler comparison below.

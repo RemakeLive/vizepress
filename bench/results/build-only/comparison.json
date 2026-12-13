@@ -1,0 +1,26 @@
+{
+  "vitepress": {
+    "medianMs": 24340,
+    "peakKiB": 1926616,
+    "html": 482,
+    "indexes": 7,
+    "files": 1488,
+    "bytes": 51336937,
+    "leanFiles": 481,
+    "leanBytes": 642264,
+    "duplicateLeanFiles": 13,
+    "searchBytes": 3946306
+  },
+  "vize-docs": {
+    "medianMs": 18159,
+    "peakKiB": 1296128,
+    "html": 482,
+    "indexes": 7,
+    "files": 1481,
+    "bytes": 47875251,
+    "leanFiles": 474,
+    "leanBytes": 552158,
+    "duplicateLeanFiles": 0,
+    "searchBytes": 3946306
+  }
+}

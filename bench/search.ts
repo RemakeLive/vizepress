@@ -158,7 +158,11 @@ async function measure(
     const clock = performance.now()
     for (const bytes of payloads) gunzipSync(bytes)
     const gunzipMs = performance.now() - clock
-    const items = page.locator('#localsearch-list [role=option]')
+    // VitePress puts role=option on the parent list item. This fork
+    // uses the link itself. Read and click the actual link in both cases.
+    const items = page.locator(
+      '#localsearch-list a[role=option], #localsearch-list [role=option] a[href]',
+    )
     const hits = await items.evaluateAll((as) =>
       as.map((a) => a.getAttribute('href') ?? ''),
     )

@@ -42,6 +42,8 @@ Use the same `--base` for development, build and preview. For example, run `node
 
 ## Evaluate local build performance
 
+The [production build comparison](specs/static-build.md) covers this fork and VitePress on the same six-language site, including elapsed time, peak memory and emitted bytes.
+
 The default renderer shares page output with local search. The [benchmark report](specs/native-results.md) compares this path with the original fork, two Rust libraries, a WASM query engine and Pagefind. Follow the [experiment guide](bench/README.md) to reproduce the measurements or try a native backend on another site. Ordinary installs and the showcase require no Rust toolchain.
 
 ## Use an isolated consumer

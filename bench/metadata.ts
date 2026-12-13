@@ -4,7 +4,7 @@ import { parseAst } from 'vite'
 import assert from 'node:assert/strict'
 
 // Read the serialized page data without evaluating generated modules.
-export function metadata(root: string) {
+export function metadata(root: string, expected = 481) {
   const pages = new Map<string, unknown>()
   const folder = join(root, 'assets')
   for (const name of readdirSync(folder).filter((n) => /\.md\.[\w-]+\.js$/.test(n))) {
@@ -33,6 +33,6 @@ export function metadata(root: string) {
       }
     }
   }
-  assert.equal(pages.size, 481)
+  assert.equal(pages.size, expected)
   return pages
 }

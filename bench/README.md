@@ -1,8 +1,21 @@
-# Native experiments
+# Local benchmarks
+
+## Compare production site builds
+
+The [build-only results](../specs/static-build.md) compare the stock package with this fork. Use Linux, the locked dependencies in this repository, and a local TikTools checkout with its installed docs dependencies. The first argument must name a new directory. Optional third and fourth arguments select the two Git revisions, defaulting to the respective HEADs. Commit renderer changes locally before measuring.
+
+```sh
+node bench/build-only.ts /tmp/vizedocs-build /path/to/local/Tiktok-Live-APPv3 36be5e5 e8ba20c
+node bench/search.ts /tmp/vizedocs-build 1 vitepress,vize-docs checks.jsonl
+```
+
+The first command clones the local corpus, builds an archive of the selected fork, then runs seven alternating pairs with the original site config. It checks matching Vite and Vue versions, saves logs and the first output from each engine under `snapshots/`, writes `inputs.json`, `builds.jsonl` and `comparison.json`, and compares the generated sites. It stops on a failed build or a changed inventory. The optional second command uses Playwright Chromium to exercise each locale on loopback after timing. Inspect the reports in the scratch directory.
+
+## Native experiments
 
 The [decision report](../specs/native-results.md) compares each experiment with single-pass TypeScript. The application and this repository have separate histories. All examples here use local files. No registry publishing, Pages deployment or CI job is involved.
 
-## Run the experiments
+### Run the experiments
 
 Use the locked Bun dependencies, Node with built-in TypeScript support, Chromium from Playwright, and a Rust toolchain with the `wasm32-unknown-unknown` target. Install the benchmark-only Pagefind dependency separately. The normal package does not depend on Pagefind or Cargo. Run from the repository root.
 
