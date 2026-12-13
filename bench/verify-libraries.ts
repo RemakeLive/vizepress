@@ -53,6 +53,7 @@ for (const edit of ['', '-edit']) {
   for (const mode of edit
     ? ['cache', 'vize-docs']
     : ['workers', 'cache', 'dictionary', 'search', 'vize-docs']) {
+    if (process.argv.includes('--pipeline') && mode !== 'vize-docs') continue
     const target = join(lab, mode + edit)
     assert.deepEqual(await indexes(target), reference)
     assert.deepEqual(metadata(target), data)

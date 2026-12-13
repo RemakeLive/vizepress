@@ -25,7 +25,11 @@ import {
   SITE_DATA_REQUEST_PATH,
   resolveAliases
 } from './alias.js'
-import { isAdditionalConfigFile, resolvePages, type SiteConfig } from './config.js'
+import {
+  isAdditionalConfigFile,
+  resolvePages,
+  type SiteConfig
+} from './config.js'
 import {
   clearCache,
   createMarkdownToVueRenderFn,
@@ -44,7 +48,10 @@ import {
   slash,
   type PageDataPayload
 } from './shared.js'
-import { deserializeFunctions, serializeFunctions } from './utils/fnSerialize.js'
+import {
+  deserializeFunctions,
+  serializeFunctions
+} from './utils/fnSerialize.js'
 import { cacheAllGitTimestamps } from './utils/getGitTimestamp.js'
 
 declare module 'vite' {
@@ -76,7 +83,7 @@ const cleanUrl = (url: string): string => url.replace(/[?#].*$/s, '')
 
 // per-page metadata collected during transform, keyed by relativePath
 export interface PageMeta {
-  article?: {title:string;lang:string;body:string}
+  article?: { title: string; lang: string; body: string }
   lastUpdated?: number
 }
 
@@ -87,7 +94,8 @@ export async function createVitePressPlugin(
   clientJSMap?: Record<string, string>,
   pageMetaMap?: Record<string, PageMeta>,
   restartServer?: () => Promise<void>,
-  preparedPages?: PreparedPages
+  preparedPages?: PreparedPages,
+  detached?: import('./build/content.ts').Detached[]
 ) {
   const {
     srcDir,
@@ -107,7 +115,15 @@ export async function createVitePressPlugin(
       ? new Map<string, { raw: string; result: MarkdownCompileResult }>()
       : undefined
 
-  const compilers = documentationCompiler(ssr, userVuePluginOptions, preparedPages, checkpoint(siteConfig))
+  if (searchPages && detached)
+    for (const { page, raw, result } of detached)
+      searchPages.set(page, { raw, result })
+  const compilers = documentationCompiler(
+    ssr,
+    userVuePluginOptions,
+    preparedPages,
+    checkpoint(siteConfig)
+  )
 
   const processClientJS = (code: string, id: string) => {
     return scriptClientRE.test(code)
@@ -151,6 +167,8 @@ export async function createVitePressPlugin(
           alias: resolveAliases(siteConfig.root, ssr)
         },
         define: {
+          __VD_INTENT__: site.router?.prefetchLinks === 'intent',
+          __VD_CONTENT__: !!detached?.length,
           __VP_LOCAL_SEARCH__: site.themeConfig?.search?.provider === 'local',
           __ALGOLIA__:
             site.themeConfig?.search?.provider === 'algolia' ||
@@ -162,11 +180,7 @@ export async function createVitePressPlugin(
         },
         optimizeDeps: {
           // force include vue to avoid duplicated copies when linked + optimized
-          include: [
-            'vue',
-            '@vue/devtools-api',
-            '@vueuse/core'
-          ],
+          include: ['vue', '@vue/devtools-api', '@vueuse/core'],
           exclude: ['@docsearch/js', '@docsearch/sidepanel-js', 'vitepress']
         },
         server: {
@@ -237,25 +251,40 @@ export async function createVitePressPlugin(
           }
 
           // transform .md files into vueSrc so Vize can compile it
-          const result = await markdownToVue(
-            code,
-            id
-          ).catch((e: { includes?: string[] }) => {
-            // watch the files the failed render did reach, so that creating a
-            // missing snippet or include recovers the page
-            watchIncludes(e.includes)
-            throw e
-          })
+          const result = await markdownToVue(code, id).catch(
+            (e: { includes?: string[] }) => {
+              // watch the files the failed render did reach, so that creating a
+              // missing snippet or include recovers the page
+              watchIncludes(e.includes)
+              throw e
+            }
+          )
           const { vueSrc, deadLinks, includes, pageData, source } = result
           if (config.command === 'build') {
-            searchPages?.set(slash(path.relative(srcDir, id)), { raw: code, result })
+            searchPages?.set(slash(path.relative(srcDir, id)), {
+              raw: code,
+              result
+            })
           }
           if (pageMetaMap) {
             pageMetaMap[pageData.relativePath] = {
               lastUpdated: pageData.lastUpdated,
-              article: siteConfig.userConfig.markdownExports && pageData.frontmatter.search !== false
-                ? { title: pageData.title, lang: String(pageData.frontmatter.lang ?? resolveSiteDataByRoute(site, '/'+pageData.relativePath, pageData.filePath).lang), body:source }
-                : undefined
+              article:
+                siteConfig.userConfig.markdownExports &&
+                pageData.frontmatter.search !== false
+                  ? {
+                      title: pageData.title,
+                      lang: String(
+                        pageData.frontmatter.lang ??
+                          resolveSiteDataByRoute(
+                            site,
+                            '/' + pageData.relativePath,
+                            pageData.filePath
+                          ).lang
+                      ),
+                      body: source
+                    }
+                  : undefined
             }
           }
           allDeadLinks.push(...deadLinks)
@@ -366,8 +395,10 @@ export async function createVitePressPlugin(
 
     augmentChunkHash(chunk) {
       if (
-        !ssr && process.env.VIZEDOCS_STATIC === 'dictionary' &&
-        chunk.facadeModuleId && preparedPages?.get(chunk.facadeModuleId)?.blocks.length
+        !ssr &&
+        process.env.VIZEDOCS_STATIC === 'dictionary' &&
+        chunk.facadeModuleId &&
+        preparedPages?.get(chunk.facadeModuleId)?.blocks.length
       )
         return 'vizedocs-static-dictionary-v1'
     },
@@ -391,7 +422,8 @@ export async function createVitePressPlugin(
           if (page.blocks.length) blocks.set(page.digest, page)
         })
         if (process.env.VIZEDOCS_STATIC === 'dictionary') {
-          for (const page of blocks.values()) page.expressions = compactBlocks(page.blocks)
+          for (const page of blocks.values())
+            page.expressions = compactBlocks(page.blocks)
         }
         for (const name in bundle) {
           const chunk = bundle[name]
@@ -405,8 +437,13 @@ export async function createVitePressPlugin(
             pageToHashMap![chunk.name.toLowerCase()] =
               dir === '.' ? hash : `${dir}/${hash}`
 
-            const page = chunk.facadeModuleId && preparedPages?.get(chunk.facadeModuleId)
-            if (page && page.blocks.length && chunk.code.includes(page.digest)) {
+            const page =
+              chunk.facadeModuleId && preparedPages?.get(chunk.facadeModuleId)
+            if (
+              page &&
+              page.blocks.length &&
+              chunk.code.includes(page.digest)
+            ) {
               this.emitFile({
                 type: 'asset',
                 name: name + '-lean',
@@ -502,9 +539,26 @@ export async function createVitePressPlugin(
       },
       load(id: string) {
         if (id !== '\0vizedocs:components') return
-        const entries=Object.entries(siteConfig.userConfig.globalComponents ?? {})
-        return entries.map(([,file],i) => 'import c'+i+' from '+JSON.stringify(path.resolve(siteConfig.root,file))+';').join('\n') +
-          '\nexport default {'+entries.map(([name],i)=>JSON.stringify(name)+':c'+i).join(',')+'}'
+        const entries = Object.entries(
+          siteConfig.userConfig.globalComponents ?? {}
+        )
+        return (
+          entries
+            .map(
+              ([, file], i) =>
+                'import c' +
+                i +
+                ' from ' +
+                JSON.stringify(path.resolve(siteConfig.root, file)) +
+                ';'
+            )
+            .join('\n') +
+          '\nexport default {' +
+          entries
+            .map(([name], i) => JSON.stringify(name) + ':c' + i)
+            .join(',') +
+          '}'
+        )
       }
     },
     rewritesPlugin(siteConfig),

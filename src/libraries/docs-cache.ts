@@ -87,6 +87,9 @@ export class BuildCache {
       this.entries.delete(id)
     }
   }
+  retain(prefix: string) {
+    for (const id of this.entries.keys()) if (id.startsWith(prefix)) this.used.add(id)
+  }
   async save() {
     if (!this.changed && this.used.size === this.entries.size) return true
     const tmp = this.file + '.' + randomUUID()

@@ -149,7 +149,21 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         import { compactBlocks } from '@tiktools/vize-docs/docs-static'
         import { decodeLocale } from '@tiktools/vize-docs/docs-search'
         import { encodeLocale } from '@tiktools/vize-docs/search-encoder'
+        import { compilerKey } from '@tiktools/vize-docs/docs-compiler'
+        import { staticArticle } from '@tiktools/vize-docs/docs-content'
+        import { reuseShell } from '@tiktools/vize-docs/docs-incremental'
+        import { OutputSession } from '@tiktools/vize-docs/docs-output'
+        import { createPrefetchQueue } from '@tiktools/vize-docs/docs-prefetch'
+        import type { AssetOptions } from '@tiktools/vize-docs/docs-assets'
+        const key: string = compilerKey('source', 'client', {})
+        const content: string | undefined = staticArticle('test')?.html
+        const out = new OutputSession('stage', 'dist')
+        const queue = createPrefetchQueue(async () => {})
+        const media: AssetOptions = { precompress: ['br'] }
+        // @ts-expect-error Client and server are the only compilation targets.
+        compilerKey('source', 'worker', {})
         const cache = await BuildCache.open('file', 'version')
+        const shell = reuseShell(cache, true, [])
         const page: string | undefined = cache.get<string>('id','key')
         const graph = new DependencyGraph()
         graph.track('page',['template'])

@@ -176,6 +176,7 @@ export interface UserConfig<
    * @default './.vitepress/cache'
    */
   cacheDir?: string
+  assetPipeline?: import('../libraries/docs-assets.ts').AssetOptions
   /**
    * Decides whether a page emits a preload link for an async chunk.
    * All chunks are preloaded by default.
@@ -192,10 +193,10 @@ export interface UserConfig<
    */
   router?: {
     /**
-     * Prefetch the chunks of in-viewport links in idle time.
+     * Prefetch links during idle time or wait for pointer and keyboard intent.
      * @default true
      */
-    prefetchLinks?: boolean
+    prefetchLinks?: boolean | 'intent'
   }
   /**
    * Dark mode handling:

@@ -56,7 +56,7 @@ const VitePressApp = defineComponent({
 
     if (import.meta.env.PROD && site.value.router.prefetchLinks) {
       // in prod mode, enable intersectionObserver based pre-fetch
-      usePrefetch()
+      usePrefetch(site.value.router.prefetchLinks)
     }
 
     // setup global copy code handler
@@ -82,7 +82,8 @@ export async function createApp() {
   app.provide(dataSymbol, data)
 
   // install global components
-  for (const [name, component] of Object.entries(components)) app.component(name, component)
+  for (const [name, component] of Object.entries(components))
+    app.component(name, component)
   app.component('Content', Content)
   app.component('ClientOnly', ClientOnly)
 

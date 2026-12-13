@@ -4,6 +4,8 @@
 /// <reference types="vite/client" />
 
 declare const __VP_HASH_MAP__: Record<string, string>
+declare const __VD_INTENT__: boolean
+declare const __VD_CONTENT__: boolean
 declare const __VP_LOCAL_SEARCH__: boolean
 declare const __ALGOLIA__: boolean
 declare const __CARBON__: boolean

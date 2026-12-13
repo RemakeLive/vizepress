@@ -63,6 +63,17 @@ export function benchmark({
     search,
     'vize-docs': { ...cache, ...workers, ...dictionary, ...search },
   }
+  if (process.argv.includes('--pipeline')) {
+    modes.previous = { ...cache, ...workers }
+    modes['vize-docs'] = {
+      ...cache,
+      ...workers,
+      VIZEDOCS_CONTENT: '1',
+      VIZEDOCS_INCREMENTAL: 'trial-v1',
+      VIZEDOCS_COMPILER: '1',
+      VIZEDOCS_OUTPUT: '1',
+    }
+  }
   const page = join(cwd, 'content/en/user/preferences/faq.md')
   const original = readFileSync(page, 'utf8')
   const probe = 'LibraryInvalidationExample'
@@ -71,7 +82,8 @@ export function benchmark({
   const rounds = Number(process.env.LIBRARY_ROUNDS ?? 7)
   const saved = new Map<string, ReturnType<typeof inventory>>()
   for (let round = 1; round <= rounds; round++) {
-    const offset = Math.floor((round - 1) / 2) % selected.length
+    const offset =
+      selected.length === 2 ? 0 : Math.floor((round - 1) / 2) % selected.length
     const order = [...selected.slice(offset), ...selected.slice(0, offset)]
     for (const mode of round % 2 ? order : order.reverse()) {
       assert.ok(Object.hasOwn(modes, mode))

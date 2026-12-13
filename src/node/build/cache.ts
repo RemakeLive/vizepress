@@ -12,7 +12,7 @@ export function checkpoint(config: SiteConfig) {
 }
 
 export async function openCache(config: SiteConfig) {
-  const salt = process.env.VIZEDOCS_CACHE
+  const salt = process.env.VIZEDOCS_INCREMENTAL || process.env.VIZEDOCS_CACHE
   if (
     !salt ||
     config.markdown?.cache === false ||
@@ -30,7 +30,15 @@ export async function openCache(config: SiteConfig) {
         : []
     const key = JSON.stringify(
       [
-        'v1',
+        'v5',
+        config.vue,
+        config.assetsBase,
+        config.assetsDir,
+        config.assetsShards,
+        config.themeDir,
+        process.env.VIZEDOCS_STATIC,
+        process.env.VIZEDOCS_CONTENT,
+        process.env.VIZEDOCS_SEARCH,
         process.version,
         salt,
         config.srcDir,
@@ -74,7 +82,11 @@ export function serverKeys(output: Rolldown.RolldownOutput) {
   const pages = new Map<string, string>()
   let cross = false
   for (const file of output.output) {
-    if (file.type !== 'chunk') continue
+    if (file.type !== 'chunk') {
+      if (file.fileName.endsWith('.md.js'))
+        pages.set(file.fileName, hash('sha256', file.source))
+      continue
+    }
     const digest = hash('sha256', file.code)
     if (file.fileName.endsWith('.md.js')) pages.set(file.fileName, digest)
     else shared.push(file.fileName + ':' + digest)

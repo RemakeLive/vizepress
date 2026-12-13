@@ -16,6 +16,10 @@ export interface Options {
    * @default false
    */
   lazyLoad?: boolean
+  responsive?: Record<
+    string,
+    import('../../../libraries/docs-assets.ts').Sources
+  >
   /** VitePress 1.x spelling. The explicit lazyLoad setting takes precedence. */
   lazyLoading?: boolean
 }
@@ -23,7 +27,7 @@ export interface Options {
 export const imagePlugin = (
   md: MarkdownItAsync,
   publicDir: string,
-  { lazyLoading, lazyLoad = lazyLoading }: Options = {}
+  { responsive, lazyLoading, lazyLoad = lazyLoading }: Options = {}
 ) => {
   const imageRule = md.renderer.rules.image!
   md.renderer.rules.image = (tokens, idx, options, env: MarkdownEnv, self) => {
@@ -50,7 +54,27 @@ export const imagePlugin = (
       token.attrSet('loading', 'lazy')
     }
 
-    return imageRule(tokens, idx, options, env, self)
+    const img = imageRule(tokens, idx, options, env, self)
+    const picture = url && responsive?.[url]
+    if (!picture) return img
+    const esc = md.utils.escapeHtml
+    return (
+      '<picture>' +
+      picture.sets
+        .map(
+          ({ type, srcset }) =>
+            '<source type="' +
+            esc(type) +
+            '" sizes="' +
+            esc(picture.sizes) +
+            '" srcset="' +
+            esc(srcset) +
+            '">'
+        )
+        .join('') +
+      img +
+      '</picture>'
+    )
   }
 }
 

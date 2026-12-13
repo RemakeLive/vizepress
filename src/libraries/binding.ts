@@ -2,6 +2,8 @@ import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 
 export interface Accelerators {
+  precompress?(data: Buffer, format:string): Buffer
+  outputHashes?(data: Buffer[]): string[]
   snapshot(files: string[]): string
   affected(graph: string, changes: string[]): string[]
   packBlocks(html: string[]): string

@@ -1,5 +1,13 @@
 import type { Component, InjectionKey } from 'vue'
-import { inject, markRaw, nextTick, reactive, readonly } from 'vue'
+import {
+  createStaticVNode,
+  h,
+  inject,
+  markRaw,
+  nextTick,
+  reactive,
+  readonly
+} from 'vue'
 
 import type { Awaitable, PageData, PageDataPayload, Route } from '../shared.js'
 import { notFoundPageData, treatAsHtml } from '../shared.js'
@@ -114,7 +122,21 @@ export function createRouter(
         await router.onAfterPageLoad?.(href)
 
         route.path = inBrowser ? pendingPath : withBase(pendingPath)
-        route.component = markRaw(comp)
+        const block = comp as { __vdNodes?: number; __vdHtml?: string }
+        route.component = markRaw(
+          typeof __VD_CONTENT__ !== 'undefined' &&
+            __VD_CONTENT__ &&
+            typeof block.__vdNodes === 'number' &&
+            typeof block.__vdHtml === 'string'
+            ? {
+                name: __pageData.relativePath,
+                render: () =>
+                  h('div', [
+                    createStaticVNode(block.__vdHtml!, block.__vdNodes!)
+                  ])
+              }
+            : comp
+        )
         route.data = import.meta.env.PROD
           ? markRaw(__pageData)
           : (readonly(__pageData) as PageData)
@@ -260,7 +282,10 @@ export function scrollTo(hash: string, scrollPosition = 0) {
     if (siteDataRef.value.scrollOffset === undefined) {
       target.scrollIntoView({ block: 'start' })
     } else {
-      window.scrollTo(0, window.scrollY + target.getBoundingClientRect().top - getScrollOffset())
+      window.scrollTo(
+        0,
+        window.scrollY + target.getBoundingClientRect().top - getScrollOffset()
+      )
     }
 
     // focus the target element for better accessibility

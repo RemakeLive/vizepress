@@ -1,3 +1,8 @@
+import { reuseShell } from '../../libraries/docs-incremental.ts'
+import { detach } from './content.ts'
+import { output } from './output.ts'
+import { checkpoint } from './cache.ts'
+import { count } from '../profile.ts'
 import type { PreparedPages } from '../staticPage.js'
 import { startSpan } from '../profile.js'
 import { createHash } from 'node:crypto'
@@ -54,6 +59,7 @@ export async function bundle(
   options: BuildOptions,
   pageMetaMap?: Record<string, PageMeta>
 ): Promise<{
+  articles: Map<string, import('./content.ts').Detached>
   clientResult: Rolldown.RolldownOutput | null
   serverResult: Rolldown.RolldownOutput
   pageToHashMap: Record<string, string>
@@ -66,10 +72,33 @@ export async function bundle(
   // this is a multi-entry build - every page is considered an entry chunk
   // the loading is done via filename conversion rules so that the
   // metadata doesn't need to be included in the main chunk.
+  const writer = output(config)
+  const disk = checkpoint(config)
+  const enabled =
+    !!process.env.VIZEDOCS_CONTENT &&
+    !config.mpa &&
+    !config.dynamicRoutes.length &&
+    !config.vite?.plugins &&
+    !config.vite?.configFile &&
+    !config.vue &&
+    !config.transformPageData &&
+    !options.sourcemap &&
+    !config.vite?.build?.sourcemap &&
+    config.markdown?.cache !== false &&
+    !config.assetsShards &&
+    !options.rolldownOptions?.plugins &&
+    !config.vite?.build?.rolldownOptions?.plugins
+  const plan = enabled ? await detach(config, pageMetaMap) : undefined
+  const detached = plan?.detached ?? []
+  const articles = new Map(
+    detached.map((item) => [item.result.pageData.relativePath, item])
+  )
+  const staticFiles = new Set(detached.map((item) => item.page))
   const input: Record<string, string> = {}
   config.pages.forEach((file) => {
     // page filename conversion
     // foo/bar.md -> foo_bar.md
+    if (staticFiles.has(file)) return
     const alias = config.rewrites.map[file] || file
     input[slash(alias).replace(/\//g, '_')] = path.resolve(config.srcDir, file)
   })
@@ -114,11 +143,15 @@ export async function bundle(
       clientJSMap,
       pageMetaMap,
       undefined,
-      options.sourcemap || config.vite?.build?.sourcemap ? undefined : preparedPages
+      options.sourcemap || config.vite?.build?.sourcemap
+        ? undefined
+        : preparedPages,
+      detached
     ),
     ssr: { noExternal: ['vitepress', '@tiktools/vize-docs', '@docsearch/css'] },
     build: {
       ...restOptions,
+      ...(!ssr && writer ? { write: false } : {}),
       emptyOutDir: true,
       ssr,
       ssrEmitAssets: config.mpa,
@@ -170,16 +203,130 @@ export async function bundle(
     configFile: config.vite?.configFile
   })
 
-  const clientDone = startSpan('clientBundle')
-  let clientResult = config.mpa
-    ? null
-    : ((await build(await resolveViteConfig(false))) as Rolldown.RolldownOutput)
-  clientDone()
-  const serverDone = startSpan('serverBundle')
-  const serverResult = (await build(
-    await resolveViteConfig(true)
-  )) as Rolldown.RolldownOutput
-  serverDone()
+  const canReuse =
+    enabled &&
+    disk &&
+    process.env.VIZEDOCS_INCREMENTAL &&
+    plan &&
+    !plan.invalid &&
+    !process.env.VIZEDOCS_RECORDS
+  async function run(ssr: boolean) {
+    const stop = startSpan(ssr ? 'serverBundle' : 'clientBundle')
+    const watch: string[] = []
+    const search = !ssr && config.site.themeConfig?.search?.provider === 'local'
+    if (search)
+      for (const article of detached) watch.push(...article.result.includes)
+    const shell =
+      canReuse && disk
+        ? reuseShell(disk, ssr, [
+            plan?.dynamic,
+            options,
+            config.vite?.build,
+            config.vite?.resolve,
+            search
+              ? detached.map((item) => [
+                  item.modules.digest,
+                  createHash('sha256').update(item.raw).digest('hex')
+                ])
+              : null,
+            process.env.DEBUG,
+            process.env.VIZEDOCS_NATIVE,
+            process.env.VIZEDOCS_ADDON,
+            process.env.VIZEDOCS_WASM
+          ])
+        : undefined
+    const restored = shell?.restore()
+    const dir = ssr ? config.tempDir : config.outDir
+    let result: Rolldown.RolldownOutput
+    if (restored) {
+      if (search) {
+        disk?.retain('index:')
+        disk?.retain('records:')
+      }
+      count(ssr ? 'serverBundleHits' : 'clientBundleHits')
+      if (!ssr) Object.assign(pageToHashMap, restored.hashes)
+      disk?.retain('prepared:')
+      disk?.retain(ssr ? 'server:' : 'client:')
+      result = restored as Rolldown.RolldownOutput
+    } else {
+      const viteConfig = await resolveViteConfig(ssr)
+      if (shell)
+        viteConfig.plugins?.push({
+          name: 'vizedocs:watch-shell',
+          transform(_code, id) {
+            watch.push(id)
+          }
+        })
+      result = (await build(viteConfig)) as Rolldown.RolldownOutput
+      shell?.store(result, watch, ssr ? {} : pageToHashMap)
+    }
+    const files: { name: string; body: string | Uint8Array }[] = []
+    if (restored || (!ssr && writer)) {
+      for (const item of result.output)
+        files.push({
+          name: item.fileName,
+          body: item.type === 'chunk' ? item.code : item.source
+        })
+    }
+    const synthetic = (fileName: string, source: string) => {
+      if (!ssr || process.env.BUNDLE_ONLY)
+        files.push({ name: fileName, body: source })
+      result.output.push({
+        type: 'asset',
+        fileName,
+        source,
+        names: [],
+        originalFileNames: [],
+        immutable: false,
+        needsCodeReference: false,
+        name: fileName,
+        originalFileName: null
+      } as Rolldown.OutputAsset)
+    }
+    for (const { name, modules } of detached) {
+      if (ssr) synthetic(name + '.js', modules.full)
+      else {
+        const key = name.toLowerCase()
+        if (pageToHashMap[key]) throw Error('Duplicate page name ' + name)
+        pageToHashMap[key] = modules.digest
+        const stem = config.assetsDir + '/' + name + '.' + modules.digest
+        synthetic(stem + '.js', modules.full)
+        synthetic(stem + '.lean.js', modules.lean)
+      }
+    }
+    if (!ssr && writer) await writer.emit(files)
+    else if (files.length) {
+      await mkdir(dir, { recursive: true })
+      await pMap(
+        files,
+        async ({ name, body }) => {
+          const dest = path.resolve(dir, name)
+          if (!dest.startsWith(path.resolve(dir) + path.sep))
+            throw Error('Invalid bundle path')
+          if (path.dirname(dest) !== dir)
+            await mkdir(path.dirname(dest), { recursive: true })
+          await writeFile(dest, body)
+        },
+        { concurrency: 32 }
+      )
+    }
+    if (
+      !ssr &&
+      (writer || restored) &&
+      config.publicDir &&
+      fs.existsSync(config.publicDir) &&
+      config.vite?.build?.copyPublicDir !== false
+    )
+      await cp(config.publicDir, dir, {
+        recursive: true,
+        dereference: true,
+        force: false
+      })
+    stop()
+    return result
+  }
+  let clientResult = config.mpa ? null : await run(false)
+  const serverResult = await run(true)
 
   if (config.mpa) {
     // in MPA mode, we need to copy over the non-js asset files from the
@@ -232,7 +379,12 @@ export async function bundle(
       sortedPageToHashMap[key] = pageToHashMap[key]
     })
 
-  return { clientResult, serverResult, pageToHashMap: sortedPageToHashMap }
+  return {
+    articles,
+    clientResult,
+    serverResult,
+    pageToHashMap: sortedPageToHashMap
+  }
 }
 
 function chunkName(

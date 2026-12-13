@@ -1,3 +1,4 @@
+import { useIntent } from './intent.js'
 // Customized pre-fetch for page chunks based on
 // https://github.com/GoogleChromeLabs/quicklink
 
@@ -31,7 +32,7 @@ const viaXHR = (url: string, onError: () => void) => {
   req.send()
 }
 
-export function usePrefetch() {
+export function usePrefetch(mode: boolean | 'intent' = true) {
   if (!inBrowser) {
     return
   }
@@ -39,8 +40,18 @@ export function usePrefetch() {
   const { isOnline, saveData, effectiveType } = useNetwork()
   const isWeak = computed(
     () =>
-      !isOnline.value || saveData.value || !!effectiveType.value?.includes('2g')
+      !isOnline.value ||
+      saveData.value ||
+      !!effectiveType.value?.includes('2g') ||
+      (mode === 'intent' && effectiveType.value === '3g')
   )
+
+  if (
+    typeof __VD_INTENT__ !== 'undefined' &&
+    __VD_INTENT__ &&
+    mode === 'intent'
+  )
+    return useIntent(isWeak)
 
   const prefetch = createLink().relList.supports('prefetch') ? viaDOM : viaXHR
   const rIC = window.requestIdleCallback || setTimeout

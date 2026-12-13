@@ -56,3 +56,15 @@ pub fn compress_locale(data: String) -> Result<Buffer> {
         .map(Buffer::from)
         .map_err(|e| Error::from_reason(e.to_string()))
 }
+
+#[napi]
+pub fn output_hashes(data: Vec<Buffer>) -> Vec<String> {
+    data.iter().map(|bytes| docs_cache::digest(bytes)).collect()
+}
+
+#[napi]
+pub fn precompress(data: Buffer, format: String) -> Result<Buffer> {
+    docs_assets::precompress(&data, &format)
+        .map(Buffer::from)
+        .map_err(|e| Error::from_reason(e.to_string()))
+}

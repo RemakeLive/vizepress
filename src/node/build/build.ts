@@ -1,3 +1,5 @@
+import { prepareAssets, finishAssets } from '../../libraries/docs-assets.ts'
+import { startOutput, finishOutput, output } from './output.ts'
 import { checkpoint, openCache, serverKeys } from './cache.ts'
 import { renderPool } from '../../libraries/docs-ssr.ts'
 import { sanitizeFileName, type SSGContext } from '../shared.js'
@@ -16,7 +18,7 @@ import {
   rm,
   symlink,
   unlink,
-  writeFile,
+  writeFile
 } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -30,9 +32,13 @@ import {
   normalizeAssetsBase,
   normalizeSiteBase,
   resolveConfig,
-  type SiteConfig,
+  type SiteConfig
 } from '../config.js'
-import { VP_ICONS_HASH_PLACEHOLDER, generateIconsCSS, vpIconsFileName } from '../icons.js'
+import {
+  VP_ICONS_HASH_PLACEHOLDER,
+  generateIconsCSS,
+  vpIconsFileName
+} from '../icons.js'
 import { clearCache } from '../markdownToVue.js'
 import type { PageMeta } from '../plugin.js'
 import {
@@ -41,9 +47,12 @@ import {
   isRelativeBase,
   slash,
   type Awaitable,
-  type HeadConfig,
+  type HeadConfig
 } from '../shared.js'
-import { deserializeFunctions, serializeFunctions } from '../utils/fnSerialize.js'
+import {
+  deserializeFunctions,
+  serializeFunctions
+} from '../utils/fnSerialize.js'
 import { logVersion } from '../utils/logVersion.js'
 import { nativeImport } from '../utils/nativeImport.js'
 import { task } from '../utils/task.js'
@@ -58,7 +67,7 @@ export async function build(
     assetsBase?: string
     mpa?: string
     onAfterConfigResolve?: (siteConfig: SiteConfig) => Awaitable<void>
-  } = {},
+  } = {}
 ): Promise<void> {
   const start = performance.now()
   const setup = startSpan('setup')
@@ -84,7 +93,7 @@ export async function build(
   if (buildOptions.assetsBase) {
     if (typeof buildOptions.assetsBase !== 'string') {
       throw new Error(
-        '--assetsBase requires a value (e.g. --assetsBase https://cdn.example.com/)',
+        '--assetsBase requires a value (e.g. --assetsBase https://cdn.example.com/)'
       )
     }
     siteConfig.assetsBase = normalizeAssetsBase(buildOptions.assetsBase)
@@ -114,9 +123,37 @@ export async function build(
   const staging = await mkdtemp(destination + '.build-')
   siteConfig.outDir = staging
   try {
+    const media = siteConfig.userConfig.assetPipeline
+    const assets = media
+      ? await prepareAssets(
+          siteConfig.root,
+          siteConfig.publicDir,
+          siteConfig.site.base,
+          siteConfig.assetsDir,
+          media
+        )
+      : undefined
+    if (assets) {
+      const image = siteConfig.markdown?.image
+      if (media?.images && image !== false)
+        siteConfig.markdown = {
+          ...siteConfig.markdown,
+          image: {
+            ...(typeof image === 'object' ? image : {}),
+            responsive: assets.responsive
+          }
+        }
+      for (const css of assets.styles)
+        siteConfig.site.head.push(['style', {}, css])
+    }
     const disk = await openCache(siteConfig)
+    await startOutput(siteConfig, destination)
     setup()
     await generate(siteConfig, buildOptions)
+    if (assets && media) {
+      await assets.emit(staging)
+      await finishAssets(staging, media)
+    }
     // mkdtemp creates a private directory. Restore normal directory permissions
     // so a separate static file server can traverse the finished site.
     await chmod(staging, 0o777 & ~process.umask())
@@ -130,6 +167,7 @@ export async function build(
       if (hadSite) await rename(backup, destination)
       throw error
     }
+    await finishOutput(siteConfig)
     if (disk && !(await disk.save())) count('cacheSaveFailed')
     if (hadSite) await rm(backup, { recursive: true, force: true })
   } finally {
@@ -140,7 +178,7 @@ export async function build(
   }
   flushProfile()
   siteConfig.logger.info(
-    `build complete in ${((performance.now() - start) / 1000).toFixed(2)}s.`,
+    `build complete in ${((performance.now() - start) / 1000).toFixed(2)}s.`
   )
 }
 
@@ -151,7 +189,7 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
   try {
     const out = await task(
       'building client + server bundles',
-      bundle.bind(null, siteConfig, buildOptions, pageMetaMap),
+      bundle.bind(null, siteConfig, buildOptions, pageMetaMap)
     )
 
     if (process.env.BUNDLE_ONLY) {
@@ -159,7 +197,7 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
     }
 
     await measure('ssrAndOutput', () =>
-      task('rendering pages', render.bind(null, siteConfig, out)),
+      task('rendering pages', render.bind(null, siteConfig, out))
     )
   } finally {
     await unlinkVue()
@@ -167,17 +205,21 @@ async function generate(siteConfig: SiteConfig, buildOptions: BuildOptions) {
       await rm(siteConfig.tempDir, {
         recursive: true,
         force: true,
-        maxRetries: 10,
+        maxRetries: 10
       })
     }
   }
 
   const finish = startSpan('postBuild')
   if (siteConfig.sitemap?.hostname) {
-    await task('generating sitemap', generateSitemap.bind(null, siteConfig, pageMetaMap))
+    await task(
+      'generating sitemap',
+      generateSitemap.bind(null, siteConfig, pageMetaMap)
+    )
   }
 
-  if (siteConfig.userConfig.markdownExports) await exportMarkdown(siteConfig, pageMetaMap)
+  if (siteConfig.userConfig.markdownExports)
+    await exportMarkdown(siteConfig, pageMetaMap)
   await siteConfig.buildEnd?.(siteConfig)
   finish()
 }
@@ -203,7 +245,12 @@ async function linkVue(): Promise<() => Promise<void>> {
 
 async function render(
   siteConfig: SiteConfig,
-  { clientResult, serverResult, pageToHashMap }: Awaited<ReturnType<typeof bundle>>,
+  {
+    articles,
+    clientResult,
+    serverResult,
+    pageToHashMap
+  }: Awaited<ReturnType<typeof bundle>>
 ): Promise<void> {
   const entryPath = path.join(siteConfig.tempDir, 'app.js')
   const { render } = await nativeImport(entryPath)
@@ -213,7 +260,10 @@ async function render(
 
   // Look up each page and its hydration asset once by emitted path.
   // MPA scripts have only a source ID, with no client-side page hash.
-  const clientFiles = new Map<string, Rolldown.OutputChunk | Rolldown.OutputAsset>()
+  const clientFiles = new Map<
+    string,
+    Rolldown.OutputChunk | Rolldown.OutputAsset
+  >()
   for (const file of clientOutput) {
     if (siteConfig.mpa) {
       if (file.type === 'chunk' && file.facadeModuleId)
@@ -228,23 +278,27 @@ async function render(
 
   const appChunk = clientOutput.find(
     (chunk): chunk is Rolldown.OutputChunk =>
-      chunk.type === 'chunk' && chunk.isEntry && !!chunk.facadeModuleId?.endsWith('.js'),
+      chunk.type === 'chunk' &&
+      chunk.isEntry &&
+      !!chunk.facadeModuleId?.endsWith('.js')
   )
 
   const isDefaultTheme = resultOutput.some(
     (chunk): chunk is Rolldown.OutputChunk =>
       chunk.type === 'chunk' &&
-      chunk.moduleIds.some((id) => id.includes('client/theme-default')),
+      chunk.moduleIds.some((id) => id.includes('client/theme-default'))
   )
 
   const cssChunk = resultOutput.find(
     (chunk): chunk is Rolldown.OutputAsset =>
-      chunk.type === 'asset' && chunk.fileName.endsWith('.css'),
+      chunk.type === 'asset' && chunk.fileName.endsWith('.css')
   )
 
   const assetsUrlBase =
     siteConfig.assetsBase ??
-    (isRelativeBase(siteConfig.site.base) ? RELATIVE_BASE_SENTINEL : siteConfig.site.base)
+    (isRelativeBase(siteConfig.site.base)
+      ? RELATIVE_BASE_SENTINEL
+      : siteConfig.site.base)
 
   // prettier-ignore
   const assets = resultOutput.filter(
@@ -258,7 +312,9 @@ async function render(
   const metadataScript = await generateMetadataScript(pageToHashMap, siteConfig)
 
   if (isDefaultTheme) {
-    const fontURL = assets.find((file) => /inter-roman-latin\.[\w-]+\.woff2/.test(file))
+    const fontURL = assets.find((file) =>
+      /inter-roman-latin\.[\w-]+\.woff2/.test(file)
+    )
     if (fontURL) {
       additionalHeadTags.push([
         'link',
@@ -267,8 +323,8 @@ async function render(
           href: fontURL,
           as: 'font',
           type: 'font/woff2',
-          crossorigin: '',
-        },
+          crossorigin: ''
+        }
       ])
     }
   }
@@ -278,15 +334,16 @@ async function render(
   const usedIcons = new Set<string>(Array.isArray(include) ? include : [])
 
   const disk = checkpoint(siteConfig)
-  const keyFor = disk && !siteConfig.postRender ? serverKeys(serverResult) : undefined
+  const keyFor =
+    disk && !siteConfig.postRender ? serverKeys(serverResult) : undefined
   const pool = renderPool(
     entryPath,
     siteConfig.postRender ? 0 : Number(process.env.VIZEDOCS_WORKERS),
-    render,
+    render
   )
   const cachedRender = async (route: string) => {
     const key = keyFor?.(
-      sanitizeFileName(route.slice(1).replaceAll('/', '_') + '.md') + '.js',
+      sanitizeFileName(route.slice(1).replaceAll('/', '_') + '.md') + '.js'
     )
     const id = 'ssr:' + route
     const cached = key && disk?.get<SSGContext>(id, key)
@@ -294,18 +351,25 @@ async function render(
       count('ssrCacheHits')
       return cached
     }
-    const ctx = route === '/404' ? await render(route) : await pool.render(route)
+    const article = articles.get(route.slice(1) + '.md')
+    if (article)
+      await writeFile(
+        path.join(siteConfig.tempDir, article.name + '.js'),
+        article.modules.full
+      )
+    const ctx =
+      route === '/404' ? await render(route) : await pool.render(route)
     if (key)
       disk?.set(id, key, {
         content: ctx.content,
         vpIcons: ctx.vpIcons,
-        teleports: ctx.teleports,
+        teleports: ctx.teleports
       })
     return ctx
   }
   try {
     await pMap(
-      ['404.md', ...siteConfig.pages],
+      [...new Set(['404.md', ...siteConfig.pages])],
       async (page) => {
         await renderPage(
           cachedRender,
@@ -319,9 +383,10 @@ async function render(
           metadataScript,
           additionalHeadTags,
           usedIcons,
+          articles.get(siteConfig.rewrites.map[page] || page)?.result.pageData
         )
       },
-      { concurrency: siteConfig.buildConcurrency },
+      { concurrency: siteConfig.buildConcurrency }
     )
   } finally {
     if (pool.degraded) count('workerFallback')
@@ -333,15 +398,18 @@ async function render(
   // when the site got redeployed (which invalidates current hash map)
   await writeFile(
     path.join(siteConfig.outDir, 'hashmap.json'),
-    JSON.stringify(pageToHashMap),
+    JSON.stringify(pageToHashMap)
   )
 }
 
-async function emitIconsCSS(config: SiteConfig, usedIcons: Set<string>): Promise<void> {
+async function emitIconsCSS(
+  config: SiteConfig,
+  usedIcons: Set<string>
+): Promise<void> {
   const { css, warnings } = await generateIconsCSS(
     config.root,
     usedIcons,
-    process.env.DEBUG ? 'expanded' : 'compressed',
+    process.env.DEBUG ? 'expanded' : 'compressed'
   )
   for (const warning of warnings) {
     config.logger.warn(c.yellow(`(icons) ${warning}`))
@@ -353,19 +421,34 @@ async function emitIconsCSS(config: SiteConfig, usedIcons: Set<string>): Promise
   let hashedName = ''
   if (css) {
     hashedName = vpIconsFileName(
-      createHash('sha256').update(css).digest('hex').slice(0, 8),
+      createHash('sha256').update(css).digest('hex').slice(0, 8)
     )
     await mkdir(assetsDir, { recursive: true })
     await writeFile(path.join(assetsDir, hashedName), css)
   }
 
-  const linkRE = new RegExp(`[ \\t]*<link\\b[^>]*${VP_ICONS_HASH_PLACEHOLDER}[^>]*>\\n?`)
+  const linkRE = new RegExp(
+    `[ \\t]*<link\\b[^>]*${VP_ICONS_HASH_PLACEHOLDER}[^>]*>\\n?`
+  )
+  const writer = output(config)
+  if (writer) {
+    await writer.emit(
+      [...writer.pending].map(([name, html]) => ({
+        name,
+        body: html.replace(linkRE, (tag) =>
+          hashedName ? tag.replaceAll(placeholder, hashedName) : ''
+        )
+      }))
+    )
+    writer.pending.clear()
+    return
+  }
   await pMap(
-    ['404.md', ...config.pages],
+    [...new Set(['404.md', ...config.pages])],
     async (page) => {
       const file = path.join(
         config.outDir,
-        (config.rewrites.map[page] || page).replace(/\.md$/, '.html'),
+        (config.rewrites.map[page] || page).replace(/\.md$/, '.html')
       )
       const html = await readFile(file, 'utf-8').catch(() => null)
       if (html === null || !html.includes(placeholder)) return
@@ -373,17 +456,17 @@ async function emitIconsCSS(config: SiteConfig, usedIcons: Set<string>): Promise
       await writeFile(
         file,
         html.replace(linkRE, (tag) =>
-          hashedName ? tag.replaceAll(placeholder, hashedName) : '',
-        ),
+          hashedName ? tag.replaceAll(placeholder, hashedName) : ''
+        )
       )
     },
-    { concurrency: config.buildConcurrency },
+    { concurrency: config.buildConcurrency }
   )
 }
 
 async function generateMetadataScript(
   pageToHashMap: Record<string, string>,
-  config: SiteConfig,
+  config: SiteConfig
 ): Promise<{ html: string; inHead: boolean }> {
   if (config.mpa) {
     return { html: '', inHead: false }
@@ -396,7 +479,7 @@ async function generateMetadataScript(
   const hashMapString = JSON.stringify(JSON.stringify(pageToHashMap))
   const fns: string[] = []
   const siteDataString = JSON.stringify(
-    JSON.stringify(serializeFunctions({ ...config.site, head: [] }, fns)),
+    JSON.stringify(serializeFunctions({ ...config.site, head: [] }, fns))
   )
 
   const metadataContent = `window.__VP_HASH_MAP__=JSON.parse(${hashMapString});${
@@ -408,7 +491,10 @@ async function generateMetadataScript(
   if (config.metaChunk === false) {
     // HTML parses the script boundary before the browser decodes the
     // embedded JSON. Escape a literal closing tag even in a trusted title.
-    const safe = metadataContent.replace(/<\/script/gi, (tag) => '<\\/' + tag.slice(2))
+    const safe = metadataContent.replace(
+      /<\/script/gi,
+      (tag) => '<\\/' + tag.slice(2)
+    )
     return { html: `<script>${safe}</script>`, inHead: false }
   }
 
@@ -418,22 +504,26 @@ async function generateMetadataScript(
     `metadata.${createHash('sha256')
       .update(metadataContent)
       .digest('hex')
-      .slice(0, 8)}.js`,
+      .slice(0, 8)}.js`
   )
 
   const resolvedMetadataFile = path.join(config.outDir, metadataFile)
   const urlBase =
     config.assetsBase ??
-    (isRelativeBase(config.site.base) ? RELATIVE_BASE_SENTINEL : config.site.base)
+    (isRelativeBase(config.site.base)
+      ? RELATIVE_BASE_SENTINEL
+      : config.site.base)
   const metadataFileURL = urlBase + slash(metadataFile)
   const crossorigin =
-    config.assetsBase && EXTERNAL_URL_RE.test(config.assetsBase) ? ' crossorigin' : ''
+    config.assetsBase && EXTERNAL_URL_RE.test(config.assetsBase)
+      ? ' crossorigin'
+      : ''
 
   await mkdir(path.dirname(resolvedMetadataFile), { recursive: true })
   await writeFile(resolvedMetadataFile, metadataContent)
 
   return {
     html: `<script type="module" src="${metadataFileURL}"${crossorigin}></script>`,
-    inHead: true,
+    inHead: true
   }
 }

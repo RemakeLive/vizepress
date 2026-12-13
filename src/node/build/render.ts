@@ -1,3 +1,4 @@
+import { output } from './output.ts'
 import { measure } from '../profile.js'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -39,7 +40,8 @@ export async function renderPage(
   pageToHashMap: Record<string, string>,
   metadataScript: { html: string; inHead: boolean },
   additionalHeadTags: HeadConfig[],
-  usedIcons: Set<string>
+  usedIcons: Set<string>,
+  staticData?: PageData
 ) {
   const routePath = `/${page.replace(/\.md$/, '')}`
   const relativeBase = isRelativeBase(config.site.base)
@@ -78,9 +80,9 @@ export async function renderPage(
 
   try {
     // resolve page data so we can render head tags
-    const { __pageData } = await nativeImport(
-      path.join(config.tempDir, pageServerJsFileName)
-    )
+    const { __pageData } = staticData
+      ? { __pageData: JSON.parse(JSON.stringify(staticData)) }
+      : await nativeImport(path.join(config.tempDir, pageServerJsFileName))
     pageData = __pageData
   } catch (e) {
     if (page === '404.md') {
@@ -241,6 +243,11 @@ export async function renderPage(
 </html>`
 
   const htmlFileName = path.join(config.outDir, page.replace(/\.md$/, '.html'))
+  const writer = output(config)
+  if (writer) {
+    writer.pending.set(htmlFileName, desentinel(html))
+    return
+  }
   await mkdir(path.dirname(htmlFileName), { recursive: true })
   const finalHtml = desentinel(html)
   const transformedHtml = await config.transformHtml?.(
@@ -248,7 +255,9 @@ export async function renderPage(
     htmlFileName,
     transformContext(head)
   )
-  await measure('htmlWrite', () => writeFile(htmlFileName, transformedHtml || finalHtml))
+  await measure('htmlWrite', () =>
+    writeFile(htmlFileName, transformedHtml || finalHtml)
+  )
 }
 
 async function renderHead(head: HeadConfig[]): Promise<string> {

@@ -245,7 +245,7 @@ export interface SiteData<ThemeConfig = any> {
      * Whether links are prefetched when they enter the viewport.
      * @default true
      */
-    prefetchLinks: boolean
+    prefetchLinks: boolean | 'intent'
   }
   /**
    * Config overrides applied to pages by source directory (before

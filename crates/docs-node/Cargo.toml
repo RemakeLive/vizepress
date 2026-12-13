@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+docs-assets = { path = "../docs-assets" }
 docs-static = { path = "../docs-static" }
 docs-graph = { path = "../docs-graph" }
 docs-cache = { path = "../docs-cache" }
