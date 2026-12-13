@@ -165,7 +165,11 @@ function inventory() {
     leanBytes: size(lean),
     duplicateLeanFiles: duplicate.length,
     searchBytes: size(search),
-    previewBytes: size(files.filter((f) => f.includes('/@localSearchPreview'))),
+    previewBytes: size(
+      files.filter(
+        (f) => f.includes('/@localSearchPreview') || /\/search\/\w+\/\w+\.json$/.test(f),
+      ),
+    ),
     dialogBytes: size(
       files.filter((f) => f.includes('/VPLocalSearchBox.') && f.endsWith('.js')),
     ),

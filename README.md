@@ -86,7 +86,7 @@ Repeated code fences share a 16 MiB cache for each highlighter. The renderer iso
 
 `markdown.shikiBundle` defaults to `'full'`. The optional `'web'` setting uses [Shiki's web subset](https://shiki.style/guide/bundles) plus Rust and PowerShell. Use the default for sites with other bundled languages. This setting affects the build process only.
 
-Local search indexes the full text of eligible sections. Opening search loads the current locale's index. Detailed results load a separate text file for that locale on demand and display up to 180 characters of context. To omit preview files, use `themeConfig.search.options.detailedView: false`. The dialog uses native modal focus management. Press the arrow keys to select a result, Enter to navigate or Escape to return to the opener.
+Local search indexes the full text of eligible sections. Opening search loads the current locale's index. Detailed results fetch a small locale manifest and plain text for the matching documents on demand. Each snippet displays up to 180 characters of context. To omit preview files, use `themeConfig.search.options.detailedView: false`. The dialog uses native modal focus management. Press the arrow keys to select a result, Enter to navigate or Escape to return to the opener.
 
 ### Typed API
 

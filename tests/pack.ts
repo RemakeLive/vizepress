@@ -414,7 +414,11 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     }
     if (legacy) {
       const chunks = await readdir(resolve(site, 'assets'), { recursive: true })
-      assert.ok(!chunks.some((file) => file.includes('@localSearchPreview')))
+      assert.ok(
+        !chunks.some(
+          (file) => file.includes('@localSearchPreview') || file.startsWith('search/'),
+        ),
+      )
     }
     await page.close()
     assert.deepEqual(errors, [])

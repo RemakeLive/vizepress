@@ -35,7 +35,7 @@ declare module '@localSearchIndex' {
     string,
     {
       (): Promise<{ default: string | (() => Promise<QueryEngine>) }>
-      preview?: () => Promise<{ default: Record<string, string> }>
+      preview?: () => Promise<{ default: Record<string, string>; base?: string }>
     }
   >
   export default data

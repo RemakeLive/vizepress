@@ -18,6 +18,7 @@ Pass a fifth argument to compare the candidate against a previous fork commit. T
 ```sh
 node bench/build-only.ts /tmp/vizedocs-pair /path/to/local/Tiktok-Live-APPv3 36be5e5 HEAD 9152277
 node bench/search.ts /tmp/vizedocs-pair 1 previous,vize-docs checks.jsonl
+node bench/search.ts /tmp/vizedocs-pair 1 previous,vize-docs previews.jsonl --details
 ```
 
 ## Native experiments

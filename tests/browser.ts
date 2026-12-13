@@ -73,10 +73,19 @@ async function keyboard(page: Page, url: string) {
   await page.locator('dialog:modal #localsearch-input:focus').waitFor()
   await page.keyboard.type('numeric')
   await page.locator('#localsearch-list a[role=option]').first().waitFor()
-  assert.ok(!requests.some((url) => url.includes('@localSearchPreview')))
+  assert.ok(
+    !requests.some(
+      (url) => url.includes('@localSearchPreview') || url.includes('/assets/search/'),
+    ),
+  )
   await page.locator('.toggle-layout-button').click()
   await page.locator('.excerpt mark', { hasText: 'numeric' }).first().waitFor()
   assert.equal(requests.filter((url) => url.includes('@localSearchPreview')).length, 1)
+  assert.equal(
+    requests.filter((url) => url.includes('/assets/search/') && url.endsWith('.json'))
+      .length,
+    1,
+  )
   assert.deepEqual(
     requests.filter((url) => /\.md\.[\w-]+(?:\.lean)?\.js/.test(url)),
     [],

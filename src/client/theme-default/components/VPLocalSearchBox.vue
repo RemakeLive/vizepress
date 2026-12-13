@@ -27,6 +27,7 @@ import {
 
 import type { LocalSearchTranslations } from '../../../../types/local-search'
 import VPSearchText from './VPSearchText.vue'
+import { loadPreviews } from '../support/preview-loader'
 import { highlightText } from '../support/search-preview'
 import { useData } from '../composables/data'
 import { useBodyScrollLock } from '../composables/scroll-lock'
@@ -175,7 +176,9 @@ watchDebounced(
     const loader = searchIndexData.value[localeIndex.value]?.preview
     if (!loader) return
     try {
-      const { default: texts } = await loader()
+      const source = await loader()
+      if (canceled || filterText.value !== filterTextValue) return
+      const texts = await loadPreviews(source, rows.map(hit => hit.id))
       if (canceled || filterText.value !== filterTextValue || results.value !== rows) return
       results.value = rows.map(hit => ({
         ...hit,

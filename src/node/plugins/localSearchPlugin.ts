@@ -89,12 +89,14 @@ export async function localSearchPlugin(
 
   const details = options.detailedView !== false && !options.disableDetailedView
   const previewToken = (locale: string) => token(locale).replace('INDEX', 'PREVIEW')
+  const manifests = new Map<string, Record<string, string>>()
+  const normalizeText = (text: string) => decodeHTML(text).replace(/\s+/g, ' ').trim()
   function previews(locale: string) {
     const texts: Record<string, string> = Object.create(null)
     for (const entry of pages.values()) {
       if (entry.locale !== locale) continue
       for (const record of entry.records) {
-        texts[record.id] = decodeHTML(record.text).replace(/\s+/g, ' ').trim()
+        texts[record.id] = normalizeText(record.text)
       }
     }
     return JSON.stringify(texts)
@@ -283,20 +285,22 @@ export async function localSearchPlugin(
               previews.push(`loaders[${key}].preview = () => import(${file})`)
             }
             const specifier = JSON.stringify(LOCAL_SEARCH_INDEX_ID + suffix)
-              .slice(1, -1).replaceAll("'", "\\'")
+              .slice(1, -1)
+              .replaceAll("'", "\\'")
             return `${key}: () => import('${specifier}')`
           })
           return [
             'const loaders = {' + records.join(',') + '}',
             ...previews,
-            'export default loaders'
+            'export default loaders',
           ].join(';\n')
         }
         if (id.startsWith(previewPath)) {
           const locale = id.slice(previewPath.length).split('?')[0]
+          if (!deferred) return 'export default ' + previews(locale)
           return (
-            'export default ' +
-            (deferred ? JSON.stringify(previewToken(locale)) : previews(locale))
+            'export const base = import.meta.url; export default ' +
+            JSON.stringify(previewToken(locale))
           )
         }
         const locale = id.slice(LOCAL_SEARCH_INDEX_REQUEST_PATH.length).split('?')[0]
@@ -346,7 +350,32 @@ export async function localSearchPlugin(
       }
       for (const locale of locales()) {
         replacements.set(token(locale), serialize(locale))
-        if (details) replacements.set(previewToken(locale), previews(locale))
+        if (details) manifests.set(previewToken(locale), Object.create(null))
+      }
+      if (!details) return
+      const emitted = new Set<string>()
+      for (const { locale, records } of pages.values()) {
+        if (!records.length) continue
+        const route = records[0].id.split('#')[0]
+        const texts: Record<string, string> = Object.create(null)
+        for (const { id, text } of records) {
+          const value = normalizeText(text)
+          if (value) texts[id.slice(route.length)] = value
+        }
+        if (!Object.keys(texts).length) continue
+        const source = JSON.stringify(texts)
+        const digest = hash('sha256', source).slice(0, 20)
+        const name = path.posix.join(
+          siteConfig.assetsDir,
+          'search',
+          digest.slice(0, 2),
+          digest + '.json',
+        )
+        if (!emitted.has(name)) {
+          this.emitFile({ type: 'asset', fileName: name, source })
+          emitted.add(name)
+        }
+        manifests.get(previewToken(locale))![route] = name
       }
     },
     renderChunk(code, chunk) {
@@ -359,6 +388,14 @@ export async function localSearchPlugin(
         )
       )
         return null
+      for (const [key, files] of manifests) {
+        if (!code.includes(key)) continue
+        const paths = Object.entries(files).map(([route, name]) => [
+          route,
+          path.posix.relative(path.posix.dirname(chunk.fileName), name),
+        ])
+        replacements.set(key, JSON.stringify(Object.fromEntries(paths)))
+      }
       for (const [key, assets] of artifacts) {
         const relative = (name: string) =>
           path.posix.relative(path.posix.dirname(chunk.fileName), name)

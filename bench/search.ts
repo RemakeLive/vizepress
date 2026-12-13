@@ -18,6 +18,7 @@ assert.ok(root)
 const lab = resolve(root)
 const results = join(lab, filename)
 const modes = list.split(',')
+const detailed = process.argv.includes('--details')
 const base = '/TikTools-app/'
 const types: Record<string, string> = {
   '.css': 'text/css',
@@ -97,6 +98,12 @@ async function measure(
     serviceWorkers: 'block',
   })
   page.setDefaultTimeout(8500)
+  if (detailed) {
+    await page.addInitScript((site) => {
+      if (location.origin === site && window === window.top)
+        localStorage.setItem('vitepress:local-search-detailed-list', 'true')
+    }, origin)
+  }
   const issues: string[] = []
   await page.route('**/*', (route) => {
     const request = route.request()
@@ -144,10 +151,33 @@ async function measure(
       document.querySelector('#localsearch-list [role=option],.no-results'),
     )
     const end = await page.evaluate(() => performance.now())
+    if (detailed) {
+      // Limit the first-result timer to the list, then include all requests
+      // needed to actually display a preview in the transfer measurement.
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll('.excerpt')).some((node) =>
+          node.textContent?.trim(),
+        ),
+      )
+      await page.waitForLoadState('networkidle')
+    }
     const after = await resources(page)
     const files = after.slice(initial.length)
+    const pageRequests = files.filter((f) =>
+      /\.md\.[\w-]+(?:\.lean)?\.js$/.test(f.path),
+    ).length
+    const previewRequests = files.filter((f) =>
+      f.path.includes('@localSearchPreview'),
+    ).length
+    if (mode === 'vize-docs') {
+      assert.equal(pageRequests, 0)
+      assert.equal(previewRequests, Number(detailed))
+    }
     const searchBytes = files.reduce((n, r) => n + r.bytes, 0)
-    const lastResponse = Math.max(start, ...files.map((f) => f.end))
+    const lastResponse = Math.max(
+      start,
+      ...files.filter((f) => f.end <= end).map((f) => f.end),
+    )
     const initMs = await page.evaluate(
       () => performance.getEntriesByName('vizedocs:index-init').at(-1)?.duration,
     )
@@ -161,7 +191,7 @@ async function measure(
     // VitePress puts role=option on the parent list item. This fork
     // uses the link itself. Read and click the actual link in both cases.
     const items = page.locator(
-      '#localsearch-list a[role=option], #localsearch-list [role=option] a[href]',
+      '#localsearch-list > li > a[role=option], #localsearch-list > li[role=option] > a[href]',
     )
     const hits = await items.evaluateAll((as) =>
       as.map((a) => a.getAttribute('href') ?? ''),
@@ -203,6 +233,12 @@ async function measure(
         .waitFor()
     }
     const row = {
+      detailed,
+      pageRequests,
+      previewRequests,
+      textRequests: files.filter(
+        (f) => f.path.includes('/search/') && f.path.endsWith('.json'),
+      ).length,
       inlineExample: round === 1,
       ok: !issues.length,
       mode,
