@@ -49,3 +49,17 @@ Use an existing component library in another disposable project. Inventory plugi
 Start after an approved npm release. Pin the new package and capture a baseline at the same source revision. Keep generators, translation metadata, custom components, demo, deployment base and publishing in the application. Verify the shared selector and the English, Spanish, French, Japanese, Portuguese and Chinese editions. Recount the corpus at adoption time.
 
 Compare `docId`, `translationKey`, routes, anchors, navigation, search, canonical and alternate URLs, sitemap, Markdown exports and asset ownership. Review hashes only for changed articles. Regenerate reference material against the source contracts. Run content, generator, demo and assembled-site browser checks. Rehearse rollback against a disposable local target, preserving the release feed and unrelated files.
+
+## Local verification record for `821f226`
+
+The clean Git tree `df58b2bb3622dddf8df6104e2b4dd02527469ade` passed `bun ci --offline` and `npm run verify`. Vize and TypeScript checked 68 components. The ten local regression tests, compatibility suites and five packed consumer trials passed. The guide retained its prior HTML after a broken internal link. The configured site retained its prior HTML after an intentional failure in `buildEnd`, with no abandoned staging folder.
+
+The clean archive `tiktools-vize-docs-0.1.0-alpha.0.tgz` had SHA-256 `7a3779636d3fcc520c4cf70ea40f93e19d4afe1a0a66c2ef10778e27300b9b39`. The reference site used a local pack of the same tree with identical file contents. Its SHA-256 was `bfda37b5aecc6a493b0c037924d615f64d76d92808d4542cadb4812e1e457331`. The only archive listing difference was the read permission on `README.md`.
+
+For the visual comparison, serve both builds locally. In Chromium, block external requests, use light mode with reduced motion, wait for Vue hydration and font loading, and capture the viewport with animations disabled. Compare `/`, `/guide/getting-started`, `/guide/markdown` and `/fa/guide/what-is-vitepress`.
+
+- At 390 × 900, all four original screenshot pairs matched byte for byte.
+- At 1440 × 900, the desktop navigation shows the installed version from `vitepress/package.json`. The candidate displays `0.1.0-alpha.0` and the reference displays `2.0.0-alpha.21`.
+- For a second comparison, change only that version label in the temporary browser DOM and wait for network idle. Three desktop screenshots then matched byte for byte. The home page differed at 92 of 1,296,000 pixels around rounded edges and the appearance toggle. The source and generated sites retained their actual versions.
+
+All verification took place locally. No application, deployment, public service or npm registry changes were made.
