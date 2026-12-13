@@ -2,7 +2,7 @@
 
 Vize Docs builds a static documentation site from Markdown and Vue. It uses Vite for development and bundling, Vize for Vue and Markdown compilation, and Vue for server rendering and browser interaction. It runs as an independent package with no TikTools checkout.
 
-**Local alpha** · `@tiktools/vize-docs` is private and unpublished. The compatibility target is [VitePress 2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). This is a source fork of its MIT-licensed renderer, theme and tests. The package has no runtime dependency on VitePress or `@vitejs/plugin-vue`. See [compatibility results](specs/001-migracion-del-sitio.md) for the tested scope.
+**Local alpha** · `@tiktools/vize-docs` is private and unpublished. The compatibility target is [VitePress 2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). This is a source fork of its MIT-licensed renderer, theme and tests. The package has no runtime dependency on VitePress or `@vitejs/plugin-vue`. See [compatibility results](specs/001-migracion-del-sitio.md) for the VitePress 1.6.4 and Vue3 Carousel trials and known output differences.
 
 ## Run the example
 
@@ -90,9 +90,19 @@ Use a warm dependency cache and a locally installed Playwright Chromium runtime 
 | `npm test` | Content validation, links and compiler regressions |
 | `npm run test:compat` | Upstream unit, TypeScript scaffold, base path, development and production browser suites |
 | `npm run test:pack` | Five fresh temporary consumers of the same archive with npm offline and preloaded dependencies |
+| `node dist/cli.js build examples/showcase && node tests/browser.ts chromium` | Keyboard navigation, search, responsive layout, hydration and automated accessibility checks |
+
+For all three browser engines, install the matching Playwright browsers and their platform libraries, then run the following commands. Browser installation can download files. The tests themselves use loopback servers.
+
+```sh
+npx --no-install playwright install chromium firefox webkit
+npm run test:browsers
+```
+
+To test a single installed engine, append its name, for example `npm run test:browsers -- firefox`. The [independent pilot instructions](specs/001-migracion-del-sitio.md#independent-projects) cover how to compare existing sites.
 
 The [plan](PLAN.md), [roadmap](ROADMAP.md) and [benchmark protocol](specs/002-vize-rendimiento.md) explain the release criteria. No publishing, deployment or application migration is part of verification.
 
 ## Attribution
 
-The source base is [vuejs/vitepress v2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). Adaptations include the compiler bridge, asset handling, staged output, component declarations, local project conventions, TypeScript templates and compatibility tests. The [MIT license](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md) and [Inter license](src/client/theme-default/fonts/LICENSE.txt) are included.
+The source base is [vuejs/vitepress v2.0.0-alpha.21](https://github.com/vuejs/vitepress/tree/v2.0.0-alpha.21). Legacy theme components and icons also use [vuejs/vitepress v1.6.4](https://github.com/vuejs/vitepress/tree/v1.6.4). Adaptations include the compiler bridge, asset handling, staged output, component declarations, local project conventions, TypeScript templates and compatibility tests. The [MIT license](LICENSE), [third-party notices](THIRD-PARTY-NOTICES.md) and [Inter license](src/client/theme-default/fonts/LICENSE.txt) are included.

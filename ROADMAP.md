@@ -10,12 +10,14 @@
 - [x] Verify development and production in Chromium, including nested bases, theme interaction, search, math and hydration.
 - [x] Test one npm archive in five local consumers and retain the previous output after build failures.
 - [x] Compare the VitePress reference documentation locally using [the HTML comparison tool](tests/compare.ts).
+- [x] Build VitePress 1.6.4 and Vue3 Carousel 0.15.1 documentation with an npm file dependency. Restore the component library baseline and compare it again.
+- [x] Exercise the old navigation imports, legacy config options, local search and the VitePress 1.6.4 development and production browser suites.
+- [x] Check keyboard interaction, hydration and accessibility in Chromium, Firefox and WebKit on Linux. Record the [screenshots and compatibility results](specs/001-migracion-del-sitio.md).
 
 ## Before an npm release
 
-- [ ] Complete the [external pilot matrix](specs/001-migracion-del-sitio.md) with a second independently maintained project and the final release archive.
-- [ ] Test additional VitePress 1.x custom themes and compiler-specific plugins. Record any required migration steps.
-- [ ] Check keyboard navigation, accessibility, visual regressions and interactions beyond Chromium on Linux.
+- [ ] Repeat the [external pilot matrix](specs/001-migracion-del-sitio.md) with the final release archive. Review the documented 1.x differences with each consumer.
+- [ ] Test compiler-specific plugins, additional custom themes, assistive technologies and operating systems.
 - [ ] Verify platform-specific native bindings, clean dependency installation and the stable TypeScript 7.1 compiler.
 - [ ] Benchmark builds and edits using [SPEC-002](specs/002-vize-rendimiento.md).
 - [ ] Validate standalone Markdown exports and article fallbacks using [SPEC-003](specs/003-markdown-llms.md).
