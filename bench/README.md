@@ -92,3 +92,27 @@ Use `markdown` for the parser only and `both` for the combined experiment. A mis
 Ordinary local search reuses the rendered page. Existing `_render(source, env, md)` callbacks keep their independent render. To explicitly reuse output, supply `_rendered(html, frontmatter, source)`. Return a string for indexing, an empty string to exclude the page or `undefined` for the existing callback. The [fixture adapter](prepare.ts) keeps the synchronous custom render for includes, snippets and fenced code. The same adapter is present in every run. The historical renderer ignores the new option.
 
 The client build collects transformed pages, including cache hits, before serializing locale chunks. A missing transformed page fails the build. The server bundle skips the duplicate scan. In development the index tracks section IDs and included files per page, discards the previous records before replacement, and invalidates Vite's locale loader. Run `npm run build && npm run test:search` to test this path without Rust.
+
+### Measure the incremental pipeline
+
+Use an idle machine, a fresh scratch directory on the same volume, the locked dependencies and the local app revision below. Install Playwright Chromium and the native build prerequisites listed above. No live site or credentials are involved.
+
+```sh
+npm run build
+npm run native:build
+npm run bench:check
+lab=/tmp/vizedocs-incremental
+LIBRARY_CASES=previous,vize-docs \
+  node bench/build-only.ts "$lab" /path/to/local/Tiktok-Live-APPv3 36be5e5 977211f d9637fb --libraries --pipeline
+node bench/verify-libraries.ts "$lab" --pipeline
+node bench/library-bytes.ts "$lab" --pipeline > "$lab/bytes.json"
+node bench/search.ts "$lab" 7 previous,vize-docs detailed.jsonl --details
+node bench/library-summary.ts "$lab" --pipeline detailed.jsonl > "$lab/summary.json"
+node bench/scale.ts "$lab/scale"
+```
+
+The two modes use the same four SSR workers, persistent cache version and local addon. The candidate enables the static article split, compiler cache, bundle reuse and manifest writer. The app config stays unchanged, so the comparison excludes media conversion and intent prefetch. Each of seven rounds runs clean, unchanged and edited builds for both modes, swapping their order each round. The CLI timer includes process startup and output replacement. The OS file cache remains warm. Stage durations can overlap. The summary checks all 42 trials and the full browser sample. Recompute it from [the saved data](results/pipeline) with `node bench/library-summary.ts bench/results/pipeline --pipeline detailed.jsonl`.
+
+The scale command generates separate single-language sites of 1,000, 5,000 and 10,000 small articles. Pass sizes after the output directory to override these defaults. Each size gets a single cold, warm and one-page edit sequence. The runner checks HTML counts, edited content and reuse counters. Treat these as capacity checks, independent of decisions on the real corpus.
+
+To measure the regular-file bytes of the offline guide consumer with Vue and Node types, run `DOCS_INSTALL_REPORT="$lab/install.json" npm run test:pack`. The test checks that image and SVG tools stay out of the default dependency tree. Run `node bench/packages.ts "$lab"` after rebuilding the package and native artifacts to record archive and optional binary sizes separately.

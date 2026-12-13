@@ -1,0 +1,116 @@
+{
+  "builds": [
+    {
+      "mode": "previous",
+      "phase": "cold",
+      "median": 16875,
+      "range": [
+        15770,
+        20444
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1825960,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 151039123
+    },
+    {
+      "mode": "previous",
+      "phase": "warm",
+      "median": 8290,
+      "range": [
+        7225,
+        11532
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1168936,
+      "bytes": 49776429,
+      "searchBytes": 3946306,
+      "cacheBytes": 151039123
+    },
+    {
+      "mode": "previous",
+      "phase": "edit",
+      "median": 8829,
+      "range": [
+        8014,
+        9489
+      ],
+      "reductionPercent": 0,
+      "faster": 0,
+      "peakKiB": 1233116,
+      "bytes": 49776568,
+      "searchBytes": 3946353,
+      "cacheBytes": 151040431
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "cold",
+      "median": 14546,
+      "range": [
+        13952,
+        15531
+      ],
+      "reductionPercent": 13.8,
+      "faster": 7,
+      "peakKiB": 1801388,
+      "bytes": 49722528,
+      "searchBytes": 3946306,
+      "cacheBytes": 180959677
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "warm",
+      "median": 3276,
+      "range": [
+        2559,
+        3595
+      ],
+      "reductionPercent": 60.5,
+      "faster": 7,
+      "peakKiB": 759448,
+      "bytes": 49722528,
+      "searchBytes": 3946306,
+      "cacheBytes": 180959677
+    },
+    {
+      "mode": "vize-docs",
+      "phase": "edit",
+      "median": 5349,
+      "range": [
+        4525,
+        7551
+      ],
+      "reductionPercent": 39.4,
+      "faster": 7,
+      "peakKiB": 1180896,
+      "bytes": 49722667,
+      "searchBytes": 3946353,
+      "cacheBytes": 180962419
+    }
+  ],
+  "browser": [
+    {
+      "file": "detailed.jsonl",
+      "mode": "previous",
+      "firstBytes": 318259,
+      "initialRequests": 18,
+      "searchBytes": 130445,
+      "p95Ms": 435,
+      "jumps": 42,
+      "rankOne": 38
+    },
+    {
+      "file": "detailed.jsonl",
+      "mode": "vize-docs",
+      "firstBytes": 319180,
+      "initialRequests": 18,
+      "searchBytes": 130444,
+      "p95Ms": 453,
+      "jumps": 42,
+      "rankOne": 38
+    }
+  ]
+}

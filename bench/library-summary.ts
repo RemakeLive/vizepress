@@ -39,16 +39,20 @@ function quantile(values: number[], fraction = 0.5) {
   return values.toSorted((a, b) => a - b)[Math.ceil(fraction * values.length) - 1]
 }
 const trials = read<Sample>('libraries.jsonl')
-assert.equal(trials.length, 84)
+const pipeline = process.argv.includes('--pipeline')
+assert.equal(trials.length, pipeline ? 42 : 84)
+if (pipeline) {
+  const order = trials.filter((r) => r.phase === 'cold').map((r) => r.mode)
+  const pair = ['previous', 'vize-docs']
+  assert.deepEqual(
+    order,
+    Array.from({ length: 7 }, (_, i) => (i % 2 ? pair.toReversed() : pair)).flat(),
+  )
+}
 const builds = []
-for (const mode of [
-  'previous',
-  'cache',
-  'workers',
-  'dictionary',
-  'search',
-  'vize-docs',
-]) {
+for (const mode of pipeline
+  ? ['previous', 'vize-docs']
+  : ['previous', 'cache', 'workers', 'dictionary', 'search', 'vize-docs']) {
   for (const phase of ['cold', 'warm', 'edit']) {
     const rows = trials.filter((r) => r.mode === mode && r.phase === phase)
     if (
@@ -68,7 +72,25 @@ for (const mode of [
     for (const row of rows) {
       assert.equal(row.bytes, rows[0].bytes)
       assert.ok(!row.counters.workerFallback && !row.counters.cacheSaveFailed)
-      if (mode !== 'previous' && phase !== 'cold') {
+      if (pipeline && mode === 'vize-docs') {
+        const c = row.counters
+        assert.equal(c.staticArticles, 252)
+        if (phase !== 'cold') {
+          const hits = phase === 'warm' ? 481 : 480
+          assert.equal(c.diskMarkdownHits, hits)
+          assert.equal(c.ssrCacheHits, hits)
+          assert.equal(c.articleHits, hits)
+          assert.equal(c.serverBundleHits, 1)
+          if (phase === 'warm') {
+            assert.equal(c.clientBundleHits, 1)
+            assert.equal(c.outputWritten, 0)
+          } else {
+            assert.equal(c.clientModuleHits, 229)
+            assert.equal(c.diskSearchHits, 480)
+            assert.equal(c.localeHits, 6)
+          }
+        }
+      } else if (mode !== 'previous' && phase !== 'cold') {
         for (const key of [
           'diskMarkdownHits',
           'diskSearchHits',
@@ -94,7 +116,7 @@ for (const mode of [
   }
 }
 const browser = []
-for (const file of process.argv.slice(3)) {
+for (const file of process.argv.slice(3).filter((arg) => arg !== '--pipeline')) {
   const rows = read<Query>(file)
   const control = rows.filter((r) => r.mode === 'previous')
   for (const mode of ['previous', 'vize-docs']) {

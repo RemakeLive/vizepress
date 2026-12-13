@@ -1,0 +1,12 @@
+{
+  "archive": 1125819,
+  "unpacked": 1912558,
+  "platforms": {
+    "linux-x64": {
+      "addon": 2567104,
+      "cli": 683528
+    }
+  },
+  "wasm": 199842,
+  "wasmHash": "7c2341958144f45f7c6aafde48366ca6afbed0842323bc73197f95fdb0e1c9ee"
+}

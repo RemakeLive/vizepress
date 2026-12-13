@@ -7,6 +7,8 @@ const output: Record<
   Record<string, { files: number; raw: number; gzip: number }>
 > = {}
 for (const mode of ['previous', 'dictionary', 'search', 'vize-docs']) {
+  if (process.argv.includes('--pipeline') && !['previous', 'vize-docs'].includes(mode))
+    continue
   const root = resolve(process.argv[2], 'snapshots', mode)
   const totals: Record<string, { files: number; raw: number; gzip: number }> = {}
   for (const file of readdirSync(root, { recursive: true, withFileTypes: true })) {
