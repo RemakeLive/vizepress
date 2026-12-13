@@ -40,10 +40,10 @@ await buildSite({ root: 'docs', base: '/manual/' })
 ```ts
 import { defineConfig } from '@tiktools/vize-docs'
 
-export default defineConfig({
-  base: '/', // [!code --]
-  base: '/manual/', // [!code ++]
-})
+const previous = defineConfig({ base: '/' }) // [!code --]
+const current = defineConfig({ base: '/manual/' }) // [!code ++]
+
+export { previous, current }
 ```
 
 ## Tables
@@ -58,7 +58,7 @@ With `cleanUrls` enabled, configure the host to serve the matching HTML file for
 
 ## Math
 
-With math enabled, write an inline equation such as $a^2+b^2=c^2$ or a separate block.
+Install the [optional math package](../reference.md#optional-packages) and set `markdown.math: true`. Write an inline equation such as $a^2+b^2=c^2$ or a separate block.
 
 $$
 \sum_{k=1}^n k = \frac{n(n+1)}{2}

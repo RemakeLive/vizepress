@@ -14,6 +14,8 @@ The 13 December 2026 run used Linux x64 on an AMD BC-250 with 12 logical CPUs an
 
 The [build-only comparison](static-build.md) measures the stock CLI and the optimized fork with the original TikTools configuration. It tracks the static Markdown optimization independently of the native experiments.
 
+The [technical index](README.md#performance-guides) links the subsequent cache, search, asset and incremental experiments to their results and reproduction commands.
+
 ## Single-pass search and native experiments
 
 The [local benchmark](native-results.md) holds Vite, Vue and Vize fixed and uses an isolated copy of the six-language corpus. It evaluates the original fork, shared TypeScript rendering, native Markdown, native indexing, both backends and the fontless theme. The [protocol and commands](../bench/README.md) are independent of the broader compiler comparison below.

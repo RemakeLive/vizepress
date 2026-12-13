@@ -25,6 +25,7 @@ export default defineConfig({
         text: 'Build a site',
         items: [
           { text: 'Getting started', link: '/guide/start' },
+          { text: 'Site configuration', link: '/guide/configuration' },
           { text: 'Writing Markdown', link: '/guide/markdown' },
           { text: 'Vue components', link: '/guide/vue' },
         ],
@@ -40,7 +41,7 @@ export default defineConfig({
     outline: { level: [2, 3], label: 'On this page' },
     search: { provider: 'local' },
     footer: {
-      message: 'Built with Vize Docs, Vite and Vue.',
+      message: 'Built with Vize Docs.',
       copyright: 'Released under the MIT license.',
     },
   },

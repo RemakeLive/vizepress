@@ -2,7 +2,7 @@
 
 ## Content roots
 
-A configured site uses the selected root, `.vitepress/config.ts`, optional `srcDir` and `srcExclude`, public assets and Vue components. The simplified layout uses `docs/index.md`, optional `public/` assets and `components/*.vue` relative to a project root with no page or config of its own. Use only trusted sources. Raw HTML and Vue can execute code during rendering.
+A configured site reads `.vizedocs/config.ts` from the selected root and supports `srcDir`, `srcExclude`, public assets and Vue components. See [configuration](../CONFIGURATION.md) for project layouts and [migration](../MIGRATION.md) for the legacy `.vitepress` directory. The simplified layout uses `docs/index.md`, optional `public/` assets and `components/*.vue` relative to a project root with no page or config of its own. Use only trusted sources. Raw HTML and Vue can execute code during rendering.
 
 | Input | Behavior |
 | --- | --- |

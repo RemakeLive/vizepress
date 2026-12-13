@@ -1,5 +1,7 @@
 # SPEC-001 · Independent trials and migration
 
+For a new trial, follow the [migration guide](../MIGRATION.md). The historical comparisons below retain the original package names, output directories and commands used in each run.
+
 ## Local trial matrix
 
 Use the same archive for every consumer in a run of `npm run test:pack`. A temporary directory for each project is seeded from `bun.lock` with `bun ci --offline`. npm then installs the archive from a file dependency. Browser requests stay on loopback. These runs exercise the installed package with cached dependencies. Cold registry installation remains a release check.

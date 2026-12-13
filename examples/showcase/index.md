@@ -3,8 +3,8 @@ layout: home
 search: false
 hero:
   name: Vize Docs
-  text: From Markdown to a Vue site
-  tagline: Write guides, embed live examples and publish static pages with Vite and Vize.
+  text: Write in Markdown. Show it in Vue.
+  tagline: Build a searchable handbook with live examples, highlighted code and static HTML for every page.
   image:
     src: /pages.svg
     alt: A stack of pages with a code sample
@@ -25,7 +25,7 @@ features:
     link: /guide/vue
     linkText: Try a component
   - title: Bring an existing site
-    details: Test your configuration, custom theme and routes in an isolated copy before you switch.
+    details: Keep your existing configuration, scripts and imports while you test the renderer in a copy of your site.
     link: /guide/migration
     linkText: Plan a migration
 ---

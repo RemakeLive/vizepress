@@ -1,10 +1,42 @@
 # Migrating from VitePress
 
-Work in a disposable copy. Keep the original site and its dependency lock available for comparison.
+You can try Vize Docs without renaming your existing configuration or rewriting your theme. Use a disposable copy. Keep the original manifest, lockfile, site output and build commands for comparison.
 
 ## Keep existing imports
 
-Use the local npm archive under the package alias `vitepress` when the project imports from `vitepress` or `vitepress/theme`. Keep Vue as a project dependency. Run the existing dev and build commands and confirm the CLI prints `vizedocs`.
+Build the archive with `npm pack --offline` in a prepared Vize Docs checkout. Copy it next to the existing project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
+
+```json
+{
+  "devDependencies": {
+    "vitepress": "file:./tiktools-vize-docs-0.1.0-alpha.0.tgz"
+  }
+}
+```
+
+Keep Vue as a project dependency. With a populated cache, run these commands from the copied project. Substitute the original site root if it differs from `docs`.
+
+```sh
+npm install --offline
+npx --no-install vitepress --version
+npx --no-install vitepress build docs
+npx --no-install vitepress preview docs
+```
+
+Confirm the CLI prints `vizedocs`. Existing imports, `.vitepress/config.ts`, theme files and the default `.vitepress/dist/` location remain usable. Keep the original script if it generates additional references before building. Projects that enable math or Algolia need the [optional packages](../reference.md#optional-packages).
+
+## Switch names gradually
+
+The archive provides both CLI names. To change imports, install the archive under `@tiktools/vize-docs` instead of the legacy name. Update Node imports and TypeScript types together. Check third-party plugins that import the renderer directly.
+
+| Existing import | New import |
+| --- | --- |
+| `vitepress` | `@tiktools/vize-docs` |
+| `vitepress/theme` | `@tiktools/vize-docs/theme` |
+| `vitepress/client` | `@tiktools/vize-docs/client` |
+| `vitepress/theme-without-fonts` | `@tiktools/vize-docs/theme-without-fonts` |
+
+Move the configuration, theme and custom styles together to `.vizedocs/` when ready. An explicit `.vizedocs` configuration takes priority if both folders have one. Update tooling that reads the default output to use `.vizedocs/dist/`. Leave generated caches behind.
 
 ## Review a 1.x configuration
 
@@ -21,10 +53,10 @@ Existing projects can keep these settings during a local trial. When updating th
 
 Page metadata is a separate asset by default. Set `metaChunk: false` if your host expects inline metadata. Review its script policy first.
 
-Use the public theme composables for new code. The old navigation components and icon paths are available for existing themes.
+After switching to the scoped name, use the public theme composables. Existing 1.x themes can continue to use the old navigation components and icon paths.
 
 ```ts
-import { useLocalNav, useSidebar } from 'vitepress/theme'
+import { useLocalNav, useSidebar } from '@tiktools/vize-docs/theme'
 
 export function useNavigation() {
   const { hasSidebar, toggle } = useSidebar()

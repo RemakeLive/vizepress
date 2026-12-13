@@ -14,12 +14,20 @@
 - [x] Exercise the old navigation imports, legacy config options, local search and the VitePress 1.6.4 development and production browser suites.
 - [x] Check keyboard interaction, hydration and accessibility in Chromium, Firefox and WebKit on Linux. Record the [screenshots and compatibility results](specs/001-migracion-del-sitio.md).
 
+## Local performance work
+
+- [x] Record [production builds](specs/static-build.md) and [native backend experiments](specs/native-results.md) on the same input per trial.
+- [x] Share repeated Shiki work and isolate optional dependencies. Measure [local search and package size](specs/lean-search.md).
+- [x] Measure [five build libraries](specs/build-library-results.md) separately and together.
+- [x] Verify optional [incremental builds](specs/incremental-results.md), including one-page edits and capacity checks through 10,000 synthetic articles.
+- [x] Document the [migration path](MIGRATION.md) and [typed configuration](CONFIGURATION.md).
+
 ## Before an npm release
 
 - [ ] Repeat the [external pilot matrix](specs/001-migracion-del-sitio.md) with the final release archive. Review the documented 1.x differences with each consumer.
 - [ ] Test compiler-specific plugins, additional custom themes, assistive technologies and operating systems.
 - [ ] Verify platform-specific native bindings, clean dependency installation and the stable TypeScript 7.1 compiler.
-- [ ] Benchmark builds and edits using [SPEC-002](specs/002-vize-rendimiento.md).
+- [ ] Repeat build and edit benchmarks for the release candidate using [SPEC-002](specs/002-vize-rendimiento.md).
 - [ ] Validate standalone Markdown exports and article fallbacks using [SPEC-003](specs/003-markdown-llms.md).
 - [ ] Review package ownership, licenses, public API, upgrade notes and artifact integrity. Obtain publication approval.
 
