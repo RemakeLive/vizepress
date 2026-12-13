@@ -36,23 +36,19 @@ The site is in `examples/showcase/.vizepress/dist/`. Preview listens on [http://
 
 ## Create a site
 
-Start in an empty directory. Install the versioned release directly from GitHub.
+Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in an empty project directory. Keep the archive compressed. From that directory, verify the download and install it as a local file.
 
 ```sh
+sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
 npm init -y
 npm pkg set type=module
 npm install vue@3.5.47
-npm install --save-dev https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz
+npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tar.gz
 npx --no-install vizepress init docs
 npx --no-install vizepress dev docs
 ```
 
-To verify the download first, save the [archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in the same directory. Replace the URL installation above with these commands.
-
-```sh
-sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
-npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tar.gz
-```
+On macOS, use `shasum -a 256 -c` for the checksum. On Windows, compare the output of `Get-FileHash -Algorithm SHA256` on the archive with the digest in the checksum file. Keep the archive available at the same path for subsequent installations.
 
 Choose the named package asset on the release page. GitHub's automatic source archives require a separate build. See [Release and Pages workflows](RELEASING.md) to reproduce the package from source.
 

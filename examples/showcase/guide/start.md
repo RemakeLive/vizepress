@@ -4,16 +4,17 @@ Build a small handbook with a home page, a setup guide and local search. If you 
 
 ## Install the archive
 
-Use Node.js 22.18 or newer. In a new project directory, install Vue and the compiled [VizePress alpha](https://github.com/RemakeLive/vizepress/releases/tag/v0.1.0-alpha.0) from GitHub.
+Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in an empty project directory. Keep the archive compressed. From that directory, verify the download and install it as a local file.
 
 ```sh
+sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
 npm init -y
 npm pkg set type=module
 npm install vue@3.5.47
-npm install --save-dev https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz
+npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tar.gz
 ```
 
-If you downloaded the [package archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) instead, run `sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256` and pass `./remakelive-vizepress-0.1.0-alpha.0.tar.gz` to `npm install --save-dev`. Leave the file compressed. The automatic source downloads on GitHub require building the renderer first.
+On macOS, use `shasum -a 256 -c` for the checksum. On Windows, compare the output of `Get-FileHash -Algorithm SHA256` on the archive with the digest in the checksum file. Keep the archive available at the same path for subsequent installations.
 
 ::: tip Prefer a generated project?
 Run `npx --no-install vizepress init docs`, accept the default source directory and choose the default theme. Then skip to [Start the server](#start-the-server). The remaining tutorial creates the files by hand.

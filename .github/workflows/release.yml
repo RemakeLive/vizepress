@@ -58,16 +58,19 @@ jobs:
             exit 1
           fi
           cat > notes.md <<EOF
-          Install the compiled VizePress package with Node.js 22.18 or newer.
+          Use Node.js 22.18 or newer. Download [$archive](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$archive) and its [checksum](https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$archive.sha256) into an empty project directory. Keep the archive compressed.
 
           \`\`\`sh
+          sha256sum -c $archive.sha256
+          npm init -y
+          npm pkg set type=module
           npm install vue@3.5.47
-          npm install --save-dev https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$archive
+          npm install --save-dev ./$archive
           npx --no-install vizepress init docs
           npx --no-install vizepress dev docs
           \`\`\`
 
-          For a local installation, download **$archive** and **$archive.sha256**. Run \`sha256sum -c $archive.sha256\` and then \`npm install --save-dev ./$archive\`. The automatic source archives require a separate build.
+          The automatic source archives require a separate build.
 
           [Documentation](https://remakelive.github.io/vizepress/) · [Live demo](https://remakelive.github.io/vizepress/guide/vue#props-and-slots) · [Migration guide](https://github.com/$GITHUB_REPOSITORY/blob/$tag/MIGRATION.md)
           EOF
