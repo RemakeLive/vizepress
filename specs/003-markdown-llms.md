@@ -1,6 +1,6 @@
 # SPEC-003 · Markdown and LLM documentation
 
-**Status.** Proposed. HTML and downloadable Markdown use the same reviewed source and generated references.
+**Status.** Verified on the staged branch with 480 downloadable articles and one public index. See the [validation record](../PLAN.md#validation-record). HTML and downloadable Markdown use the same reviewed source and generated references.
 
 ## Sources and outputs
 

@@ -1,6 +1,6 @@
 # SPEC-002 · Vite, Vize, and performance
 
-**Status.** Proposed. Validate the Vite and Vize build with the TikTools corpus and the existing Vue components.
+**Status.** The local build experiment passed the proposed speed target. Browser and CI checks passed on the staged branch. Live verification is deferred.
 
 ## Toolchain and compiler ownership
 
@@ -32,3 +32,29 @@ Report median, range, failures, and peak memory. Time the full docs build, conte
 - All compatibility checks in [SPEC-001](001-migracion-del-sitio.md) and [SPEC-003](003-markdown-llms.md) pass in configuration C, including the clean CI build and assembled-site Playwright suite.
 - Confirm the performance target after measuring A and before evaluating the final candidate. The proposed target is at least a 20% reduction in median full docs build time or Markdown edit-to-visible latency. Document any trade-offs in the other metric, memory, and initial transfer size.
 - C must show a reproducible Vue compilation improvement over B with comparable edit and preview responsiveness. Treat a difference within normal run-to-run variation as inconclusive. If C fails, preserve the baseline publishing path and use B to diagnose the failing compiler behavior.
+
+## Local results on December 13, 2026
+
+The baseline used TikTools-app `36be5e576`. Both candidate configurations used `f531f2dbf`. A Git diff confirmed identical article, generated reference, and theme component inputs. This run used the same AMD BC-250 desktop with 12 logical CPUs, 14 GiB RAM, Linux 7.3.8-1-cachyos, Node 26.15.0, Bun reporting 1.4.4 (canary build 11c367163), Vite 8.4.2, Vue 3.5.47, Vize plugin 0.898.0, and Playwright 1.65.2 with Chromium.
+
+Run A with `bun run --cwd docs build` from the baseline. Run B with `DOCS_COMPILER=vue bun run --cwd docs candidate:build` and C with `bun run --cwd docs candidate:build` from the candidate. Rotate ABC, BCA, CAB for seven rounds on a single machine. Each run starts a new process with installed dependencies and persistent filesystem and compiler caches. Each build regenerates its output tree. The build timings include rendering and packaging. The demo, installation, source validation, and verification are separate tasks.
+
+| Build | Median seconds | Range in seconds | Median maximum RSS in MiB | Median Vue bundle time in ms |
+| --- | ---: | ---: | ---: | ---: |
+| A. VitePress 2.0.0-alpha.21 | 24.179 | 24.102–27.993 | 1,800 | — |
+| B. Vite and official Vue plugin | 3.958 | 3.607–4.784 | 440 | 1,002 |
+| C. Vite and Vize | 3.493 | 3.164–3.709 | 380 | 484 |
+
+All 21 builds succeeded. C reduced median build time by 85.6% relative to A. The server and browser bundle step took 51.7% less time in C than in B. That step includes Vite processing, CSS, and bundling. Maximum RSS is the child process usage reported by Linux `wait4`. The measurements describe a warm local workspace.
+
+### Browser measurements
+
+Chromium opened the installation guide in each dev server. Each series alternated the article title or the Windows tab label and waited for visible text. The sample includes seven edits per input with 600 ms between edits. A separate preview run measured server launch through the first visible tab control. Fresh browser contexts measured top-level script and CSS encoded body sizes on the selector, system requirements article, and first LIVE guide.
+
+| Configuration | Median Markdown edit | Median Vue edit | First preview sample | Initial JS and CSS across the three pages |
+| --- | ---: | ---: | ---: | ---: |
+| A | 43 ms | 26 ms | 846 ms | 222,074–222,973 bytes |
+| B | 271 ms | 26 ms | 489 ms | 155,653 bytes |
+| C | 256 ms | 26 ms | 459 ms | 155,206 bytes |
+
+The initial candidate rebuilt the entire inventory after every Markdown edit. Updating the changed article and refreshing navigation only when metadata changes brought C to a median of 110 ms across seven edits. Vue updates stayed at 26 ms. Markdown edits still take longer than A. The adoption target was met on build time. The demo built separately in 1.99 seconds on the candidate checkout. The preview and demo measurements are individual observations.
