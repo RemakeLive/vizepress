@@ -1,7 +1,10 @@
 {
   "name": "@remakelive/vizepress",
-  "version": "0.1.0-alpha.0",
-  "private": true,
+  "version": "0.1.0-alpha.1",
+  "publishConfig": {
+    "access": "public",
+    "tag": "next"
+  },
   "description": "Build static documentation with Vite, Vue and Vize, with a migration path from VitePress",
   "homepage": "https://github.com/RemakeLive/vizepress#readme",
   "repository": {
