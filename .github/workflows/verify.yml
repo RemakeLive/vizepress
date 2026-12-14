@@ -39,6 +39,6 @@ jobs:
       - name: Run Chromium showcase tests
         if: matrix.node == '26.15.0'
         run: |
-          node_modules/.bin/playwright install --with-deps --only-shell chromium
+          node_modules/.bin/playwright install --only-shell chromium
           node dist/cli.js build examples/showcase
           node tests/browser.ts chromium
