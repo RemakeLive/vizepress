@@ -254,50 +254,39 @@ function selectNextResult(event: KeyboardEvent) {
   scrollToSelectedResult()
 }
 
-function isMacCtrlShortcut(event: KeyboardEvent) {
-  return (
-    event.ctrlKey &&
-    !event.altKey &&
-    !event.metaKey &&
-    !event.shiftKey &&
-    document.documentElement.classList.contains('mac')
-  )
+function isCompositionKey(event: KeyboardEvent) {
+  // Some browsers report the final IME keydown as non-composing.
+  return event.isComposing || event.keyCode === 229
 }
-
-onKeyStroke('ArrowUp', selectPreviousResult)
-
-onKeyStroke('ArrowDown', selectNextResult)
-
-onKeyStroke(['p', 'P'], (event) => {
-  if (isMacCtrlShortcut(event)) {
-    selectPreviousResult(event)
-  }
-})
-
-onKeyStroke(['n', 'N'], (event) => {
-  if (isMacCtrlShortcut(event)) {
-    selectNextResult(event)
-  }
-})
 
 const router = useRouter()
 
-onKeyStroke('Enter', (e) => {
-  if (e.isComposing || e.target !== searchInput.value) return
-  e.preventDefault()
+function onSearchInputKeydown(event: KeyboardEvent) {
+  if (isCompositionKey(event) || event.defaultPrevented || !results.value.length) return
 
-  const selectedPackage = results.value[selectedIndex.value]
-  if (selectedPackage) {
-    router.go(withBase(selectedPackage.id))
+  const key = event.key
+  const unmodified = !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
+  const macCtrl =
+    event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey &&
+    document.documentElement.classList.contains('mac')
+
+  if ((unmodified && key === 'ArrowUp') || (macCtrl && key.toLowerCase() === 'p')) {
+    selectPreviousResult(event)
+  } else if ((unmodified && key === 'ArrowDown') || (macCtrl && key.toLowerCase() === 'n')) {
+    selectNextResult(event)
+  } else if (unmodified && key === 'Enter') {
+    const selectedResult = results.value[selectedIndex.value]
+    if (!selectedResult) return
+    event.preventDefault()
+    router.go(withBase(selectedResult.id))
     emit('close')
   }
-})
-
+}
 
 // Handle Escape before a search input can consume it to clear its value.
 // Native cancel remains available for platform-specific dismissal.
 onKeyStroke('Escape', event => {
-  if (event.isComposing) return
+  if (isCompositionKey(event)) return
   event.preventDefault()
   emit('close')
 })
@@ -407,6 +396,7 @@ function onMouseMove(e: MouseEvent) {
           <input
             ref="searchInput"
             v-model="filterText"
+            @keydown="onSearchInputKeydown"
             role="combobox"
             :aria-expanded="results.length > 0"
             :aria-activedescendant="results[selectedIndex] ? 'localsearch-item-' + selectedIndex : undefined"
