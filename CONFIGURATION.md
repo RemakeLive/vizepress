@@ -19,6 +19,12 @@ The root argument tells the CLI where to look for configuration. It also control
 
 Use trusted sources. Configuration, Markdown, plugins and Vue examples can execute code during a build. Keep secrets and private assets outside public directories.
 
+## Missing pages
+
+Serve the built `404.html` with HTTP status 404 at the requested URL. The default page includes a home link and works with JavaScript disabled. To customize the content, add `404.md` at the source root and include a link back to the home page.
+
+For a fixed deployment path, set `base` to that path (for example `/manual/`). With `base: './'`, the same fallback can be served at different depths. The preview server inserts a `<base>` element pointing to its mount path in the fallback response. On another host, supply the equivalent `<base href="/manual/">` before relative assets in the 404 response or configure a fixed base when building.
+
 ## CLI
 
 Run `npx --no-install vizepress --help` in a project where the archive is installed. The table shows the shorter form available in npm scripts.

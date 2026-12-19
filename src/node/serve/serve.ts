@@ -6,7 +6,7 @@ import polka, { type IOptions } from 'polka'
 import sirv from 'sirv'
 
 import { normalizeAssetsBase, resolveConfig } from '../config.js'
-import { EXTERNAL_URL_RE, isRelativeBase } from '../shared.js'
+import { EXTERNAL_URL_RE, escapeHtml, isRelativeBase } from '../shared.js'
 import { readFile } from '../utils/fs.js'
 
 export interface ServeOptions {
@@ -39,7 +39,12 @@ export async function serve(options: ServeOptions = {}) {
 
   const notAnAsset = (pathname: string) =>
     !pathname.includes(`/${config.assetsDir}/`)
-  const notFound = await readFile(path.resolve(config.outDir, './404.html'))
+  let notFound = await readFile(path.resolve(config.outDir, './404.html'))
+  if (isRelativeBase(config.site.base)) {
+    // Only the host knows the mount point when serving a nested miss.
+    const mount = base ? `/${base}/` : '/'
+    notFound = notFound.replace('<head>', () => `<head><base href="${escapeHtml(mount)}">`)
+  }
   const onNoMatch: IOptions['onNoMatch'] = (req, res) => {
     if (base && req.path === '/') {
       res.statusCode = 302
@@ -48,7 +53,10 @@ export async function serve(options: ServeOptions = {}) {
       return
     }
     res.statusCode = 404
-    if (notAnAsset(req.path)) res.write(notFound)
+    if (notAnAsset(req.path)) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.write(notFound)
+    }
     res.end()
   }
 

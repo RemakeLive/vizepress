@@ -60,6 +60,7 @@
     "test": "node --test tests/*.test.ts",
     "test:pack": "node tests/pack.ts",
     "test:pipeline": "npm run build && node tests/pipeline.ts",
+    "test:404": "npm run build && node tests/not-found.ts",
     "test:browsers": "npm run build && node dist/cli.js build examples/showcase && node tests/browser.ts",
     "example": "npm run build && node dist/cli.js dev examples/showcase",
     "test:compat": "npm run build && node scripts/compat.ts",
@@ -69,7 +70,7 @@
     "test:native": "cargo test --locked --workspace && npm run native:build && npm run build && node tests/search-parity.ts --native",
     "bench:check": "tsc -p bench/tsconfig.json",
     "bench:native": "node bench/suite.ts",
-    "verify": "npm run check && npm test && npm run test:compat && npm run test:pack && npm run test:search && node dist/cli.js build examples/showcase && node tests/browser.ts chromium"
+    "verify": "npm run check && npm test && npm run test:compat && npm run test:pack && npm run test:search && node tests/not-found.ts && node dist/cli.js build examples/showcase && node tests/browser.ts chromium"
   },
   "dependencies": {
     "@clack/prompts": "^1.8.1",
