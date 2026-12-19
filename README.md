@@ -99,7 +99,8 @@ The locked toolchain uses TypeScript 7.1.0-beta. With cached dependencies and Pl
 | `npm run check` | Strict TypeScript for source, declarations, scripts, benchmarks, showcase settings and compatibility tests, plus Vize and virtual TypeScript for Vue components |
 | `npm test` | Content, internal links and compiler regressions |
 | `npm run test:compat` | Upstream unit, scaffold, base path, development and production browser suites |
-| `npm run test:pack` | Five isolated consumers of the same archive, including a legacy installation |
+| `npm run test:pack -- [archive]` | Five isolated consumers of a supplied archive, or a freshly packed archive if omitted |
+| `npm run test:package-smoke -- <archive>` | Clean npm install and CLI build on the current Node.js version |
 | `npm run test:search` | Cache reuse, exclusions, fallback and live index updates |
 | `npm run test:browsers` | Keyboard navigation, responsive layout, hydration and automated accessibility in Chromium, Firefox and WebKit |
 | `npm run test:pipeline` | Incremental edits, renames, deletions, prefetch and rollback |
