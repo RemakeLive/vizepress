@@ -1,4 +1,4 @@
-import { packageNames } from './configDirectory.js'
+import { installedPackage, packageNames } from './configDirectory.js'
 import { compactBlocks } from '../libraries/docs-static.ts'
 import { checkpoint } from './build/cache.ts'
 import { insertBlocks, type PreparedPages } from './staticPage.js'
@@ -167,6 +167,9 @@ export async function createVizePressPlugin(
     },
 
     config() {
+      // Resolve theme dependencies from the renderer even when the workspace
+      // exposes only its direct dependencies to Vite.
+      const renderer = installedPackage(siteConfig.root)
       const baseConfig: UserConfig = {
         resolve: {
           alias: resolveAliases(siteConfig.root, ssr)
@@ -185,7 +188,14 @@ export async function createVizePressPlugin(
         },
         optimizeDeps: {
           // force include vue to avoid duplicated copies when linked + optimized
-          include: ['vue', '@vue/devtools-api', '@vueuse/core'],
+          include: [
+            'vue',
+            `${renderer} > @vue/devtools-api`,
+            `${renderer} > @vueuse/core`,
+            ...(site.themeConfig?.search?.provider === 'local' && !ssr
+              ? [`${renderer} > minisearch`]
+              : [])
+          ],
           exclude: [
             '@docsearch/js',
             '@docsearch/sidepanel-js',
