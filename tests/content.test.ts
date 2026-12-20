@@ -51,3 +51,16 @@ test('exclude drafts and preserve language metadata', async () => {
 test('reject invalid metadata types', async (t) => {
   await assert.rejects(site(t, '---\nsearch: "false"\n---\n# Guide'), /expected boolean/)
 })
+
+test('malformed local links identify the source and encoded target', async (t) => {
+  for (const href of ['bad%e0%a4.md', '#%ff', 'image%80.png']) {
+    const prefix = href.endsWith('.png') ? '!' : ''
+    await assert.rejects(site(t, `${prefix}[target](${href})`), {
+      message: 'index.md: broken link to ' + href,
+    })
+  }
+})
+
+test('valid encoded Unicode fragments resolve to their original headings', async (t) => {
+  await site(t, '# 日本語\n\n[Jump](#%E6%97%A5%E6%9C%AC%E8%AA%9E)')
+})
