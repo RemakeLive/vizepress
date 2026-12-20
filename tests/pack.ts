@@ -567,7 +567,7 @@ async function checkIsolatedWorkspace(tarball: string) {
   await writeFile(resolve(docs, 'index.md'), '# Isolated workspace')
   await writeFile(resolve(docs, '.vizepress/config.ts'),
     "export default { themeConfig: { search: { provider: 'local' } } }")
-  run('bun', ['install', '--offline', '--linker', 'isolated'], root)
+  run('bun', ['install', '--prefer-offline', '--linker', 'isolated'], root)
   const result = spawnSync(process.execPath, ['--input-type=module'], {
     cwd: docs,
     encoding: 'utf8',
