@@ -70,15 +70,50 @@ async function keyboard(page: Page, url: string) {
   page.on('request', track)
   await trigger.focus()
   await page.keyboard.press('Enter')
+  const input = page.locator('#localsearch-input')
+  const options = page.getByRole('option')
   await page.locator('dialog:modal #localsearch-input:focus').waitFor()
-  await page.keyboard.type('numeric')
-  await page.locator('#localsearch-list a[role=option]').first().waitFor()
+  // This query returns multiple results, so an accidental move is observable.
+  await input.fill('guide')
+  await options.nth(1).waitFor()
+  const selected = () => input.getAttribute('aria-activedescendant')
+  const first = await selected()
+  assert.equal(first, 'localsearch-item-0')
+  for (const key of ['ArrowDown', 'ArrowUp', 'Enter', 'Escape']) {
+    const handled = await input.evaluate((el, key) => {
+      const event = new KeyboardEvent('keydown', {
+        key, bubbles: true, cancelable: true, isComposing: true,
+      })
+      return !el.dispatchEvent(event)
+    }, key)
+    assert.equal(handled, false, key + ' must not interrupt composition')
+    assert.equal(await selected(), first)
+  }
+  assert.equal(await input.evaluate(el => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter', keyCode: 229, bubbles: true, cancelable: true,
+    })
+    return !el.dispatchEvent(event)
+  }), false, 'key code 229 must not select a result')
+  const layout = page.locator('.toggle-layout-button')
+  await layout.focus()
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await selected(), first, 'arrows on the layout toggle must not move selection')
+  assert.ok(await layout.evaluate(el => document.activeElement === el))
+  await input.focus()
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await selected(), 'localsearch-item-1')
+  await page.keyboard.press('ArrowUp')
+  assert.equal(await selected(), first)
+  requests.length = 0
+  await input.fill('numeric')
+  await options.first().waitFor()
   assert.ok(
     !requests.some(
       (url) => url.includes('@localSearchPreview') || url.includes('/assets/search/'),
     ),
   )
-  await page.locator('.toggle-layout-button').click()
+  await layout.click()
   await page.locator('.excerpt mark', { hasText: 'numeric' }).first().waitFor()
   assert.equal(requests.filter((url) => url.includes('@localSearchPreview')).length, 1)
   assert.equal(

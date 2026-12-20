@@ -145,12 +145,12 @@ describe('local search', () => {
       'localsearch-item-0'
     )
 
-    await pressMacCtrl('n')
+    await input.press('Control+n')
     expect(await input.getAttribute('aria-activedescendant')).toBe(
       'localsearch-item-1'
     )
 
-    await pressMacCtrl('p')
+    await input.press('Control+p')
     expect(await input.getAttribute('aria-activedescendant')).toBe(
       'localsearch-item-0'
     )
@@ -192,17 +192,4 @@ function waitForSearchResults(condition: {
         options.some((option) => option.textContent?.includes(text)))
     )
   }, condition)
-}
-
-function pressMacCtrl(key: string) {
-  return page.evaluate((key) => {
-    window.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        key,
-        ctrlKey: true,
-        bubbles: true,
-        cancelable: true
-      })
-    )
-  }, key)
 }
