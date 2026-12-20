@@ -205,7 +205,7 @@ export async function renderPage(
   }
 
   const html = `<!DOCTYPE html>
-<html lang="${siteData.lang}" dir="${dir}">
+<html lang="${siteData.lang}" dir="${dir}"${page === '404.md' && relativeBase ? ' data-vp-relative-404' : ''}>
   <head>
     <meta charset="utf-8">
     ${

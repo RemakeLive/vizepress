@@ -10,7 +10,11 @@ const api: typeof import('../src/index.ts') = await import(
 )
 const browser = await chromium.launch()
 try {
-  for (const base of ['/book/', './']) {
+  for (const { base, buildBase, previewBase, transformed } of [
+    { base: '/book/' },
+    { base: './' },
+    { base: '/', buildBase: './', previewBase: '/book/', transformed: true },
+  ]) {
     for (const custom of [false, true]) {
       const root = await mkdtemp(join(tmpdir(), 'vizepress-404-'))
       try {
@@ -19,15 +23,17 @@ try {
         await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'dir')
         await writeFile(join(root, 'package.json'), '{"type":"module"}')
         await writeFile(join(root, '.vizepress/config.ts'),
-          'export default ' + JSON.stringify({ base }))
+          transformed
+            ? `export default { base: '${base}', transformHtml: html => html.replace('<head>', '<HEAD data-site="example > docs">') }`
+            : 'export default ' + JSON.stringify({ base }))
         await writeFile(join(root, 'index.md'), '# Welcome')
         if (custom) await writeFile(join(root, '404.md'), '# Lost page\n\n[Home](/)')
-        await api.buildSite({ root })
-        const server = await api.previewSite({ root, port: 0 })
+        await api.buildSite({ root, base: buildBase })
+        const server = await api.previewSite({ root, port: 0, base: previewBase })
         try {
           const address = server.httpServer.address()
           assert.ok(address && typeof address === 'object')
-          const home = new URL(base, 'http://127.0.0.1:' + address.port).href
+          const home = new URL(previewBase ?? base, 'http://127.0.0.1:' + address.port).href
           for (const javaScriptEnabled of [false, true]) {
             const page = await browser.newPage({ javaScriptEnabled })
             page.setDefaultTimeout(6000)
@@ -48,6 +54,12 @@ try {
                 Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'))
             }
             assert.equal(page.url(), missing)
+            if (custom) {
+              const className = (buildBase ?? base) === './' ? '_404' : '_book_404'
+              assert.ok(await page.locator('.vp-doc').evaluate(
+                (doc, name) => doc.classList.contains(name), className,
+              ))
+            }
             assert.match(await page.locator('#app').innerText(), custom ? /Lost page/ : /PAGE NOT FOUND/)
             const link = page.getByRole('link', { name: custom ? 'Home' : 'go to home', exact: true })
             await link.click()

@@ -40,10 +40,13 @@ export async function serve(options: ServeOptions = {}) {
   const notAnAsset = (pathname: string) =>
     !pathname.includes(`/${config.assetsDir}/`)
   let notFound = await readFile(path.resolve(config.outDir, './404.html'))
-  if (isRelativeBase(config.site.base)) {
+  if (/^<!doctype html>\s*<html\b[^>]*\sdata-vp-relative-404(?=[\s>])/i.test(notFound)) {
     // Only the host knows the mount point when serving a nested miss.
     const mount = base ? `/${base}/` : '/'
-    notFound = notFound.replace('<head>', () => `<head><base href="${escapeHtml(mount)}">`)
+    notFound = notFound.replace(
+      /<head(?=[\s>])(?:[^'">]|"[^"]*"|'[^']*')*>/i,
+      head => `${head}<base href="${escapeHtml(mount)}">`
+    )
   }
   const onNoMatch: IOptions['onNoMatch'] = (req, res) => {
     if (base && req.path === '/') {
