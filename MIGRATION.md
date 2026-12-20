@@ -74,7 +74,7 @@ The [compatibility report](specs/001-migracion-del-sitio.md) records results for
 
 ## 4. Modernize when ready
 
-Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@remakelive/vizepress`, keep the archive path and run `npm install` again. Update Node configuration and TypeScript imports to match the installed name.
+Keep compatibility mode for as long as your plugins need it. To use the scoped package directly, replace the file dependency key with `@remakelive/vizepress`, keep the archive path and run `npm install` again. Update Node configuration and TypeScript imports to match the installed name. The root exposes the Node API and shared types; import browser composables and components from `/client` when updating source files.
 
 | Existing import | Scoped import |
 | --- | --- |

@@ -22,7 +22,7 @@ const options = { root: 'docs', base: '/manual/' } satisfies Options
 const { dist, pages } = await buildSite(options)
 ```
 
-The `pages` value counts source pages. The `dist` value is the resolved output path. Use `devSite` or `previewSite` for a local server and await its `close()` method when your checks finish.
+The `pages` value counts source pages. The `dist` value is the resolved output path. Use `devSite` or `previewSite` for a local server and await its `close()` method when your checks finish. The package root is the Node API. Import browser helpers and components in themes or Markdown from `@remakelive/vizepress/client`.
 
 ## Optional packages
 

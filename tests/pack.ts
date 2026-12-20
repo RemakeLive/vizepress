@@ -138,6 +138,27 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       }),
     )
     run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
+    if (configured || name === 'guide') {
+      run(process.execPath, ['--input-type=module', '-e', `
+        import assert from 'node:assert/strict'
+        import * as api from '${installed}'
+        assert.equal(typeof api.defineConfig, 'function')
+        assert.equal(typeof api.buildSite, 'function')
+        assert.ok(!('useData' in api) && !('ClientOnly' in api))
+      `], root)
+    }
+    if (name === 'showcase') {
+      const guide = resolve(root, 'client-api.md')
+      await writeFile(guide, `# Client API
+
+<script setup lang="ts">
+import { useData } from '@remakelive/vizepress/client'
+const { page } = useData()
+</script>
+
+<p id="client-api">{{ page.relativePath }}</p>
+`)
+    }
     if (name === 'guide') {
       const modules = await readdir(resolve(root, 'node_modules'))
       const installReport = process.env.DOCS_INSTALL_REPORT
@@ -184,6 +205,10 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         resolve(root, 'consumer.ts'),
         `
         import { buildSite, type Options, type VizePressData, type VitePressData } from '@remakelive/vizepress'
+        // @ts-expect-error The Node root must not advertise browser-only values.
+        import { useData } from '@remakelive/vizepress'
+        // @ts-expect-error Browser-only components belong in the client entry.
+        import { ClientOnly } from '@remakelive/vizepress'
         import {VPButton, VPImage} from '@remakelive/vizepress/theme'
         import { BuildCache } from '@remakelive/vizepress/docs-cache'
         import { DependencyGraph } from '@remakelive/vizepress/docs-graph'
@@ -257,6 +282,17 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         ],
         root,
       )
+      await writeFile(resolve(root, 'theme-consumer.ts'), `
+        import { ClientOnly, useData, type Theme } from '@remakelive/vizepress/client'
+        import DefaultTheme from '@remakelive/vizepress/theme'
+        const theme = { extends: DefaultTheme } satisfies Theme
+        const relativePath: string = useData().page.value.relativePath
+        export { ClientOnly, relativePath, theme }
+      `)
+      run(resolve('node_modules/.bin/tsc'), [
+        '--noEmit', '--strict', '--module', 'Preserve', '--moduleResolution', 'Bundler',
+        '--lib', 'es2023,dom,dom.iterable,esnext.temporal', '--types', 'node', 'theme-consumer.ts',
+      ], root)
     }
     const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizepress')
     if (name === 'guide') {
@@ -320,6 +356,12 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       await page.waitForFunction(() =>
         Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'),
       )
+      if (name === 'showcase') {
+        assert.match(await read('client-api.html'), /id="client-api">client-api.md/)
+        await page.goto(url + 'client-api')
+        await page.locator('#client-api', { hasText: 'client-api.md' }).waitFor()
+        await page.goto(url)
+      }
       if (configured) {
         assert.equal((await read('index.html')).includes('chunks/metadata.'), !legacy)
         await page.locator('.VPHero img').first().waitFor()
