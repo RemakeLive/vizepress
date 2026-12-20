@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  mkdir,
   mkdtemp,
   rm,
   cp,
@@ -15,22 +16,24 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
+const [archive, ...extra] = process.argv.slice(2)
+assert.equal(extra.length, 0, 'Usage: npm run test:pack -- [archive]')
 const temp = await mkdtemp(resolve(tmpdir(), 'vizepress-test-'))
 const run = (cmd: string, args: string[], cwd: string) =>
   execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 180000 })
-const browser = await chromium.launch()
+const browser = await chromium.launch().catch(async (error: unknown) => {
+  await rm(temp, { recursive: true, force: true })
+  throw error
+})
 try {
-  const tarball = resolve(
-    temp,
-    run(
-      'npm',
-      ['pack', '--offline', '--silent', '--pack-destination', temp],
-      process.cwd(),
-    )
-      .trim()
-      .split('\n')
-      .at(-1)!,
-  )
+  const packed = archive ?? run(
+    'npm',
+    ['pack', '--offline', '--silent', '--pack-destination', temp],
+    process.cwd(),
+  ).trim().split('\n').at(-1)
+  assert.ok(packed, 'npm pack did not produce an archive')
+  const tarball = archive ? resolve(archive) : resolve(temp, packed)
+  assert.ok((await stat(tarball)).isFile(), 'Expected a packed archive')
   for (const [name, base] of [
     ['guide', '/'],
     ['library', '/ui/'],
@@ -138,6 +141,27 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       }),
     )
     run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
+    if (configured || name === 'guide') {
+      run(process.execPath, ['--input-type=module', '-e', `
+        import assert from 'node:assert/strict'
+        import * as api from '${installed}'
+        assert.equal(typeof api.defineConfig, 'function')
+        assert.equal(typeof api.buildSite, 'function')
+        assert.ok(!('useData' in api) && !('ClientOnly' in api))
+      `], root)
+    }
+    if (name === 'showcase') {
+      const guide = resolve(root, 'client-api.md')
+      await writeFile(guide, `# Client API
+
+<script setup lang="ts">
+import { useData } from '@remakelive/vizepress/client'
+const { page } = useData()
+</script>
+
+<p id="client-api">{{ page.relativePath }}</p>
+`)
+    }
     if (name === 'guide') {
       const modules = await readdir(resolve(root, 'node_modules'))
       const installReport = process.env.DOCS_INSTALL_REPORT
@@ -184,6 +208,10 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         resolve(root, 'consumer.ts'),
         `
         import { buildSite, type Options, type VizePressData, type VitePressData } from '@remakelive/vizepress'
+        // @ts-expect-error The Node root must not advertise browser-only values.
+        import { useData } from '@remakelive/vizepress'
+        // @ts-expect-error Browser-only components belong in the client entry.
+        import { ClientOnly } from '@remakelive/vizepress'
         import {VPButton, VPImage} from '@remakelive/vizepress/theme'
         import { BuildCache } from '@remakelive/vizepress/docs-cache'
         import { DependencyGraph } from '@remakelive/vizepress/docs-graph'
@@ -257,6 +285,17 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
         ],
         root,
       )
+      await writeFile(resolve(root, 'theme-consumer.ts'), `
+        import { ClientOnly, useData, type Theme } from '@remakelive/vizepress/client'
+        import DefaultTheme from '@remakelive/vizepress/theme'
+        const theme = { extends: DefaultTheme } satisfies Theme
+        const relativePath: string = useData().page.value.relativePath
+        export { ClientOnly, relativePath, theme }
+      `)
+      run(resolve('node_modules/.bin/tsc'), [
+        '--noEmit', '--strict', '--module', 'Preserve', '--moduleResolution', 'Bundler',
+        '--lib', 'es2023,dom,dom.iterable,esnext.temporal', '--types', 'node', 'theme-consumer.ts',
+      ], root)
     }
     const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizepress')
     if (name === 'guide') {
@@ -320,6 +359,12 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       await page.waitForFunction(() =>
         Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'),
       )
+      if (name === 'showcase') {
+        assert.match(await read('client-api.html'), /id="client-api">client-api.md/)
+        await page.goto(url + 'client-api')
+        await page.locator('#client-api', { hasText: 'client-api.md' }).waitFor()
+        await page.goto(url)
+      }
       if (configured) {
         assert.equal((await read('index.html')).includes('chunks/metadata.'), !legacy)
         await page.locator('.VPHero img').first().waitFor()
@@ -538,6 +583,7 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
     assert.deepEqual(errors, [])
     console.log('Passed', name, base)
   }
+  await checkIsolatedWorkspace(tarball)
 } finally {
   await browser.close()
   await rm(temp, { recursive: true, force: true })
@@ -546,4 +592,41 @@ function portOf(server: { address(): string | { port: number } | null } | null) 
   const address = server?.address()
   assert.ok(address && typeof address !== 'string')
   return address.port
+}
+
+
+async function checkIsolatedWorkspace(tarball: string) {
+  const root = resolve(temp, 'isolated')
+  const docs = resolve(root, 'docs')
+  await mkdir(resolve(docs, '.vizepress'), { recursive: true })
+  await writeFile(resolve(root, 'package.json'), JSON.stringify({
+    private: true, workspaces: ['docs'],
+  }))
+  await writeFile(resolve(docs, 'package.json'), JSON.stringify({
+    name: 'isolated-docs',
+    private: true,
+    type: 'module',
+    dependencies: { vue: '3.5.47', '@remakelive/vizepress': 'file:' + tarball },
+  }))
+  await writeFile(resolve(docs, 'index.md'), '# Isolated workspace')
+  await writeFile(resolve(docs, '.vizepress/config.ts'),
+    "export default { themeConfig: { search: { provider: 'local' } } }")
+  run('bun', ['install', '--prefer-offline', '--linker', 'isolated'], root)
+  const result = spawnSync(process.execPath, ['--input-type=module'], {
+    cwd: docs,
+    encoding: 'utf8',
+    timeout: 60000,
+    input: `
+      import { devSite } from '@remakelive/vizepress'
+      const server = await devSite({ port: 0 })
+      try {
+        await server.waitForRequestsIdle()
+      } finally {
+        await server.close()
+      }
+    `,
+  })
+  assert.equal(result.status, 0, result.error?.message ?? result.stderr)
+  assert.doesNotMatch(result.stdout + result.stderr, /optimizeDeps\.include/)
+  console.log('Passed isolated Bun workspace')
 }

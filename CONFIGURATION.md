@@ -119,7 +119,7 @@ import './style.css'
 export default { extends: DefaultTheme } satisfies Theme
 ```
 
-Use `@remakelive/vizepress/theme-without-fonts` when the site supplies its own fonts. In theme code or Markdown, import `useData`, `useRoute`, `useRouter` or `withBase` from `@remakelive/vizepress`. Use `ClientOnly` for browser-only rendering. Place browser API calls in a mounted hook so server rendering can complete.
+Use `@remakelive/vizepress/theme-without-fonts` when the site supplies its own fonts. In theme code or Markdown, import `useData`, `useRoute`, `useRouter` or `withBase` from `@remakelive/vizepress/client`. Use `ClientOnly` for browser-only rendering. Place browser API calls in a mounted hook so server rendering can complete. The package root provides the Node API and shared types. VitePress-compatible root aliases still work for client code compiled by VizePress; use the explicit `/client` entry for new code and TypeScript tooling.
 
 ## Local search
 
