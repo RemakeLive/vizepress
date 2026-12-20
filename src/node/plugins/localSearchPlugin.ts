@@ -82,7 +82,6 @@ export async function localSearchPlugin(
   if (!source?.ssr && externalSearch(siteConfig)) {
     return {
       name: 'vizepress:manifest-search',
-      config: () => ({ optimizeDeps: { include: ['minisearch'] } }),
       resolveId(id) {
         if (id === LOCAL_SEARCH_INDEX_ID)
           return slash(path.join(DEFAULT_THEME_PATH, 'support/manifest-search.js'))
@@ -397,13 +396,6 @@ async function createSearchPlugin(
       if (deferred) native = queryAssets()
       compact = deferred && !native && process.env.VIZEDOCS_SEARCH === 'gzip'
       md = await renderer(config.publicDir)
-    },
-    config() {
-      return {
-        optimizeDeps: {
-          include: ['minisearch'],
-        },
-      }
     },
     configureServer(vite) {
       server = vite

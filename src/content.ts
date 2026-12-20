@@ -60,8 +60,13 @@ export async function readSite(root: string, base: string) {
         if (typeof href !== 'string' || !href || /^(?:[a-z][\w+.-]*:|\/\/)/i.test(href))
           continue
         const url = new URL(href, 'https://local.invalid/' + route(file))
-        const path = route(decodeURIComponent(url.pathname.slice(1)))
-        targets.push({ file, path, hash: decodeURIComponent(url.hash.slice(1)) })
+        try {
+          const path = route(decodeURIComponent(url.pathname.slice(1)))
+          targets.push({ file, path, hash: decodeURIComponent(url.hash.slice(1)) })
+        } catch (cause) {
+          if (!(cause instanceof URIError)) throw cause
+          throw Error(file + ': broken link to ' + href, { cause })
+        }
       }
     }
     const title = String(
