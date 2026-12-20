@@ -16,22 +16,24 @@ import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
+const [archive, ...extra] = process.argv.slice(2)
+assert.equal(extra.length, 0, 'Usage: npm run test:pack -- [archive]')
 const temp = await mkdtemp(resolve(tmpdir(), 'vizepress-test-'))
 const run = (cmd: string, args: string[], cwd: string) =>
   execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: 180000 })
-const browser = await chromium.launch()
+const browser = await chromium.launch().catch(async (error: unknown) => {
+  await rm(temp, { recursive: true, force: true })
+  throw error
+})
 try {
-  const tarball = resolve(
-    temp,
-    run(
-      'npm',
-      ['pack', '--offline', '--silent', '--pack-destination', temp],
-      process.cwd(),
-    )
-      .trim()
-      .split('\n')
-      .at(-1)!,
-  )
+  const packed = archive ?? run(
+    'npm',
+    ['pack', '--offline', '--silent', '--pack-destination', temp],
+    process.cwd(),
+  ).trim().split('\n').at(-1)
+  assert.ok(packed, 'npm pack did not produce an archive')
+  const tarball = archive ? resolve(archive) : resolve(temp, packed)
+  assert.ok((await stat(tarball)).isFile(), 'Expected a packed archive')
   for (const [name, base] of [
     ['guide', '/'],
     ['library', '/ui/'],

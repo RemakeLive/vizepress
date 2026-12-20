@@ -26,48 +26,20 @@ try {
     },
   )
   await rename(join(temp, filename + '.tgz'), join(temp, archive))
-  await writeFile(join(temp, 'package.json'), '{"private":true,"type":"module"}\n')
-  execFileSync(
-    process.execPath,
-    [
-      npm,
-      'install',
-      '--prefer-offline',
-      '--no-audit',
-      '--no-fund',
-      'vue@' + pkg.devDependencies.vue,
-      './' + archive,
-    ],
-    { cwd: temp, stdio: 'inherit' },
-  )
-
-  const cli = join(temp, 'node_modules', pkg.name, 'dist/cli.js')
-  const info = execFileSync(process.execPath, [cli, '--version'], {
-    cwd: temp,
-    encoding: 'utf8',
-  })
-  assert.ok(info.includes(version))
-  await mkdir(join(temp, 'docs/.vizepress'), { recursive: true })
-  await writeFile(join(temp, 'docs/index.md'), '# VizePress archive test\n')
-  await writeFile(
-    join(temp, 'docs/.vizepress/config.ts'),
-    "import { defineConfig } from '@remakelive/vizepress'\nexport default defineConfig({ title: 'Archive' })\n",
-  )
-  execFileSync(process.execPath, [cli, 'build', 'docs'], {
-    cwd: temp,
-    stdio: 'inherit',
-  })
-  assert.match(
-    await readFile(join(temp, 'docs/.vizepress/dist/index.html'), 'utf8'),
-    /VizePress archive test/,
-  )
-
-  const bytes = await readFile(join(temp, archive))
-  const digest = createHash('sha256').update(bytes).digest('hex')
+  const candidate = join(temp, archive)
+  const digest = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
+  const before = digest(await readFile(candidate))
+  for (const script of ['test:package-smoke', 'test:pack']) {
+    execFileSync(process.execPath, [npm, 'run', script, '--', candidate], {
+      stdio: 'inherit',
+    })
+  }
+  const bytes = await readFile(candidate)
+  assert.equal(digest(bytes), before, 'The release archive changed during validation')
   await mkdir(output, { recursive: true })
   await writeFile(join(output, archive), bytes)
-  await writeFile(join(output, archive + '.sha256'), digest + '  ' + archive + '\n')
-  console.log('Verified', archive, digest)
+  await writeFile(join(output, archive + '.sha256'), before + '  ' + archive + '\n')
+  console.log('Verified', archive, before)
 } finally {
   await rm(temp, { recursive: true, force: true })
 }
