@@ -1,5 +1,6 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  mkdir,
   mkdtemp,
   rm,
   cp,
@@ -580,6 +581,7 @@ const { page } = useData()
     assert.deepEqual(errors, [])
     console.log('Passed', name, base)
   }
+  await checkIsolatedWorkspace(tarball)
 } finally {
   await browser.close()
   await rm(temp, { recursive: true, force: true })
@@ -588,4 +590,41 @@ function portOf(server: { address(): string | { port: number } | null } | null) 
   const address = server?.address()
   assert.ok(address && typeof address !== 'string')
   return address.port
+}
+
+
+async function checkIsolatedWorkspace(tarball: string) {
+  const root = resolve(temp, 'isolated')
+  const docs = resolve(root, 'docs')
+  await mkdir(resolve(docs, '.vizepress'), { recursive: true })
+  await writeFile(resolve(root, 'package.json'), JSON.stringify({
+    private: true, workspaces: ['docs'],
+  }))
+  await writeFile(resolve(docs, 'package.json'), JSON.stringify({
+    name: 'isolated-docs',
+    private: true,
+    type: 'module',
+    dependencies: { vue: '3.5.47', '@remakelive/vizepress': 'file:' + tarball },
+  }))
+  await writeFile(resolve(docs, 'index.md'), '# Isolated workspace')
+  await writeFile(resolve(docs, '.vizepress/config.ts'),
+    "export default { themeConfig: { search: { provider: 'local' } } }")
+  run('bun', ['install', '--prefer-offline', '--linker', 'isolated'], root)
+  const result = spawnSync(process.execPath, ['--input-type=module'], {
+    cwd: docs,
+    encoding: 'utf8',
+    timeout: 60000,
+    input: `
+      import { devSite } from '@remakelive/vizepress'
+      const server = await devSite({ port: 0 })
+      try {
+        await server.waitForRequestsIdle()
+      } finally {
+        await server.close()
+      }
+    `,
+  })
+  assert.equal(result.status, 0, result.error?.message ?? result.stderr)
+  assert.doesNotMatch(result.stdout + result.stderr, /optimizeDeps\.include/)
+  console.log('Passed isolated Bun workspace')
 }
