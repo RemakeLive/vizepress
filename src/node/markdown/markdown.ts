@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
 import {
   componentPlugin,
@@ -362,7 +363,7 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
 // `MarkdownOptions.locales` so per-locale strings reach the renderer -
 // site config entries win over directly passed ones
 const defaultMarkdownOptions: MarkdownOptions = {}
-const localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
+let localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
 
 export function mergeMarkdownLocales(
   options: MarkdownOptions = defaultMarkdownOptions,
@@ -371,7 +372,6 @@ export function mergeMarkdownLocales(
   if (!locales) return options
   let byLocale = localeMerges.get(options)
   const cached = byLocale?.get(locales)
-  if (cached) return cached
   const entries = Object.entries(locales).filter(([, l]) => l?.markdown)
   if (!entries.length) return options
   const merged = { ...options.locales }
@@ -379,6 +379,10 @@ export function mergeMarkdownLocales(
     merged[index] = { ...merged[index], ...markdown }
   }
   const result = { ...options, locales: merged }
+  if (cached && isDeepStrictEqual(cached, result)) return cached
+  // Locale overrides are data-only. Snapshot them so in-place edits don't
+  // mutate the comparison baseline of a renderer that already read them.
+  result.locales = structuredClone(merged)
   if (!byLocale) localeMerges.set(options, (byLocale = new WeakMap()))
   byLocale.set(locales, result)
   return result
@@ -397,24 +401,44 @@ const initializing = new AsyncLocalStorage<RendererEntry>()
 const pendingCancellations = new Set<() => void>()
 const highlighterDisposers = new Set<() => void>()
 
-// Hooks can join an initialization started in a different async context.
-// Follow outstanding requests before adding an edge that would close a cycle.
-function requestRenderer(entry: RendererEntry): Promise<MarkdownRenderer> {
-  const caller = initializing.getStore()
-  if (caller?.dependencies && entry.dependencies) {
-    const reachable = new Set([entry])
-    for (const current of reachable) {
-      if (current === caller) {
-        return Promise.reject(new Error('Cannot initialize the same Markdown renderer from its configuration hook'))
-      }
-      for (const dependency of current.dependencies ?? []) reachable.add(dependency)
-    }
-    caller.dependencies.add(entry)
+// A hook can start another renderer without waiting for it. Native await
+// observes a Promise subclass through then(), so track the consuming hook
+// here, keeping one shared promise per entry and ordinary promises for chains.
+class RendererPromise extends Promise<MarkdownRenderer> {
+  #entry: RendererEntry
+
+  constructor(entry: RendererEntry) {
+    super(resolve => resolve(entry.pending))
+    this.#entry = entry
   }
-  return entry.pending
+
+  static override get [Symbol.species]() {
+    return Promise
+  }
+
+  override then<T = MarkdownRenderer, U = never>(
+    fulfilled?: ((renderer: MarkdownRenderer) => T | PromiseLike<T>) | null,
+    rejected?: ((error: unknown) => U | PromiseLike<U>) | null
+  ): Promise<T | U> {
+    const caller = initializing.getStore()
+    const entry = this.#entry
+    if (caller?.dependencies && entry.dependencies) {
+      const reachable = new Set([entry])
+      for (const current of reachable) {
+        if (current === caller) {
+          const error = new Error('Cannot initialize the same Markdown renderer from its configuration hook')
+          return Promise.reject<MarkdownRenderer>(error).then(fulfilled, rejected)
+        }
+        for (const dependency of current.dependencies ?? []) reachable.add(dependency)
+      }
+      caller.dependencies.add(entry)
+    }
+    return super.then(fulfilled, rejected)
+  }
 }
 
 export function disposeMdItInstance() {
+  localeMerges = new WeakMap()
   renderers.clear()
   for (const cancel of pendingCancellations) cancel()
   pendingCancellations.clear()
@@ -423,6 +447,9 @@ export function disposeMdItInstance() {
 }
 
 /**
+ * A configuration hook can start a background renderer and leave its promise
+ * for another caller. Awaiting a pending renderer or attaching a promise chain
+ * inside the hook counts as a dependency for cycle detection.
  * @experimental
  */
 export function createMarkdownRenderer(
@@ -438,7 +465,7 @@ export function createMarkdownRenderer(
     entry.srcDir === srcDir && entry.base === base &&
     entry.logger === logger && entry.publicDir === publicDir
   )
-  if (cached) return requestRenderer(cached)
+  if (cached) return cached.pending
 
   const currentEntries = entries
   let releaseHighlighter: (() => void) | undefined
@@ -493,8 +520,9 @@ export function createMarkdownRenderer(
       pendingCancellations.delete(cancel)
     })
   }
+  entry.pending = new RendererPromise(entry)
   entries.push(entry)
-  return requestRenderer(entry)
+  return entry.pending
 }
 
 async function initializeMarkdownRenderer(

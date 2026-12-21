@@ -177,3 +177,49 @@ test('a hook can join an independently started renderer without a cycle', async 
     }
   })
 })
+
+test('locale merges refresh changed labels and reset on disposal', async (t) => {
+  t.after(disposeMdItInstance)
+  const options = { highlight: () => '' }
+  const markdown = { container: { tipLabel: 'First' } }
+  const locales = { root: { label: 'English', markdown } }
+  const merge = () => mergeMarkdownLocales(options, locales)
+  const render = async () => {
+    const renderer = await createMarkdownRenderer('/docs', merge())
+    return renderer.renderAsync('::: tip\nBody\n:::', { localeIndex: 'root' })
+  }
+  assert.match(await render(), /First/)
+  markdown.container = { tipLabel: 'Second' }
+  assert.match(await render(), /Second/)
+  markdown.container.tipLabel = 'Third'
+  assert.match(await render(), /Third/)
+  const before = merge()
+  disposeMdItInstance()
+  assert.notEqual(merge(), before)
+  markdown.container = { tipLabel: 'Fourth' }
+  assert.match(await render(), /Fourth/)
+})
+
+test('background warmup can wait for the hook that started it', async (t) => {
+  t.after(disposeMdItInstance)
+  const timer = setTimeout(disposeMdItInstance, 2000)
+  t.after(() => clearTimeout(timer))
+  let warmup: ReturnType<typeof createMarkdownRenderer> | undefined
+  const first = {
+    highlight: () => '',
+    config: () => {
+      warmup = createMarkdownRenderer('/docs', second)
+    }
+  }
+  const second = {
+    highlight: () => '',
+    preConfig: async () => {
+      await createMarkdownRenderer('/docs', first)
+    }
+  }
+  await createMarkdownRenderer('/docs', first)
+  assert.ok(warmup instanceof Promise)
+  const renderer = await warmup
+  assert.equal(renderer, await createMarkdownRenderer('/docs', second))
+  assert.equal(await warmup.then(() => 'ready').finally(() => {}), 'ready')
+})
