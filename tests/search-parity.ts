@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
+import { connect } from '../src/client/theme-default/support/native-search.ts'
 
 const root = await mkdtemp(join(tmpdir(), 'search-parity-'))
 const dist = resolve('dist')
@@ -83,6 +84,24 @@ try {
         /\.(node|wasm|vdi)$/.test(f),
       ),
     )
+    // A loaded binding can also reject a batch. Every queued page must still render.
+    await write(
+      'failing-addon.cjs',
+      `module.exports = {
+        buildIndexes() {},
+        echoBatch(input) { return input },
+        renderBatch() { throw Error('Render failed') }
+      }`,
+    )
+    run({
+      ...env,
+      VIZEDOCS_NATIVE: 'markdown',
+      VIZEDOCS_ADDON: join(root, 'failing-addon.cjs'),
+    })
+    const fallback = await profile()
+    assert.ok(fallback.markdownBatchErrors > 0)
+    assert.equal(fallback.typescriptPages, counts.markdownCalls)
+    assert.equal(await records(), control)
     if (process.argv.includes('--native')) {
       const native = {
         ...env,
@@ -95,11 +114,22 @@ try {
       assert.equal(await records(), control)
       run({ ...native, VIZEDOCS_NATIVE: 'index' })
       assert.equal(await records(), control)
-      assert.ok(
-        (await readdir(output, { recursive: true })).some((name) =>
-          name.endsWith('.vdi'),
-        ),
+      // Exercise the emitted index with the client, using the same fixtures as live search.
+      const files = await readdir(output, { recursive: true })
+      async function asset(extension: string) {
+        const file = files.find((name) => name.endsWith(extension))
+        assert.ok(file, 'Missing search asset ' + extension)
+        const data = await readFile(join(output, file), 'base64')
+        return 'data:application/octet-stream;base64,' + data
+      }
+      const engine = await connect(
+        { wasm: await asset('.wasm'), index: await asset('.vdi') },
+        pathToFileURL(output).href,
       )
+      assert.deepEqual((await engine.query('oldtoken')).map((hit) => hit.id), [
+        '/#initial',
+      ])
+      assert.deepEqual(await engine.query('privatetoken'), [])
     }
     const current = await readFile(join(output, 'index.html'))
     await write('a.md', '# Broken\n\n[missing](./missing.md)')
