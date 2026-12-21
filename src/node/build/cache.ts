@@ -1,6 +1,7 @@
 import { hash } from 'node:crypto'
 import { existsSync, readdirSync, realpathSync } from 'node:fs'
-import { isAbsolute, join, sep } from 'node:path'
+import { createRequire } from 'node:module'
+import { basename, isAbsolute, join, sep } from 'node:path'
 import type { Rolldown } from 'vite'
 import { BuildCache } from '../../libraries/docs-cache.ts'
 import { sourcePath } from '../utils/sourcePath.ts'
@@ -8,8 +9,6 @@ import type { SiteConfig } from '../config.ts'
 import { count } from '../profile.ts'
 
 const distribution = join(import.meta.dirname, '../..')
-const bundleRoots = [distribution, join(distribution, '../node_modules')]
-
 const active = new WeakMap<SiteConfig, BuildCache>()
 export function checkpoint(config: SiteConfig) {
   return active.get(config)
@@ -71,6 +70,15 @@ export async function openCache(config: SiteConfig) {
         ...(config.configPath ? [config.configPath] : []),
       ]),
     ].sort()
+    const bundleRoots = new Set([distribution, join(distribution, '../node_modules')])
+    // Only add the installation that actually supplies our required Vue peer.
+    // Never derive package roots from paths in the checkpoint.
+    const runtime = createRequire(import.meta.url)
+    const vueManifest = runtime.resolve('vue/package.json')
+    for (const root of runtime.resolve.paths('vue') ?? []) {
+      if (basename(root) === 'node_modules' && join(root, 'vue/package.json') === vueManifest)
+        bundleRoots.add(root)
+    }
     const cache = await BuildCache.open(
       join(config.cacheDir, 'vizedocs-v1.bin'),
       hash('sha256', key),
