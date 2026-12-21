@@ -19,10 +19,23 @@ The prepack hook checks types and builds the renderer. The release script verifi
 ## Publish an archive
 
 1. Set a new package version and merge the reviewed changes into `main`. Update the guide links when the new archive is available.
-2. Open [Release archive](https://github.com/RemakeLive/vizepress/actions/workflows/release.yml), select **Run workflow** and choose `main`. The workflow builds and tests the selected commit. A separate job checks the digest, creates the matching Git tag and publishes both assets. Versions containing a prerelease suffix are marked as prereleases.
-3. Download both named assets and verify the checksum in a clean directory. Install the package using the instructions on the release page. Leave published tags and archives intact. Use a new version for corrections.
+2. Open [Release archive](https://github.com/RemakeLive/vizepress/actions/workflows/release.yml), select **Run workflow** and choose `main`. The workflow builds and tests the selected commit. A separate job publishes a GitHub build attestation for the tested archive digest. After attestation succeeds, the publisher checks the downloaded archive against both the checksum and the original digest, creates the matching Git tag and publishes both assets. Versions containing a prerelease suffix are marked as prereleases.
+3. Download both named assets and verify the checksum and provenance in a clean directory. Install the package using the instructions on the release page. Leave published tags and archives intact. Use a new version for corrections.
 
-The release job has repository write access only during GitHub publication. The packaging and pull request workflows have read access only.
+Only the publisher can write repository contents. Only the attestation job can request an OIDC token and write attestations. Packaging and pull request workflows retain read access.
+
+## Verify archive provenance
+
+Use a current [GitHub CLI](https://cli.github.com/manual/gh_attestation_verify) signed in to GitHub. In the download directory, set `archive` to the compressed package filename and `commit` to the full reviewed commit SHA for that release. The workflow runs on `main` before it creates the release tag.
+
+```sh
+sha256sum -c "$archive.sha256"
+gh attestation verify "$archive" --repo RemakeLive/vizepress \
+  --signer-workflow RemakeLive/vizepress/.github/workflows/release.yml \
+  --source-digest "$commit" --deny-self-hosted-runners
+```
+
+The checksum detects corruption. The second command checks that the GitHub-hosted release workflow attested the downloaded bytes for the expected commit. Stop before installing if either check fails. The original `v0.1.0-alpha.0` archive predates attestations.
 
 ## Publish the first npm prerelease
 
