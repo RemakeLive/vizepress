@@ -1,17 +1,12 @@
+import { outputPath } from './outputPath.ts'
 import { hash } from 'node:crypto'
 import { constants } from 'node:fs'
 import { copyFile, mkdir, writeFile, readFile, realpath } from 'node:fs/promises'
-import { dirname, join, relative, isAbsolute, sep, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import pMap from 'p-map'
 import { accelerators } from './binding.ts'
 
 type Manifest = Record<string, string>
-function inside(root: string, file: string) {
-  const name = relative(root, file)
-  if (!name || name === '..' || name.startsWith('..' + sep) || isAbsolute(name))
-    throw Error('Output escapes staging directory')
-  return name
-}
 export class OutputSession {
   private previous: Manifest = Object.create(null)
   readonly manifest: Manifest = Object.create(null)
@@ -40,8 +35,8 @@ export class OutputSession {
           const buffer = buffers[j]
           const digest = digests[j]
           if (!buffer || !digest) throw Error('Incomplete output batch for ' + name)
-          const target = resolve(this.staging, name)
-          const key = inside(this.staging, target)
+          const target = outputPath(this.staging, name)
+          const key = relative(this.staging, target)
           if (this.created.has(key)) throw Error('Duplicate output ' + key)
           this.created.add(key)
           const dir = dirname(target)

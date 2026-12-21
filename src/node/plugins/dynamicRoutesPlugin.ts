@@ -1,3 +1,5 @@
+import { routeParam } from './routeParam.ts'
+import { sourcePath } from '../utils/sourcePath.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -143,7 +145,7 @@ export const dynamicRoutesPlugin = async (
         const matched = config.dynamicRoutes.find(
           (r) => r.fullPath === normalizedId
         )
-        if (matched) return normalizedId
+        if (matched) return normalizePath(sourcePath(config.srcDir, normalizedId).file)
       }
     },
 
@@ -152,8 +154,9 @@ export const dynamicRoutesPlugin = async (
       async handler(id) {
         const matched = config.dynamicRoutes.find((r) => r.fullPath === id)
         if (matched) {
+          sourcePath(config.srcDir, id)
           const { route, params, content } = matched
-          const routeFile = normalizePath(path.resolve(config.srcDir, route))
+          const routeFile = normalizePath(sourcePath(config.srcDir, route).file)
 
           moduleGraph.add(id, [routeFile])
           moduleGraph.add(routeFile, [matched.loaderPath])
@@ -331,14 +334,14 @@ async function resolveDynamicRoutes(
       const routes = pathsData.map((userConfig) => {
         const resolvedPath = route.replace(
           dynamicRouteRE,
-          (_, key) => userConfig.params[key]
+          (_, key) => routeParam(userConfig.params, key)
         )
         return {
+          ...userConfig,
           path: resolvedPath,
-          fullPath: normalizePath(path.resolve(srcDir, resolvedPath)),
+          fullPath: normalizePath(sourcePath(srcDir, resolvedPath).file),
           route,
-          loaderPath,
-          ...userConfig
+          loaderPath
         }
       })
 

@@ -151,7 +151,7 @@ export async function resolveConfig(
     : resolve('cache')
 
   const resolvedAssetsDir = normalizePath(path.resolve(outDir, assetsDir))
-  if (!resolvedAssetsDir.startsWith(outDir)) {
+  if (resolvedAssetsDir !== outDir && !resolvedAssetsDir.startsWith(outDir + '/')) {
     throw new Error(
       [
         `assetsDir cannot be set to a location outside of the outDir.`,
