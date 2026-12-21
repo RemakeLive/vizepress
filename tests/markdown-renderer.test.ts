@@ -53,10 +53,18 @@ test('concurrent calls share only identical renderer configuration', async (t) =
   assert.equal(configured, 2)
 })
 
+function deferred() {
+  let resolve!: () => void
+  const promise = new Promise<void>((complete) => {
+    resolve = complete
+  })
+  return { promise, resolve }
+}
+
 test('disposing during async configuration invalidates the pending renderer', async (t) => {
   t.after(disposeMdItInstance)
-  const entered = Promise.withResolvers<void>()
-  const resume = Promise.withResolvers<void>()
+  const entered = deferred()
+  const resume = deferred()
   const options = {
     config: async () => {
       entered.resolve()
