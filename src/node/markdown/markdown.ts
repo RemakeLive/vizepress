@@ -390,6 +390,7 @@ interface RendererEntry {
   logger: Pick<Logger, 'warn'>
   publicDir: string
   pending: Promise<MarkdownRenderer>
+  settling: boolean
 }
 const renderers = new Map<MarkdownOptions, RendererEntry[]>()
 const initializing = new AsyncLocalStorage<ReadonlySet<RendererEntry>>()
@@ -422,7 +423,7 @@ export function createMarkdownRenderer(
   )
   const ancestors = initializing.getStore()
   if (cached) {
-    if (ancestors?.has(cached)) {
+    if (cached.settling && ancestors?.has(cached)) {
       return Promise.reject(new Error('Cannot initialize the same Markdown renderer from its configuration hook'))
     }
     return cached.pending
@@ -444,6 +445,7 @@ export function createMarkdownRenderer(
     base,
     logger,
     publicDir,
+    settling: true,
     pending: Promise.race([
       canceled,
       Promise.resolve().then(() => {
@@ -470,9 +472,15 @@ export function createMarkdownRenderer(
       return renderer
     }).catch((error) => {
       currentEntries.splice(currentEntries.indexOf(entry), 1)
+      if (!currentEntries.length && renderers.get(options) === currentEntries) {
+        renderers.delete(options)
+      }
       releaseHighlighter?.()
       throw error
-    }).finally(() => pendingCancellations.delete(cancel))
+    }).finally(() => {
+      entry.settling = false
+      pendingCancellations.delete(cancel)
+    })
   }
   entries.push(entry)
   return entry.pending
