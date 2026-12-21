@@ -373,30 +373,74 @@ export function mergeMarkdownLocales(
   return { ...options, locales: merged }
 }
 
-let md: MarkdownRenderer | undefined
-let _disposeHighlighter: (() => void) | undefined
+const defaultMarkdownOptions: MarkdownOptions = {}
+const renderers = new Map<MarkdownOptions, {
+  srcDir: string
+  base: string
+  logger: Pick<Logger, 'warn'>
+  publicDir: string
+  pending: Promise<MarkdownRenderer>
+}[]>()
+const highlighterDisposers = new Set<() => void>()
 
 export function disposeMdItInstance() {
-  if (md) {
-    md = undefined
-    _disposeHighlighter?.()
-  }
+  renderers.clear()
+  for (const dispose of highlighterDisposers) dispose()
+  highlighterDisposers.clear()
 }
 
 /**
  * @experimental
  */
-export async function createMarkdownRenderer(
+export function createMarkdownRenderer(
   srcDir: string,
-  options: MarkdownOptions = {},
+  options: MarkdownOptions = defaultMarkdownOptions,
   base = '/',
   logger: Pick<Logger, 'warn'> = console,
-  publicDir?: string
+  publicDir = path.resolve(srcDir, 'public')
 ): Promise<MarkdownRenderer> {
-  if (md) return md
+  let entries = renderers.get(options)
+  if (!entries) renderers.set(options, (entries = []))
+  const cached = entries.find((entry) =>
+    entry.srcDir === srcDir && entry.base === base &&
+    entry.logger === logger && entry.publicDir === publicDir
+  )
+  if (cached) return cached.pending
 
-  publicDir ??= path.resolve(srcDir, 'public')
+  const currentEntries = entries
+  let releaseHighlighter: (() => void) | undefined
+  const entry = {
+    srcDir,
+    base,
+    logger,
+    publicDir,
+    pending: initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
+      if (renderers.get(options) === currentEntries) {
+        releaseHighlighter = dispose
+        highlighterDisposers.add(dispose)
+      } else {
+        dispose()
+      }
+    }).catch((error) => {
+      currentEntries.splice(currentEntries.indexOf(entry), 1)
+      if (releaseHighlighter && highlighterDisposers.delete(releaseHighlighter)) {
+        releaseHighlighter()
+      }
+      throw error
+    })
+  }
+  entries.push(entry)
+  return entry.pending
+}
 
+async function initializeMarkdownRenderer(
+  srcDir: string,
+  options: MarkdownOptions,
+  base: string,
+  logger: Pick<Logger, 'warn'>,
+  publicDir: string,
+  registerHighlighter: (dispose: () => void) => void
+): Promise<MarkdownRenderer> {
   const theme = options.theme ?? { light: 'github-light', dark: 'github-dark' }
   const codeCopyButton = {
     tooltipText: options.codeCopyButton?.tooltipText || options.codeCopyButtonTitle || 'Copy code',
@@ -407,9 +451,9 @@ export async function createMarkdownRenderer(
     ? [options.highlight, () => {}]
     : await createHighlighter(theme, options, logger)
 
-  _disposeHighlighter = dispose
+  registerHighlighter(dispose)
 
-  md = new MarkdownItAsync({ html: true, linkify: true, highlight, ...options })
+  const md = new MarkdownItAsync({ html: true, linkify: true, highlight, ...options })
 
   md.linkify.set({ fuzzyLink: false })
   restoreEntities(md)
@@ -559,8 +603,10 @@ export async function createMarkdownRenderer(
   // pass an empty options object to gray-matter, otherwise it would memoize
   // the results in an unbounded cache, where the key is the full file content.
   // https://github.com/jonschlinkert/gray-matter/blob/310f9349381775d10a221cef903989eb5acc8843/index.js#L44-L47
-  ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
-  frontmatterPlugin(md, options.frontmatter)
+  frontmatterPlugin(md, {
+    ...options.frontmatter,
+    grayMatterOptions: options.frontmatter?.grayMatterOptions ?? {}
+  })
   if (options.headers) {
     headersPlugin(md, {
       level: [2, 3, 4, 5, 6],
