@@ -27,25 +27,17 @@ platforms[label] = {
 if (process.argv.includes('--windows-gnu')) {
   const target = 'x86_64-pc-windows-gnu'
   const withNode = Boolean(process.env.LIBNODE_PATH)
-  execFileSync(
-    'cargo',
-    [
-      'build',
-      '--release',
-      '--locked',
-      '--target-dir',
-      'target',
-      '--target',
-      target,
-      ...(withNode ? ['-p', 'docs-node'] : []),
-      '-p',
-      'docs-cli',
-    ],
-    { stdio: 'inherit' },
-  )
+  const flags = ['build', '--locked', '--target-dir', 'target', '--target', target]
+  execFileSync('cargo', [...flags, '-p', 'docs-cli', '--release'], {
+    stdio: 'inherit',
+  })
+  if (withNode)
+    execFileSync('cargo', [...flags, '-p', 'docs-node', '--profile', 'addon'], {
+      stdio: 'inherit',
+    })
   platforms[target] = {
     addon: withNode
-      ? statSync(join('target', target, 'release/docs_node.dll')).size
+      ? statSync(join('target', target, 'addon/docs_node.dll')).size
       : null,
     cli: statSync(join('target', target, 'release/docs-cli.exe')).size,
   }

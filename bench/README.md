@@ -64,6 +64,8 @@ Choose an unused directory on a volume with space for a Git clone, compiler cach
 
 For the optional Windows size check, install the Rust x86_64-pc-windows-gnu target and a MinGW cross-linker. Run `node bench/packages.ts /tmp/vizedocs-run --windows-gnu`. It builds the CLI and measures the addon only when `LIBNODE_PATH` points to a directory containing the target's `libnode.dll`. The script also measures the local package with lifecycle scripts disabled. These are artifact sizes, independent of what a browser downloads.
 
+The optional Node addon is a local development and benchmark artifact excluded from the npm archive. Use `npm run native:build` to build it with the `addon` profile and copy it to `target/release/docs.node`. This profile enables unwinding so the N-API wrappers can turn a Rust panic into a JavaScript exception. The Markdown host retries failed batches with the TypeScript renderer. Other callers receive the exception. The CLI and WASM keep their abort profiles.
+
 ## Try a backend on another site
 
 ```sh
