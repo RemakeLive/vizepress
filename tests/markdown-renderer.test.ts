@@ -15,7 +15,7 @@ const hook = registerHooks({
   }
 })
 const rendererPath: string = '../src/node/markdown/markdown.ts'
-const { createMarkdownRenderer, disposeMdItInstance } =
+const { createMarkdownRenderer, disposeMdItInstance, mergeMarkdownLocales } =
   await import(rendererPath)
 
 test('each Markdown renderer expands includes from its own source root', async (t) => {
@@ -75,8 +75,8 @@ test('disposing during async configuration invalidates the pending renderer', as
   const rejected = assert.rejects(pending, /renderer initialization was disposed/)
   await entered.promise
   disposeMdItInstance()
-  resume.resolve()
   await rejected
+  resume.resolve()
   const renderer = await createMarkdownRenderer('/docs', options)
   assert.equal(await renderer.renderAsync('Fresh renderer'), '<p>Fresh renderer</p>\n')
 })
@@ -92,4 +92,34 @@ test('a rejected configuration is not cached', async (t) => {
   await assert.rejects(createMarkdownRenderer('/docs', options), /first configuration failed/)
   await createMarkdownRenderer('/docs', options)
   assert.equal(calls, 2)
+})
+
+test('repeated locale option merges reuse the renderer', async (t) => {
+  t.after(disposeMdItInstance)
+  const options = {}
+  const locales = { root: { label: 'English', markdown: { } } }
+  const first = mergeMarkdownLocales(options, locales)
+  const second = mergeMarkdownLocales(options, locales)
+  assert.equal(first, second)
+  assert.notEqual(first, mergeMarkdownLocales(options, { ...locales }))
+  assert.equal(
+    await createMarkdownRenderer('/docs', first),
+    await createMarkdownRenderer('/docs', second)
+  )
+})
+
+test('awaiting the same renderer inside a configuration hook rejects rather than deadlocking', async (t) => {
+  t.after(disposeMdItInstance)
+  const options = {
+    highlight: () => '',
+    config: async () => {
+      await Promise.resolve()
+      await assert.rejects(
+        createMarkdownRenderer('/docs', options),
+        /same Markdown renderer from its configuration hook/
+      )
+    }
+  }
+  const renderer = await createMarkdownRenderer('/docs', options)
+  assert.equal(await renderer.renderAsync('Ready'), '<p>Ready</p>\n')
 })
