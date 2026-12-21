@@ -11,7 +11,7 @@ import {
 } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, type Browser } from 'playwright'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { connect } from '../src/client/theme-default/support/native-search.ts'
@@ -25,10 +25,6 @@ const run = (env: NodeJS.ProcessEnv) => {
   })
   if (result.status !== 0) throw Error(result.stderr + result.stdout)
 }
-const cli: typeof import('../src/index.ts') = await import(
-  pathToFileURL(join(dist, 'index.js')).href
-)
-const browser = await chromium.launch()
 const write = (file: string, body: string) => writeFile(join(root, file), body)
 const index = '# Root {#root}\n\n<!--@include: ./_piece.md-->\n'
 const config = `export default {
@@ -51,7 +47,11 @@ const profile = async () =>
       counters: Record<string, number>
     }
   ).counters
+let browser: Browser | undefined
 try {
+  const cli: typeof import('../src/index.ts') = await import(
+    pathToFileURL(join(dist, 'index.js')).href
+  )
   await symlink(resolve('node_modules'), join(root, 'node_modules'), 'dir')
   await mkdir(join(root, '.vizepress'))
   await write('package.json', JSON.stringify({ type: 'module' }))
@@ -142,6 +142,7 @@ try {
     const address = dev.httpServer?.address()
     assert.ok(address && typeof address !== 'string')
     const origin = 'http://127.0.0.1:' + address.port
+    browser = await chromium.launch()
     const page = await browser.newPage()
     page.setDefaultTimeout(6500)
     if (process.env.DEBUG) {
@@ -200,6 +201,9 @@ try {
     'Passed cache, plugin ordering, exclusions, fallback, rollback and live index changes',
   )
 } finally {
-  await browser.close()
-  await rm(root, { recursive: true, force: true })
+  try {
+    await browser?.close()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
 }
