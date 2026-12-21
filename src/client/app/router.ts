@@ -106,6 +106,11 @@ export function createRouter(
   ) {
     if ((await router.onBeforePageLoad?.(href)) === false) return
 
+    // The mount override belongs only to the initial relative 404. Leaving
+    // it in place redirects later pages' relative links and heading anchors.
+    if (inBrowser && !initialLoad) {
+      document.head.querySelector('base[data-vp-404-base]')?.remove()
+    }
     const targetLoc = new URL(href, fakeHost)
     const pendingPath = (latestPendingPath = targetLoc.pathname)
 

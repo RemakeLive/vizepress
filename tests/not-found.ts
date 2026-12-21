@@ -27,7 +27,11 @@ try {
             ? `export default { base: '${base}', transformHtml: html => html.replace('<head>', '<HEAD data-site="example > docs">') }`
             : 'export default ' + JSON.stringify({ base }))
         await writeFile(join(root, 'index.md'), '# Welcome')
-        if (custom) await writeFile(join(root, '404.md'), '# Lost page\n\n[Home](/)')
+        if (custom) {
+          await writeFile(join(root, '404.md'),
+            '# Lost page\n\n[Home](/) [Jump](#details) [Guide](/guide)\n\n## Details')
+          await writeFile(join(root, 'guide.md'), '# Guide\n\n## Topic')
+        }
         await api.buildSite({ root, base: buildBase })
         const server = await api.previewSite({ root, port: 0, base: previewBase })
         try {
@@ -46,7 +50,7 @@ try {
               if (response.status() >= 400 && response.request().resourceType() !== 'document')
                 errors.push(response.url())
             })
-            const missing = home + 'nested/missing.html?from=docs'
+            const missing = home + 'nested/missing.html?from=docs&lang=en'
             const response = await page.goto(missing)
             assert.equal(response?.status(), 404)
             if (javaScriptEnabled) {
@@ -65,6 +69,26 @@ try {
             await link.click()
             await page.waitForURL(url => url.href === home || url.href === home + 'index.html')
             await page.getByRole('heading', { name: 'Welcome' }).waitFor()
+            if (custom) {
+              for (const url of [home + '404.html', missing]) {
+                const result = await page.goto(url)
+                assert.equal(result?.status(), url === missing ? 404 : 200)
+                if (javaScriptEnabled) {
+                  await page.waitForFunction(() =>
+                    Object.hasOwn(document.querySelector('#app') ?? {}, '__vue_app__'))
+                  await page.evaluate(() => document.body.dataset.initial = '404')
+                }
+                await page.getByRole('link', { name: 'Jump', exact: true }).click()
+                assert.equal(page.url(), url + '#details')
+                await page.getByRole('link', { name: 'Guide', exact: true }).click()
+                await page.locator('#topic').waitFor()
+                await page.locator('#topic a.header-anchor').click()
+                assert.equal(page.url(), home + 'guide.html#topic')
+                if (javaScriptEnabled) {
+                  assert.equal(await page.getAttribute('body', 'data-initial'), '404')
+                }
+              }
+            }
             assert.deepEqual(errors, [])
             await page.close()
           }
