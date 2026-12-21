@@ -52,3 +52,36 @@ test('concurrent calls share only identical renderer configuration', async (t) =
   assert.notEqual(a, c)
   assert.equal(configured, 2)
 })
+
+test('disposing during async configuration invalidates the pending renderer', async (t) => {
+  t.after(disposeMdItInstance)
+  const entered = Promise.withResolvers<void>()
+  const resume = Promise.withResolvers<void>()
+  const options = {
+    config: async () => {
+      entered.resolve()
+      await resume.promise
+    }
+  }
+  const pending = createMarkdownRenderer('/docs', options)
+  const rejected = assert.rejects(pending, /renderer initialization was disposed/)
+  await entered.promise
+  disposeMdItInstance()
+  resume.resolve()
+  await rejected
+  const renderer = await createMarkdownRenderer('/docs', options)
+  assert.equal(await renderer.renderAsync('Fresh renderer'), '<p>Fresh renderer</p>\n')
+})
+
+test('a rejected configuration is not cached', async (t) => {
+  t.after(disposeMdItInstance)
+  let calls = 0
+  const options = {
+    config: () => {
+      if (++calls === 1) throw new Error('first configuration failed')
+    }
+  }
+  await assert.rejects(createMarkdownRenderer('/docs', options), /first configuration failed/)
+  await createMarkdownRenderer('/docs', options)
+  assert.equal(calls, 2)
+})
