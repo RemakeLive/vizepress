@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import path from 'node:path'
 
 import {
@@ -360,31 +361,45 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
 // folds `locales.<index>.markdown` entries from the site config into
 // `MarkdownOptions.locales` so per-locale strings reach the renderer -
 // site config entries win over directly passed ones
+const defaultMarkdownOptions: MarkdownOptions = {}
+const localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
+
 export function mergeMarkdownLocales(
-  options: MarkdownOptions = {},
+  options: MarkdownOptions = defaultMarkdownOptions,
   locales?: LocaleConfig
 ): MarkdownOptions {
-  const entries = Object.entries(locales ?? {}).filter(([, l]) => l?.markdown)
+  if (!locales) return options
+  let byLocale = localeMerges.get(options)
+  const cached = byLocale?.get(locales)
+  if (cached) return cached
+  const entries = Object.entries(locales).filter(([, l]) => l?.markdown)
   if (!entries.length) return options
   const merged = { ...options.locales }
   for (const [index, { markdown }] of entries) {
     merged[index] = { ...merged[index], ...markdown }
   }
-  return { ...options, locales: merged }
+  const result = { ...options, locales: merged }
+  if (!byLocale) localeMerges.set(options, (byLocale = new WeakMap()))
+  byLocale.set(locales, result)
+  return result
 }
 
-const defaultMarkdownOptions: MarkdownOptions = {}
-const renderers = new Map<MarkdownOptions, {
+interface RendererEntry {
   srcDir: string
   base: string
   logger: Pick<Logger, 'warn'>
   publicDir: string
   pending: Promise<MarkdownRenderer>
-}[]>()
+}
+const renderers = new Map<MarkdownOptions, RendererEntry[]>()
+const initializing = new AsyncLocalStorage<ReadonlySet<RendererEntry>>()
+const pendingCancellations = new Set<() => void>()
 const highlighterDisposers = new Set<() => void>()
 
 export function disposeMdItInstance() {
   renderers.clear()
+  for (const cancel of pendingCancellations) cancel()
+  pendingCancellations.clear()
   for (const dispose of highlighterDisposers) dispose()
   highlighterDisposers.clear()
 }
@@ -405,31 +420,59 @@ export function createMarkdownRenderer(
     entry.srcDir === srcDir && entry.base === base &&
     entry.logger === logger && entry.publicDir === publicDir
   )
-  if (cached) return cached.pending
+  const ancestors = initializing.getStore()
+  if (cached) {
+    if (ancestors?.has(cached)) {
+      return Promise.reject(new Error('Cannot initialize the same Markdown renderer from its configuration hook'))
+    }
+    return cached.pending
+  }
 
   const currentEntries = entries
   let releaseHighlighter: (() => void) | undefined
-  const entry = {
+  const disposed = () => new Error('Markdown renderer initialization was disposed')
+  let cancel!: () => void
+  const canceled = new Promise<never>((_, reject) => {
+    cancel = () => reject(disposed())
+  })
+  pendingCancellations.add(cancel)
+  const assertCurrent = () => {
+    if (renderers.get(options) !== currentEntries) throw disposed()
+  }
+  const entry: RendererEntry = {
     srcDir,
     base,
     logger,
     publicDir,
-    pending: initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
-      releaseHighlighter = dispose
-      if (renderers.get(options) !== currentEntries) {
-        throw new Error('Markdown renderer initialization was disposed')
-      }
-    }).then((renderer) => {
-      if (renderers.get(options) !== currentEntries) {
-        throw new Error('Markdown renderer initialization was disposed')
-      }
-      if (releaseHighlighter) highlighterDisposers.add(releaseHighlighter)
+    pending: Promise.race([
+      canceled,
+      Promise.resolve().then(() => {
+        assertCurrent()
+        return initializing.run(new Set([...(ancestors ?? []), entry]), () =>
+          initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
+            const release = () => {
+              if (releaseHighlighter !== release) return
+              releaseHighlighter = undefined
+              highlighterDisposers.delete(release)
+              dispose()
+            }
+            releaseHighlighter = release
+            if (renderers.get(options) !== currentEntries) {
+              release()
+              throw disposed()
+            }
+            highlighterDisposers.add(release)
+          }, assertCurrent)
+        )
+      })
+    ]).then((renderer) => {
+      assertCurrent()
       return renderer
     }).catch((error) => {
       currentEntries.splice(currentEntries.indexOf(entry), 1)
       releaseHighlighter?.()
       throw error
-    })
+    }).finally(() => pendingCancellations.delete(cancel))
   }
   entries.push(entry)
   return entry.pending
@@ -441,7 +484,8 @@ async function initializeMarkdownRenderer(
   base: string,
   logger: Pick<Logger, 'warn'>,
   publicDir: string,
-  registerHighlighter: (dispose: () => void) => void
+  registerHighlighter: (dispose: () => void) => void,
+  assertCurrent: () => void
 ): Promise<MarkdownRenderer> {
   const theme = options.theme ?? { light: 'github-light', dark: 'github-dark' }
   const codeCopyButton = {
@@ -462,6 +506,7 @@ async function initializeMarkdownRenderer(
 
   if (options.preConfig) {
     await options.preConfig(md)
+    assertCurrent()
   }
 
   const slugify =
@@ -639,6 +684,7 @@ async function initializeMarkdownRenderer(
   // apply user config
   if (options.config) {
     await options.config(md)
+    assertCurrent()
   }
 
   return md
