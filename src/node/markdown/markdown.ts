@@ -390,12 +390,29 @@ interface RendererEntry {
   logger: Pick<Logger, 'warn'>
   publicDir: string
   pending: Promise<MarkdownRenderer>
-  settling: boolean
+  dependencies?: Set<RendererEntry>
 }
 const renderers = new Map<MarkdownOptions, RendererEntry[]>()
-const initializing = new AsyncLocalStorage<ReadonlySet<RendererEntry>>()
+const initializing = new AsyncLocalStorage<RendererEntry>()
 const pendingCancellations = new Set<() => void>()
 const highlighterDisposers = new Set<() => void>()
+
+// Hooks can join an initialization started in a different async context.
+// Follow outstanding requests before adding an edge that would close a cycle.
+function requestRenderer(entry: RendererEntry): Promise<MarkdownRenderer> {
+  const caller = initializing.getStore()
+  if (caller?.dependencies && entry.dependencies) {
+    const reachable = new Set([entry])
+    for (const current of reachable) {
+      if (current === caller) {
+        return Promise.reject(new Error('Cannot initialize the same Markdown renderer from its configuration hook'))
+      }
+      for (const dependency of current.dependencies ?? []) reachable.add(dependency)
+    }
+    caller.dependencies.add(entry)
+  }
+  return entry.pending
+}
 
 export function disposeMdItInstance() {
   renderers.clear()
@@ -421,13 +438,7 @@ export function createMarkdownRenderer(
     entry.srcDir === srcDir && entry.base === base &&
     entry.logger === logger && entry.publicDir === publicDir
   )
-  const ancestors = initializing.getStore()
-  if (cached) {
-    if (cached.settling && ancestors?.has(cached)) {
-      return Promise.reject(new Error('Cannot initialize the same Markdown renderer from its configuration hook'))
-    }
-    return cached.pending
-  }
+  if (cached) return requestRenderer(cached)
 
   const currentEntries = entries
   let releaseHighlighter: (() => void) | undefined
@@ -445,12 +456,12 @@ export function createMarkdownRenderer(
     base,
     logger,
     publicDir,
-    settling: true,
+    dependencies: new Set(),
     pending: Promise.race([
       canceled,
       Promise.resolve().then(() => {
         assertCurrent()
-        return initializing.run(new Set([...(ancestors ?? []), entry]), () =>
+        return initializing.run(entry, () =>
           initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
             const release = () => {
               if (releaseHighlighter !== release) return
@@ -478,12 +489,12 @@ export function createMarkdownRenderer(
       releaseHighlighter?.()
       throw error
     }).finally(() => {
-      entry.settling = false
+      entry.dependencies = undefined
       pendingCancellations.delete(cancel)
     })
   }
   entries.push(entry)
-  return entry.pending
+  return requestRenderer(entry)
 }
 
 async function initializeMarkdownRenderer(

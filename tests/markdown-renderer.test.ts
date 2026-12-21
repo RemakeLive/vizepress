@@ -139,3 +139,41 @@ test('a deferred configuration callback can reuse the completed renderer', async
   assert.ok(deferredRenderer)
   assert.equal(await deferredRenderer, renderer)
 })
+
+test('independent renderer hooks reject cyclic waits and can retry', async (t) => {
+  t.after(disposeMdItInstance)
+  const timer = setTimeout(disposeMdItInstance, 2000)
+  t.after(() => clearTimeout(timer))
+  let cyclic = true
+  const first = {
+    highlight: () => '',
+    config: async () => {
+      if (cyclic) await createMarkdownRenderer('/docs', second)
+    }
+  }
+  const second = {
+    highlight: () => '',
+    config: async () => {
+      if (cyclic) await createMarkdownRenderer('/docs', first)
+    }
+  }
+  // Both entries are registered before either config hook runs.
+  const start = () => [first, second].map(options => createMarkdownRenderer('/docs', options))
+  await Promise.all(start().map(pending => assert.rejects(pending, /same Markdown renderer/)))
+  cyclic = false
+  const [a, b] = await Promise.all(start())
+  assert.notEqual(a, b)
+})
+
+test('a hook can join an independently started renderer without a cycle', async (t) => {
+  t.after(disposeMdItInstance)
+  const shared = { highlight: () => '' }
+  const pending = createMarkdownRenderer('/docs', shared)
+  await createMarkdownRenderer('/docs', {
+    highlight: () => '',
+    config: async () => {
+      assert.equal(createMarkdownRenderer('/docs', shared), pending)
+      await pending
+    }
+  })
+})
