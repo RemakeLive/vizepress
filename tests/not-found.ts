@@ -20,7 +20,7 @@ try {
       try {
         await mkdir(join(root, '.vizepress'))
         await mkdir(join(root, 'node_modules'))
-        await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'dir')
+        await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'junction')
         await writeFile(join(root, 'package.json'), '{"type":"module"}')
         await writeFile(join(root, '.vizepress/config.ts'),
           transformed
