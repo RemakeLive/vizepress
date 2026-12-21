@@ -1,3 +1,4 @@
+import { outputPath } from '../../libraries/outputPath.ts'
 import { buildSearchAssets } from '../plugins/localSearchPlugin.js'
 import { reuseShell } from '../../libraries/docs-incremental.ts'
 import { detach } from './content.ts'
@@ -319,9 +320,7 @@ export async function bundle(
       await pMap(
         files,
         async ({ name, body }) => {
-          const dest = path.resolve(dir, name)
-          if (!dest.startsWith(path.resolve(dir) + path.sep))
-            throw Error('Invalid bundle path')
+          const dest = outputPath(dir, name)
           if (path.dirname(dest) !== dir)
             await mkdir(path.dirname(dest), { recursive: true })
           await writeFile(dest, body)
@@ -355,7 +354,7 @@ export async function bundle(
       async (chunk) => {
         if (!chunk.fileName.endsWith('.js')) {
           const tempPath = path.resolve(config.tempDir, chunk.fileName)
-          const outPath = path.resolve(config.outDir, chunk.fileName)
+          const outPath = outputPath(config.outDir, chunk.fileName)
           if (relativeBase && chunk.fileName.endsWith('.css')) {
             // the server build emits sentinel-based url()s; rewrite them
             // relative to the css file's own location

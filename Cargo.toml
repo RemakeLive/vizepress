@@ -18,6 +18,11 @@ docs-markdown = { path = "crates/docs-markdown" }
 strip = true
 panic = "abort"
 
+# The Node host can recover from an unwinding addon error.
+[profile.addon]
+inherits = "release"
+panic = "unwind"
+
 [profile.wasm]
 inherits = "release"
 opt-level = "s"

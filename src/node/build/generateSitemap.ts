@@ -1,5 +1,5 @@
+import { outputPath } from '../../libraries/outputPath.ts'
 import fs from 'node:fs'
-import path from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
 import {
@@ -63,7 +63,7 @@ export async function generateSitemap(
   )
   items = (await siteConfig.sitemap?.transformItems?.(items)) || items
 
-  const sitemapPath = path.join(siteConfig.outDir, 'sitemap.xml')
+  const sitemapPath = outputPath(siteConfig.outDir, 'sitemap.xml')
   const sitemapStream = new SitemapStream(siteConfig.sitemap)
 
   items.forEach((item) => sitemapStream.write(item))
