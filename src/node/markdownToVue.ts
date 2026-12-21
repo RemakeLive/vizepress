@@ -187,6 +187,7 @@ export async function createMarkdownToVueRenderFn(
     // reset env before render; the include plugin fills `includes` and
     // exposes the include-expanded source as `env.src`
     const env: MarkdownEnv = {
+      projectRoot: siteConfig?.root ?? srcDir,
       path: file,
       relativePath,
       cleanUrls,

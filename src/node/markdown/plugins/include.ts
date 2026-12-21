@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { markdownDependency } from '../dependency.ts'
 
 import matter from 'gray-matter'
 import { replaceAsync, type MarkdownItAsync } from 'markdown-it-async'
@@ -96,9 +97,16 @@ async function processIncludes(
       ? path.join(srcDir, m1.slice(separatorRE.test(m1[1]) ? 2 : 1))
       : path.join(path.dirname(file), m1)
 
+    let canonical: string
+    try {
+      canonical = markdownDependency(srcDir, env, includePath)
+    } catch {
+      return fail('Invalid Markdown include path')
+    }
+
     // leave circular includes unexpanded — only repeats along the ancestor
     // chain are cycles, the same file may still be included by siblings
-    if (includePath === file || ancestors.includes(includePath)) return m
+    if (includePath === file || ancestors.includes(canonical)) return m
 
     // record the dependency before reading it, so that creating a missing
     // file is picked up by the watcher
@@ -106,7 +114,7 @@ async function processIncludes(
 
     let content: string
     try {
-      content = await readTextFile(includePath)
+      content = await readTextFile(canonical)
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
       if (code === 'ENOENT') {
@@ -171,7 +179,7 @@ async function processIncludes(
       env,
       options,
       logger,
-      [...ancestors, file],
+      [...ancestors, path.resolve(file), canonical],
       inFence
     )
 

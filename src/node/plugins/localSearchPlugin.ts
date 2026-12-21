@@ -171,6 +171,7 @@ async function createSearchPlugin(
     const file = slash(path.join(siteConfig.srcDir, page))
     const locale = localeOf(page)
     const env: MarkdownEnv = {
+      projectRoot: siteConfig.root,
       path: file,
       relativePath: page,
       cleanUrls: !!siteConfig.cleanUrls,

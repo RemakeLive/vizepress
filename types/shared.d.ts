@@ -545,6 +545,8 @@ export type AdditionalConfigLoader<ThemeConfig = any> = (
  * The environment object passed to `markdown-it` when rendering a page.
  */
 export interface MarkdownEnv {
+  /** Project directory approved by the caller for Markdown file imports. */
+  projectRoot?: string
   /**
    * The raw markdown content, with the frontmatter stripped.
    */

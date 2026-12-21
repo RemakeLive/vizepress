@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { markdownDependency } from '../dependency.ts'
 
 import type { MarkdownItAsync } from 'markdown-it-async'
 import type { RuleBlock } from 'markdown-it/lib/parser_block.mjs'
@@ -48,7 +49,7 @@ export function snippetPlugin(
 ) {
   md.block.ruler.before('fence', 'snippet', createSnippetParser(srcDir))
   const renderFence = md.renderer.rules.fence!
-  md.renderer.rules.fence = createSnippetRenderer(renderFence, options, logger)
+  md.renderer.rules.fence = createSnippetRenderer(renderFence, srcDir, options, logger)
 }
 
 function createSnippetParser(srcDir: string): RuleBlock {
@@ -179,6 +180,7 @@ function parseSnippetMeta(meta: string) {
 
 function createSnippetRenderer(
   renderFence: FenceRenderer,
+  srcDir: string,
   options: Options,
   logger: Pick<Logger, 'warn'>
 ): FenceRenderer {
@@ -193,7 +195,6 @@ function createSnippetRenderer(
     if (!src) return renderFence(...args)
 
     const { includes, relativePath } = (env ?? {}) as MarkdownEnv
-    includes?.push(src)
 
     const fail = (message: string): string => {
       if (!options.silent) throw new Error(message)
@@ -201,9 +202,17 @@ function createSnippetRenderer(
       return ''
     }
 
+    let canonical: string
+    try {
+      canonical = markdownDependency(srcDir, env, src)
+    } catch {
+      return fail('Invalid code snippet path')
+    }
+    includes?.push(src)
+
     let content: string
     try {
-      content = readTextFileSync(src)
+      content = readTextFileSync(canonical)
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code
       if (code === 'ENOENT') return fail(`Code snippet path not found: ${src}`)
