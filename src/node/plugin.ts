@@ -600,7 +600,7 @@ export async function createVizePressPlugin(
       pages: searchPages,
       compile: (src, file) => markdownToVue(src, file)
     }),
-    staticDataPlugin,
+    staticDataPlugin(siteConfig),
     await dynamicRoutesPlugin(siteConfig)
   ]
 }

@@ -134,3 +134,60 @@ test('a failed Vite restart leaves the live renderer available until final close
   }
   assert.equal(counts.disposed, 1)
 })
+
+test('replacement dev sites load unchanged data modules with the current Markdown labels', async (t) => {
+  const root = await site(t)
+  await mkdir(join(root, '.vizepress'))
+  const loader = `import { createContentLoader } from '@remakelive/vizepress'
+export default createContentLoader('news*.md', { render: true })`
+  await writeFile(join(root, 'news.data.ts'), loader)
+  await writeFile(join(root, 'control.data.ts'), loader)
+
+  for (const tipLabel of ['EarlierLabel', 'LaterLabel']) {
+    await writeFile(join(root, '.vizepress/config.ts'),
+      'export default ' + JSON.stringify({ markdown: { container: { tipLabel } } }))
+    await writeFile(join(root, 'news-' + tipLabel + '.md'), '::: tip\n' + tipLabel + ' item\n:::')
+    const server = await api.devSite({ root, port: 0 })
+    try {
+      const result = await server.transformRequest('/news.data.ts')
+      assert.ok(result)
+      assert.ok(result.code.includes(tipLabel + ' item'))
+      if (tipLabel === 'LaterLabel') {
+        const fresh = await server.transformRequest('/control.data.ts')
+        assert.ok(fresh)
+        assert.equal(result.code, fresh.code)
+        assert.doesNotMatch(result.code, /EarlierLabel<\/p>/)
+      }
+      assert.ok(result.code.includes(tipLabel + '</p>'))
+    } finally {
+      await server.close()
+    }
+  }
+})
+
+test('a loader first requested after another site starts uses its own site', async (t) => {
+  const first = await site(t)
+  const second = await site(t)
+  for (const [root, title] of [[first, 'One'], [second, 'Two']] as const) {
+    await writeFile(join(root, 'index.md'), '# ' + title)
+    await writeFile(join(root, 'pages.data.ts'),
+      `import { createContentLoader } from '@remakelive/vizepress'
+export default createContentLoader('index.md', { render: true })`)
+  }
+  const a = await api.devSite({ root: first, port: 0 })
+  try {
+    const b = await api.devSite({ root: second, port: 0 })
+    try {
+      const [left, right] = await Promise.all([
+        a.transformRequest('/pages.data.ts'),
+        b.transformRequest('/pages.data.ts')
+      ])
+      assert.match(left?.code ?? '', /One/)
+      assert.match(right?.code ?? '', /Two/)
+    } finally {
+      await b.close()
+    }
+  } finally {
+    await a.close()
+  }
+})
