@@ -156,7 +156,7 @@ export async function createVizePressPlugin(
       if (lastUpdated) await cacheAllGitTimestamps(srcDir)
       markdownToVue = await createMarkdownToVueRenderFn(
         srcDir,
-        markdown ?? {},
+        markdown,
         // the site base, not the vite base: the ssr build runs under the
         // sentinel, and one md singleton serves both builds
         site.base,

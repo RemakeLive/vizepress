@@ -363,7 +363,7 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
 // folds `locales.<index>.markdown` entries from the site config into
 // `MarkdownOptions.locales` so per-locale strings reach the renderer -
 // site config entries win over directly passed ones
-const defaultMarkdownOptions: MarkdownOptions = {}
+export const defaultMarkdownOptions: MarkdownOptions = Object.freeze({})
 let localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
 
 export function mergeMarkdownLocales(

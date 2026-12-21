@@ -1,4 +1,4 @@
-import { createServer as createViteServer, type ServerOptions } from 'vite'
+import { createServer as createViteServer, type ServerOptions, type ViteDevServer } from 'vite'
 
 import { normalizeSiteBase, resolveConfig, type SiteConfig } from './config.js'
 import { disposeSiteRenderers } from './markdown/markdown.js'
@@ -33,6 +33,7 @@ export async function createServer(
   if (typeof base === 'string') config.site.base = normalizeSiteBase(base)
 
   const release = retainSite(config)
+  let liveServer: ViteDevServer | undefined
   try {
     const plugins = await createVizePressPlugin(
       config,
@@ -42,7 +43,7 @@ export async function createServer(
       undefined,
       restartServer
     )
-    return await createViteServer({
+    liveServer = await createViteServer({
       root: config.srcDir,
       base: config.site.base,
       cacheDir: config.cacheDir,
@@ -51,14 +52,15 @@ export async function createServer(
         {
           name: 'vizepress:renderer-cleanup',
           configureServer(devServer) {
-            // Vite closes the old bundle during restart, while its replacement
-            // still uses this site's renderer. Release on actual server close.
+            // Vite passes a proxy and swaps the live server's config only on
+            // successful restart. A failed candidate closes with its own config.
+            const generation = devServer.config
             const close = devServer.close.bind(devServer)
             devServer.close = async () => {
               try {
                 await close()
               } finally {
-                release()
+                if (liveServer?.config === generation) release()
               }
             }
           }
@@ -68,6 +70,7 @@ export async function createServer(
       customLogger: config.logger,
       configFile: config.vite?.configFile
     })
+    return liveServer
   } catch (error) {
     release()
     throw error

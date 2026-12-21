@@ -12,6 +12,7 @@ import { createDebug } from 'obug'
 import type { SiteConfig } from './config.js'
 import {
   createSiteMarkdownRenderer,
+  defaultMarkdownOptions,
   type MarkdownOptions,
   type MarkdownRenderer
 } from './markdown/markdown.js'
@@ -109,7 +110,7 @@ function getResolutionCache(config: SiteConfig) {
 
 export async function createMarkdownToVueRenderFn(
   srcDir: string,
-  options: MarkdownOptions,
+  options: MarkdownOptions = defaultMarkdownOptions,
   base: string,
   includeLastUpdatedData: boolean,
   cleanUrls: boolean,

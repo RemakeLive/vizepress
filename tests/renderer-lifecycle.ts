@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
+import { MarkdownItAsync } from 'markdown-it-async'
 import { pathToFileURL } from 'node:url'
 
 const api: typeof import('../src/index.ts') = await import(
@@ -16,8 +17,8 @@ async function site(t: test.TestContext) {
     await rm(root, { recursive: true, force: true })
   })
   await mkdir(join(root, 'node_modules/@remakelive'), { recursive: true })
-  await symlink(resolve('.'), join(root, 'node_modules/@remakelive/vizepress'), 'dir')
-  await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'dir')
+  await symlink(resolve('.'), join(root, 'node_modules/@remakelive/vizepress'), 'junction')
+  await symlink(resolve('node_modules/vue'), join(root, 'node_modules/vue'), 'junction')
   await writeFile(join(root, 'package.json'), '{"type":"module"}')
   await writeFile(join(root, 'index.md'), '# Home')
   return root
@@ -51,19 +52,25 @@ test('a build leaves a standalone highlighter in progress', async (t) => {
   assert.equal(await result.value.renderAsync('Ready'), '<p>Ready</p>\n')
 })
 
-test('closing a programmatic server releases only its highlighter', async (t) => {
-  const root = await site(t)
-  const config = await api.resolveConfig(root)
-  let disposed = 0
+function trackHighlighters(config: Awaited<ReturnType<typeof api.resolveConfig>>) {
+  const counts = { setups: 0, disposed: 0 }
   config.markdown = {
     shikiSetup(highlighter) {
+      counts.setups++
       const dispose = highlighter.dispose.bind(highlighter)
       highlighter.dispose = () => {
-        disposed++
+        counts.disposed++
         dispose()
       }
     }
   }
+  return counts
+}
+
+test('closing a programmatic server releases only its highlighter', async (t) => {
+  const root = await site(t)
+  const config = await api.resolveConfig(root)
+  const counts = trackHighlighters(config)
   const standalone = await api.createMarkdownRenderer(
     config.srcDir, config.markdown, config.site.base, config.logger, config.publicDir
   )
@@ -71,15 +78,59 @@ test('closing a programmatic server releases only its highlighter', async (t) =>
     const server = await api.createServer(root, { middlewareMode: true }, undefined, config)
     try {
       if (i === 1) await server.restart()
-      assert.equal(disposed, i - 1)
+      assert.equal(counts.disposed, i - 1)
     } finally {
       await server.close()
     }
-    assert.equal(disposed, i)
+    assert.equal(counts.disposed, i)
     assert.equal(await api.createMarkdownRenderer(
       config.srcDir, config.markdown, config.site.base, config.logger, config.publicDir
     ), standalone)
   }
   api.disposeMdItInstance()
-  assert.equal(disposed, 3)
+  assert.equal(counts.disposed, 3)
+})
+
+test('a build shares the default Markdown renderer across compilers', async (t) => {
+  const root = await site(t)
+  const prototype: MarkdownItAsync = Object.getPrototypeOf(new MarkdownItAsync())
+  const use = t.mock.method(prototype, 'use')
+  await api.buildSite({ root })
+  assert.equal(new Set(use.mock.calls.map(call => call.this)).size, 1)
+})
+
+test('a failed Vite restart leaves the live renderer available until final close', async (t) => {
+  const root = await site(t)
+  const config = await api.resolveConfig(root)
+  const counts = trackHighlighters(config)
+  let attempts = 0
+  config.vite = {
+    plugins: [{
+      name: 'fail-first-restart',
+      configureServer() {
+        return () => {
+          if (++attempts === 2) throw new Error('Intentional restart failure')
+        }
+      }
+    }]
+  }
+  const server = await api.createServer(root, { middlewareMode: true }, undefined, config)
+  try {
+    const original = server.config
+    await server.restart()
+    assert.equal(attempts, 2)
+    assert.equal(server.config, original)
+    assert.equal(counts.disposed, 0)
+    await writeFile(join(root, 'after.md'), '# Still live\n\n~~~js\nconst answer = 42\n~~~')
+    const output = await server.transformRequest('/after.md')
+    assert.match(output?.code ?? '', /Still live/)
+    await server.restart()
+    assert.equal(attempts, 3)
+    assert.notEqual(server.config, original)
+    assert.equal(counts.setups, 1)
+    assert.equal(counts.disposed, 0)
+  } finally {
+    await server.close()
+  }
+  assert.equal(counts.disposed, 1)
 })
