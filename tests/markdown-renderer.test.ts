@@ -123,3 +123,19 @@ test('awaiting the same renderer inside a configuration hook rejects rather than
   const renderer = await createMarkdownRenderer('/docs', options)
   assert.equal(await renderer.renderAsync('Ready'), '<p>Ready</p>\n')
 })
+
+test('a deferred configuration callback can reuse the completed renderer', async (t) => {
+  t.after(disposeMdItInstance)
+  const resume = deferred()
+  const options = {
+    highlight: () => '',
+    config: () => {
+      deferredRenderer = resume.promise.then(() => createMarkdownRenderer('/docs', options))
+    }
+  }
+  let deferredRenderer: ReturnType<typeof createMarkdownRenderer> | undefined
+  const renderer = await createMarkdownRenderer('/docs', options)
+  resume.resolve()
+  assert.ok(deferredRenderer)
+  assert.equal(await deferredRenderer, renderer)
+})
