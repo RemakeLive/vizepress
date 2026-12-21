@@ -9,16 +9,19 @@ import { useLayout } from '../composables/layout'
 import VPDocAside from './VPDocAside.vue'
 import VPDocFooter from './VPDocFooter.vue'
 
-const { theme, site } = useData()
+const { theme, site, page } = useData()
 const route = useRoute()
 const { hasSidebar, hasAside, leftAside } = useLayout()
 
 const pageName = computed(() => {
   // the mount point is unknown at build time, so the class must come from
   // the site-relative path or ssr and hydration disagree
-  const path = isRelativeBase(site.value.base)
-    ? '/' + route.path.slice(runtimeBase().length)
-    : route.path
+  const relative = isRelativeBase(site.value.base)
+  const path = page.value.relativePath === '404.md'
+    ? (relative ? '/' : runtimeBase()) + '404'
+    : relative
+      ? '/' + route.path.slice(runtimeBase().length)
+      : route.path
   return path.replace(/[./]+/g, '_').replace(/_html$/, '')
 })
 </script>
