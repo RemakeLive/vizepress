@@ -106,11 +106,24 @@ export function createRouter(
   ) {
     if ((await router.onBeforePageLoad?.(href)) === false) return
 
+    // The mount override belongs only to the initial relative 404. Leaving
+    // it in place redirects later pages' relative links and heading anchors.
+    if (inBrowser && !initialLoad) {
+      document.head.querySelector('base[data-vp-404-base]')?.remove()
+    }
     const targetLoc = new URL(href, fakeHost)
     const pendingPath = (latestPendingPath = targetLoc.pathname)
 
     try {
-      let page = await loadPageModule(pendingPath)
+      // A static host can serve the rendered 404.md at any missing URL.
+      // Hydrate its component while keeping the requested location.
+      const custom404 =
+        inBrowser &&
+        initialLoad &&
+        document.getElementById('app')?.hasAttribute('data-vp-404')
+      const page = await loadPageModule(
+        custom404 ? runtimeBase() + '404.html' : pendingPath
+      )
       if (!page) throw new Error(`Page not found: ${pendingPath}`)
 
       if (latestPendingPath === pendingPath) {
@@ -152,7 +165,7 @@ export function createRouter(
               actualPathname += '.html'
             }
 
-            if (actualPathname !== targetLoc.pathname) {
+            if (!custom404 && actualPathname !== targetLoc.pathname) {
               targetLoc.pathname = actualPathname
               href = actualPathname + targetLoc.search + targetLoc.hash
               history.replaceState({}, '', href)

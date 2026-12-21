@@ -30,7 +30,7 @@ export async function detach(config: SiteConfig, meta?: Record<string, PageMeta>
   if (config.lastUpdated) await cacheAllGitTimestamps(config.srcDir)
   const compile = await createMarkdownToVueRenderFn(
     config.srcDir,
-    config.markdown ?? {},
+    config.markdown,
     config.site.base,
     !!config.lastUpdated,
     !!config.cleanUrls,

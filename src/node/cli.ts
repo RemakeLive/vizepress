@@ -6,7 +6,6 @@ import { createLogger } from 'vite'
 import {
   build,
   createServer,
-  disposeMdItInstance,
   resolveConfig,
   serve,
   type ServeOptions,
@@ -77,7 +76,6 @@ if (argv.version || argv.v) {
             logError(`failed to resolve config. error:`, err)
             return
           }
-          disposeMdItInstance()
           clearCache()
           await server.close()
           await createDevServer()
