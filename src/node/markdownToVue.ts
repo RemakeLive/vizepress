@@ -11,8 +11,8 @@ import { createDebug } from 'obug'
 
 import type { SiteConfig } from './config.js'
 import {
-  createMarkdownRenderer,
-  mergeMarkdownLocales,
+  createSiteMarkdownRenderer,
+  defaultMarkdownOptions,
   type MarkdownOptions,
   type MarkdownRenderer
 } from './markdown/markdown.js'
@@ -110,19 +110,13 @@ function getResolutionCache(config: SiteConfig) {
 
 export async function createMarkdownToVueRenderFn(
   srcDir: string,
-  options: MarkdownOptions,
+  options: MarkdownOptions = defaultMarkdownOptions,
   base: string,
   includeLastUpdatedData: boolean,
   cleanUrls: boolean,
   siteConfig: SiteConfig
 ) {
-  const md = await createMarkdownRenderer(
-    srcDir,
-    mergeMarkdownLocales(options, siteConfig?.site.locales),
-    base,
-    siteConfig?.logger,
-    siteConfig?.publicDir
-  )
+  const md = await createSiteMarkdownRenderer(siteConfig, { srcDir, options, base })
 
   const native =
     base.startsWith('/') &&

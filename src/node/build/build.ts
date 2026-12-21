@@ -7,7 +7,7 @@ import { renderPool } from '../../libraries/docs-ssr.ts'
 import { sanitizeFileName, type SSGContext } from '../shared.js'
 import { count, startSpan, measure, flushProfile } from '../profile.js'
 import { exportMarkdown } from './exports.js'
-import { disposeMdItInstance } from '../markdown/markdown.js'
+import { disposeSiteRenderers } from '../markdown/markdown.js'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import {
@@ -175,7 +175,7 @@ export async function build(
   } finally {
     siteConfig.outDir = destination
     clearCache()
-    disposeMdItInstance()
+    disposeSiteRenderers(siteConfig)
     await rm(staging, { recursive: true, force: true })
   }
   flushProfile()

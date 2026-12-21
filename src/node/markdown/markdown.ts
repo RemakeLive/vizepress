@@ -1,4 +1,6 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 
 import {
   componentPlugin,
@@ -39,6 +41,7 @@ import type {
   ThemeRegistrationAny
 } from 'shiki'
 import type { Logger } from 'vite'
+import type { SiteConfig } from '../siteConfig.js'
 
 import type {
   Awaitable,
@@ -360,43 +363,228 @@ export interface MarkdownOptions extends MarkdownItAsyncOptions {
 // folds `locales.<index>.markdown` entries from the site config into
 // `MarkdownOptions.locales` so per-locale strings reach the renderer -
 // site config entries win over directly passed ones
+export const defaultMarkdownOptions: MarkdownOptions = Object.freeze({})
+let localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
+
 export function mergeMarkdownLocales(
   options: MarkdownOptions = {},
   locales?: LocaleConfig
 ): MarkdownOptions {
-  const entries = Object.entries(locales ?? {}).filter(([, l]) => l?.markdown)
+  if (!locales) return options
+  let byLocale = localeMerges.get(options)
+  const cached = byLocale?.get(locales)
+  const entries = Object.entries(locales).filter(([, l]) => l?.markdown)
   if (!entries.length) return options
   const merged = { ...options.locales }
   for (const [index, { markdown }] of entries) {
     merged[index] = { ...merged[index], ...markdown }
   }
-  return { ...options, locales: merged }
+  const result = { ...options, locales: merged }
+  if (cached && isDeepStrictEqual(cached, result)) return cached
+  // Locale overrides are data-only. Snapshot them so in-place edits don't
+  // mutate the comparison baseline of a renderer that already read them.
+  result.locales = structuredClone(merged)
+  if (!byLocale) localeMerges.set(options, (byLocale = new WeakMap()))
+  byLocale.set(locales, result)
+  return result
 }
 
-let md: MarkdownRenderer | undefined
-let _disposeHighlighter: (() => void) | undefined
+interface RendererEntry {
+  srcDir: string
+  base: string
+  logger: Pick<Logger, 'warn'>
+  publicDir: string
+  pending: Promise<MarkdownRenderer>
+  dependencies?: Set<RendererEntry>
+}
+class RendererCache {
+  renderers = new Map<MarkdownOptions, RendererEntry[]>()
+  pendingCancellations = new Set<() => void>()
+  highlighterDisposers = new Set<() => void>()
 
-export function disposeMdItInstance() {
-  if (md) {
-    md = undefined
-    _disposeHighlighter?.()
+  dispose() {
+    this.renderers.clear()
+    for (const cancel of this.pendingCancellations) cancel()
+    this.pendingCancellations.clear()
+    for (const dispose of this.highlighterDisposers) dispose()
+    this.highlighterDisposers.clear()
   }
 }
 
+const initializing = new AsyncLocalStorage<RendererEntry>()
+const standalone = new RendererCache()
+const sites = new Map<SiteConfig, RendererCache>()
+
+// A hook can start another renderer without waiting for it. Native await
+// observes a Promise subclass through then(), so track the consuming hook
+// here, keeping one shared promise per entry and ordinary promises for chains.
+class RendererPromise extends Promise<MarkdownRenderer> {
+  #entry: RendererEntry
+
+  constructor(entry: RendererEntry) {
+    super(resolve => resolve(entry.pending))
+    this.#entry = entry
+  }
+
+  static override get [Symbol.species]() {
+    return Promise
+  }
+
+  override then<T = MarkdownRenderer, U = never>(
+    fulfilled?: ((renderer: MarkdownRenderer) => T | PromiseLike<T>) | null,
+    rejected?: ((error: unknown) => U | PromiseLike<U>) | null
+  ): Promise<T | U> {
+    const caller = initializing.getStore()
+    const entry = this.#entry
+    if (caller?.dependencies && entry.dependencies) {
+      const reachable = new Set([entry])
+      for (const current of reachable) {
+        if (current === caller) {
+          const error = new Error('Cannot initialize the same Markdown renderer from its configuration hook')
+          return Promise.reject<MarkdownRenderer>(error).then(fulfilled, rejected)
+        }
+        for (const dependency of current.dependencies ?? []) reachable.add(dependency)
+      }
+      caller.dependencies.add(entry)
+    }
+    return super.then(fulfilled, rejected)
+  }
+}
+
+export function disposeMdItInstance() {
+  localeMerges = new WeakMap()
+  standalone.dispose()
+  for (const cache of sites.values()) cache.dispose()
+  sites.clear()
+}
+
+export function disposeSiteRenderers(config: SiteConfig) {
+  const cache = sites.get(config)
+  sites.delete(config)
+  cache?.dispose()
+}
+
+export function createSiteMarkdownRenderer(
+  config: SiteConfig,
+  {
+    publicDir = config.publicDir,
+    options = config.markdown ?? defaultMarkdownOptions,
+    srcDir = config.srcDir,
+    base = config.site.base
+  }: { publicDir?: string; options?: MarkdownOptions; srcDir?: string; base?: string } = {}
+) {
+  let cache = sites.get(config)
+  if (!cache) sites.set(config, (cache = new RendererCache()))
+  return getRenderer(
+    cache,
+    srcDir,
+    mergeMarkdownLocales(options, config.site.locales),
+    base,
+    config.logger,
+    publicDir
+  )
+}
+
 /**
+ * A configuration hook can start a background renderer and leave its promise
+ * for another caller. Awaiting a pending renderer or attaching a promise chain
+ * inside the hook counts as a dependency for cycle detection.
  * @experimental
  */
-export async function createMarkdownRenderer(
+export function createMarkdownRenderer(
   srcDir: string,
-  options: MarkdownOptions = {},
+  options: MarkdownOptions = defaultMarkdownOptions,
   base = '/',
   logger: Pick<Logger, 'warn'> = console,
-  publicDir?: string
+  publicDir = path.resolve(srcDir, 'public')
 ): Promise<MarkdownRenderer> {
-  if (md) return md
+  return getRenderer(standalone, srcDir, options, base, logger, publicDir)
+}
 
-  publicDir ??= path.resolve(srcDir, 'public')
+function getRenderer(
+  cache: RendererCache,
+  srcDir: string,
+  options: MarkdownOptions,
+  base: string,
+  logger: Pick<Logger, 'warn'> = console,
+  publicDir = path.resolve(srcDir, 'public')
+): Promise<MarkdownRenderer> {
+  const { renderers, pendingCancellations, highlighterDisposers } = cache
+  let entries = renderers.get(options)
+  if (!entries) renderers.set(options, (entries = []))
+  const cached = entries.find((entry) =>
+    entry.srcDir === srcDir && entry.base === base &&
+    entry.logger === logger && entry.publicDir === publicDir
+  )
+  if (cached) return cached.pending
 
+  const currentEntries = entries
+  let releaseHighlighter: (() => void) | undefined
+  const disposed = () => new Error('Markdown renderer initialization was disposed')
+  let cancel!: () => void
+  const canceled = new Promise<never>((_, reject) => {
+    cancel = () => reject(disposed())
+  })
+  pendingCancellations.add(cancel)
+  const assertCurrent = () => {
+    if (renderers.get(options) !== currentEntries) throw disposed()
+  }
+  const entry: RendererEntry = {
+    srcDir,
+    base,
+    logger,
+    publicDir,
+    dependencies: new Set(),
+    pending: Promise.race([
+      canceled,
+      Promise.resolve().then(() => {
+        assertCurrent()
+        return initializing.run(entry, () =>
+          initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
+            const release = () => {
+              if (releaseHighlighter !== release) return
+              releaseHighlighter = undefined
+              highlighterDisposers.delete(release)
+              dispose()
+            }
+            releaseHighlighter = release
+            if (renderers.get(options) !== currentEntries) {
+              release()
+              throw disposed()
+            }
+            highlighterDisposers.add(release)
+          }, assertCurrent)
+        )
+      })
+    ]).then((renderer) => {
+      assertCurrent()
+      return renderer
+    }).catch((error) => {
+      currentEntries.splice(currentEntries.indexOf(entry), 1)
+      if (!currentEntries.length && renderers.get(options) === currentEntries) {
+        renderers.delete(options)
+      }
+      releaseHighlighter?.()
+      throw error
+    }).finally(() => {
+      entry.dependencies = undefined
+      pendingCancellations.delete(cancel)
+    })
+  }
+  entry.pending = new RendererPromise(entry)
+  entries.push(entry)
+  return entry.pending
+}
+
+async function initializeMarkdownRenderer(
+  srcDir: string,
+  options: MarkdownOptions,
+  base: string,
+  logger: Pick<Logger, 'warn'>,
+  publicDir: string,
+  registerHighlighter: (dispose: () => void) => void,
+  assertCurrent: () => void
+): Promise<MarkdownRenderer> {
   const theme = options.theme ?? { light: 'github-light', dark: 'github-dark' }
   const codeCopyButton = {
     tooltipText: options.codeCopyButton?.tooltipText || options.codeCopyButtonTitle || 'Copy code',
@@ -407,15 +595,16 @@ export async function createMarkdownRenderer(
     ? [options.highlight, () => {}]
     : await createHighlighter(theme, options, logger)
 
-  _disposeHighlighter = dispose
+  registerHighlighter(dispose)
 
-  md = new MarkdownItAsync({ html: true, linkify: true, highlight, ...options })
+  const md = new MarkdownItAsync({ html: true, linkify: true, highlight, ...options })
 
   md.linkify.set({ fuzzyLink: false })
   restoreEntities(md)
 
   if (options.preConfig) {
     await options.preConfig(md)
+    assertCurrent()
   }
 
   const slugify =
@@ -559,8 +748,10 @@ export async function createMarkdownRenderer(
   // pass an empty options object to gray-matter, otherwise it would memoize
   // the results in an unbounded cache, where the key is the full file content.
   // https://github.com/jonschlinkert/gray-matter/blob/310f9349381775d10a221cef903989eb5acc8843/index.js#L44-L47
-  ;(options.frontmatter ??= {}).grayMatterOptions ??= {}
-  frontmatterPlugin(md, options.frontmatter)
+  frontmatterPlugin(md, {
+    ...options.frontmatter,
+    grayMatterOptions: options.frontmatter?.grayMatterOptions ?? {}
+  })
   if (options.headers) {
     headersPlugin(md, {
       level: [2, 3, 4, 5, 6],
@@ -591,6 +782,7 @@ export async function createMarkdownRenderer(
   // apply user config
   if (options.config) {
     await options.config(md)
+    assertCurrent()
   }
 
   return md

@@ -4,7 +4,14 @@ export * from './config.js'
 export * from './contentLoader.js'
 export type { DefaultTheme } from './defaultTheme.js'
 export * from './init/init.js'
-export * from './markdown/markdown.js'
+export {
+  createMarkdownRenderer,
+  disposeMdItInstance,
+  mergeMarkdownLocales,
+  type MarkdownOptions,
+  type MarkdownRenderer,
+  type ThemeOptions
+} from './markdown/markdown.js'
 export {
   defineRoutes,
   type ResolvedRouteConfig,

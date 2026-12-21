@@ -5,11 +5,8 @@ import matter from 'gray-matter'
 import pMap from 'p-map'
 import { normalizePath } from 'vite'
 
-import { loaderContext } from './loaderContext.js'
-import {
-  createMarkdownRenderer,
-  mergeMarkdownLocales
-} from './markdown/markdown.js'
+import { loaderContext, loaderSite } from './loaderContext.js'
+import { createSiteMarkdownRenderer } from './markdown/markdown.js'
 import { getLocaleForPath, type Awaitable, type MarkdownEnv } from './shared.js'
 import { readTextFile } from './utils/fs.js'
 import { glob, normalizeGlob, type GlobOptions } from './utils/glob.js'
@@ -83,7 +80,7 @@ export function createContentLoader<T = ContentData[]>(
   watch: string | string[],
   options: ContentOptions<T> = {}
 ) {
-  const config = loaderContext.VITEPRESS_CONFIG
+  const config = loaderSite.getStore() ?? loaderContext.VITEPRESS_CONFIG
   if (!config) {
     throw new Error(
       'content loader invoked without an active VizePress process, ' +
@@ -106,13 +103,7 @@ export function createContentLoader<T = ContentData[]>(
         ...options.globOptions
       })
 
-      const md = await createMarkdownRenderer(
-        config.srcDir,
-        mergeMarkdownLocales(config.markdown, config.site.locales),
-        config.site.base,
-        config.logger,
-        config.publicDir
-      )
+      const md = await createSiteMarkdownRenderer(config)
 
       const raw = await pMap(
         files,

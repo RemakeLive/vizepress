@@ -67,7 +67,7 @@
     "test:404": "npm run build && node tests/not-found.ts",
     "test:browsers": "npm run build && node dist/cli.js build examples/showcase && node tests/browser.ts",
     "example": "npm run build && node dist/cli.js dev examples/showcase",
-    "test:compat": "npm run build && node scripts/compat.ts",
+    "test:compat": "npm run build && node tests/renderer-lifecycle.ts && node scripts/compat.ts",
     "native:build": "node bench/build-native.ts",
     "test:search": "npm run build && node tests/search-parity.ts",
     "test:libraries": "npm run build && npm run native:build && node tests/build-libraries.ts",
