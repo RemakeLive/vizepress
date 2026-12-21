@@ -18,7 +18,7 @@ import { queryAssets } from '../native.js'
 import { count, startSpan, measure } from '../profile.js'
 import type { SiteConfig } from '../config.js'
 import type { DefaultTheme } from '../defaultTheme.js'
-import { createMarkdownRenderer, mergeMarkdownLocales } from '../markdown/markdown.js'
+import { createSiteMarkdownRenderer } from '../markdown/markdown.js'
 import {
   getLocaleForPath,
   slash,
@@ -111,7 +111,7 @@ async function createSearchPlugin(
     }
   }
   const options = search.options ?? {}
-  let md: Awaited<ReturnType<typeof createMarkdownRenderer>>
+  let md: Awaited<ReturnType<typeof createSiteMarkdownRenderer>>
   let server: ViteDevServer | undefined
   let pending = Promise.resolve()
   let version = 0
@@ -343,13 +343,7 @@ async function createSearchPlugin(
     }
   }
   async function renderer(publicDir: string) {
-    return createMarkdownRenderer(
-      siteConfig.srcDir,
-      mergeMarkdownLocales(siteConfig.markdown, siteConfig.site.locales),
-      siteConfig.site.base,
-      siteConfig.logger,
-      publicDir,
-    )
+    return createSiteMarkdownRenderer(siteConfig, { publicDir })
   }
   if (output) {
     deferred = true

@@ -223,3 +223,12 @@ test('background warmup can wait for the hook that started it', async (t) => {
   assert.equal(renderer, await createMarkdownRenderer('/docs', second))
   assert.equal(await warmup.then(() => 'ready').finally(() => {}), 'ready')
 })
+
+test('customizing omitted locale options leaves renderer defaults untouched', async (t) => {
+  t.after(disposeMdItInstance)
+  const options = mergeMarkdownLocales()
+  options.html = false
+  assert.equal(mergeMarkdownLocales().html, undefined)
+  const renderer = await createMarkdownRenderer('/other')
+  assert.equal(await renderer.renderAsync('<b>ok</b>'), '<p><b>ok</b></p>\n')
+})

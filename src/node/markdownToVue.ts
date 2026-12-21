@@ -11,8 +11,7 @@ import { createDebug } from 'obug'
 
 import type { SiteConfig } from './config.js'
 import {
-  createMarkdownRenderer,
-  mergeMarkdownLocales,
+  createSiteMarkdownRenderer,
   type MarkdownOptions,
   type MarkdownRenderer
 } from './markdown/markdown.js'
@@ -116,13 +115,7 @@ export async function createMarkdownToVueRenderFn(
   cleanUrls: boolean,
   siteConfig: SiteConfig
 ) {
-  const md = await createMarkdownRenderer(
-    srcDir,
-    mergeMarkdownLocales(options, siteConfig?.site.locales),
-    base,
-    siteConfig?.logger,
-    siteConfig?.publicDir
-  )
+  const md = await createSiteMarkdownRenderer(siteConfig, { srcDir, options, base })
 
   const native =
     base.startsWith('/') &&

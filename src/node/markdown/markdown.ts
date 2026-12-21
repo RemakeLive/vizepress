@@ -41,6 +41,7 @@ import type {
   ThemeRegistrationAny
 } from 'shiki'
 import type { Logger } from 'vite'
+import type { SiteConfig } from '../siteConfig.js'
 
 import type {
   Awaitable,
@@ -366,7 +367,7 @@ const defaultMarkdownOptions: MarkdownOptions = {}
 let localeMerges = new WeakMap<MarkdownOptions, WeakMap<LocaleConfig, MarkdownOptions>>()
 
 export function mergeMarkdownLocales(
-  options: MarkdownOptions = defaultMarkdownOptions,
+  options: MarkdownOptions = {},
   locales?: LocaleConfig
 ): MarkdownOptions {
   if (!locales) return options
@@ -396,10 +397,23 @@ interface RendererEntry {
   pending: Promise<MarkdownRenderer>
   dependencies?: Set<RendererEntry>
 }
-const renderers = new Map<MarkdownOptions, RendererEntry[]>()
+class RendererCache {
+  renderers = new Map<MarkdownOptions, RendererEntry[]>()
+  pendingCancellations = new Set<() => void>()
+  highlighterDisposers = new Set<() => void>()
+
+  dispose() {
+    this.renderers.clear()
+    for (const cancel of this.pendingCancellations) cancel()
+    this.pendingCancellations.clear()
+    for (const dispose of this.highlighterDisposers) dispose()
+    this.highlighterDisposers.clear()
+  }
+}
+
 const initializing = new AsyncLocalStorage<RendererEntry>()
-const pendingCancellations = new Set<() => void>()
-const highlighterDisposers = new Set<() => void>()
+const standalone = new RendererCache()
+const sites = new Map<SiteConfig, RendererCache>()
 
 // A hook can start another renderer without waiting for it. Native await
 // observes a Promise subclass through then(), so track the consuming hook
@@ -439,11 +453,36 @@ class RendererPromise extends Promise<MarkdownRenderer> {
 
 export function disposeMdItInstance() {
   localeMerges = new WeakMap()
-  renderers.clear()
-  for (const cancel of pendingCancellations) cancel()
-  pendingCancellations.clear()
-  for (const dispose of highlighterDisposers) dispose()
-  highlighterDisposers.clear()
+  standalone.dispose()
+  for (const cache of sites.values()) cache.dispose()
+  sites.clear()
+}
+
+export function disposeSiteRenderers(config: SiteConfig) {
+  const cache = sites.get(config)
+  sites.delete(config)
+  cache?.dispose()
+}
+
+export function createSiteMarkdownRenderer(
+  config: SiteConfig,
+  {
+    publicDir = config.publicDir,
+    options = config.markdown ?? defaultMarkdownOptions,
+    srcDir = config.srcDir,
+    base = config.site.base
+  }: { publicDir?: string; options?: MarkdownOptions; srcDir?: string; base?: string } = {}
+) {
+  let cache = sites.get(config)
+  if (!cache) sites.set(config, (cache = new RendererCache()))
+  return getRenderer(
+    cache,
+    srcDir,
+    mergeMarkdownLocales(options, config.site.locales),
+    base,
+    config.logger,
+    publicDir
+  )
 }
 
 /**
@@ -459,6 +498,18 @@ export function createMarkdownRenderer(
   logger: Pick<Logger, 'warn'> = console,
   publicDir = path.resolve(srcDir, 'public')
 ): Promise<MarkdownRenderer> {
+  return getRenderer(standalone, srcDir, options, base, logger, publicDir)
+}
+
+function getRenderer(
+  cache: RendererCache,
+  srcDir: string,
+  options: MarkdownOptions,
+  base: string,
+  logger: Pick<Logger, 'warn'> = console,
+  publicDir = path.resolve(srcDir, 'public')
+): Promise<MarkdownRenderer> {
+  const { renderers, pendingCancellations, highlighterDisposers } = cache
   let entries = renderers.get(options)
   if (!entries) renderers.set(options, (entries = []))
   const cached = entries.find((entry) =>
