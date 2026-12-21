@@ -415,17 +415,19 @@ export function createMarkdownRenderer(
     logger,
     publicDir,
     pending: initializeMarkdownRenderer(srcDir, options, base, logger, publicDir, (dispose) => {
-      if (renderers.get(options) === currentEntries) {
-        releaseHighlighter = dispose
-        highlighterDisposers.add(dispose)
-      } else {
-        dispose()
+      releaseHighlighter = dispose
+      if (renderers.get(options) !== currentEntries) {
+        throw new Error('Markdown renderer initialization was disposed')
       }
+    }).then((renderer) => {
+      if (renderers.get(options) !== currentEntries) {
+        throw new Error('Markdown renderer initialization was disposed')
+      }
+      if (releaseHighlighter) highlighterDisposers.add(releaseHighlighter)
+      return renderer
     }).catch((error) => {
       currentEntries.splice(currentEntries.indexOf(entry), 1)
-      if (releaseHighlighter && highlighterDisposers.delete(releaseHighlighter)) {
-        releaseHighlighter()
-      }
+      releaseHighlighter?.()
       throw error
     })
   }
