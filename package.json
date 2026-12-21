@@ -69,9 +69,9 @@
     "example": "npm run build && node dist/cli.js dev examples/showcase",
     "test:compat": "npm run build && node scripts/compat.ts",
     "native:build": "node bench/build-native.ts",
-    "test:search": "node tests/search-parity.ts",
+    "test:search": "npm run build && node tests/search-parity.ts",
     "test:libraries": "npm run build && npm run native:build && node tests/build-libraries.ts",
-    "test:native": "cargo test --locked --workspace && npm run native:build && npm run build && node tests/search-parity.ts --native",
+    "test:native": "cargo test --locked --workspace && npm run native:build && npm run build && node tests/native-addon.ts && node tests/search-parity.ts --native",
     "bench:check": "tsc -p bench/tsconfig.json",
     "bench:native": "node bench/suite.ts",
     "verify": "npm run check && npm test && npm run test:compat && npm run test:pack && npm run test:search && node tests/not-found.ts && node dist/cli.js build examples/showcase && node tests/browser.ts chromium"

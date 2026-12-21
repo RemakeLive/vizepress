@@ -36,7 +36,11 @@ The site is in `examples/showcase/.vizepress/dist/`. Preview listens on [http://
 
 ## Create a site
 
-Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in an empty project directory. Keep the archive compressed. From that directory, verify the download and install it as a local file.
+Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in an empty project directory. Keep the archive compressed. The first alpha predates build attestations. Its checksum detects corruption but cannot authenticate the publisher.
+
+For [releases](https://github.com/RemakeLive/vizepress/releases) with build provenance, use the commands in the release notes for your version. Run both the checksum check and `gh attestation verify` with an authenticated GitHub CLI before installing. Stop if either check fails. See [Verify archive provenance](RELEASING.md#verify-archive-provenance) for details.
+
+For the first alpha only, check the download and install it as a local file from that directory.
 
 ```sh
 sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
