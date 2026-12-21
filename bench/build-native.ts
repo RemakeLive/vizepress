@@ -7,10 +7,13 @@ const lib =
       ? 'libdocs_node.dylib'
       : 'libdocs_node.so'
 const flags = ['build', '--locked', '--target-dir', 'target']
-execFileSync('cargo', [...flags, '-p', 'docs-node', '-p', 'docs-cli', '--release'], {
+execFileSync('cargo', [...flags, '-p', 'docs-cli', '--release'], {
   stdio: 'inherit',
 })
-copyFileSync('target/release/' + lib, 'target/release/docs.node')
+execFileSync('cargo', [...flags, '-p', 'docs-node', '--profile', 'addon'], {
+  stdio: 'inherit',
+})
+copyFileSync('target/addon/' + lib, 'target/release/docs.node')
 execFileSync(
   'cargo',
   [
