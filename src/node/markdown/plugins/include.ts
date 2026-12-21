@@ -111,6 +111,7 @@ async function processIncludes(
     // record the dependency before reading it, so that creating a missing
     // file is picked up by the watcher
     env.includes!.push(slash(includePath))
+    if (canonical !== path.resolve(includePath)) env.includes!.push(slash(canonical))
 
     let content: string
     try {

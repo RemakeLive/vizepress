@@ -45,6 +45,7 @@ interface IndexObject {
 }
 
 interface SearchSource {
+  watchMissing?: (file: string) => boolean
   ssr: boolean
   pages?: Map<string, { raw: string; result: MarkdownCompileResult }>
   compile: (raw: string, path: string) => Promise<MarkdownCompileResult>
@@ -237,7 +238,10 @@ async function createSearchPlugin(
       return
     } finally {
       entry.includes.push(...(env.includes ?? []))
-      if (server && entry.includes.length) server.watcher.add(entry.includes)
+      if (server && entry.includes.length) {
+        const files = entry.includes.filter((file) => !source?.watchMissing?.(file))
+        if (files.length) server.watcher.add(files)
+      }
     }
     if (!html) {
       if (key) disk?.set('records:' + page, key, entry, entry.includes)

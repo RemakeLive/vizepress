@@ -10,6 +10,8 @@ export function markdownDependency(
   target: string
 ) {
   const root = env.projectRoot ?? srcDir
-  const { canonical } = sourcePath(root, path.resolve(target))
+  const { canonical } = sourcePath(root, path.resolve(target), {
+    watchMissingLinks: true
+  })
   return canonical
 }

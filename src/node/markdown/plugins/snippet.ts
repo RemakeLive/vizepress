@@ -209,6 +209,7 @@ function createSnippetRenderer(
       return fail('Invalid code snippet path')
     }
     includes?.push(src)
+    if (canonical !== path.resolve(src)) includes?.push(canonical)
 
     let content: string
     try {
