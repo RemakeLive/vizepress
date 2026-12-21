@@ -1,10 +1,14 @@
 import { hash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, realpathSync } from 'node:fs'
+import { isAbsolute, join, sep } from 'node:path'
 import type { Rolldown } from 'vite'
 import { BuildCache } from '../../libraries/docs-cache.ts'
+import { sourcePath } from '../utils/sourcePath.ts'
 import type { SiteConfig } from '../config.ts'
 import { count } from '../profile.ts'
+
+const distribution = join(import.meta.dirname, '../..')
+const bundleRoots = [distribution, join(distribution, '../node_modules')]
 
 const active = new WeakMap<SiteConfig, BuildCache>()
 export function checkpoint(config: SiteConfig) {
@@ -30,7 +34,9 @@ export async function openCache(config: SiteConfig) {
         : []
     const key = JSON.stringify(
       [
-        'v6',
+        'v7',
+        config.root,
+        realpathSync(config.root),
         process.env.VIZEDOCS_MANIFEST,
         config.metaChunk,
         config.vue,
@@ -69,6 +75,23 @@ export async function openCache(config: SiteConfig) {
       join(config.cacheDir, 'vizedocs-v1.bin'),
       hash('sha256', key),
       globals,
+      (file, owners) => {
+        if (!isAbsolute(file)) return
+        try {
+          return sourcePath(config.root, file, { watchMissingLinks: true }).canonical
+        } catch {
+          // Only the bundle can depend on the installed runtime and its packages.
+          for (const id of owners) if (id !== 'shell:client' && id !== 'shell:server') return
+          for (const root of bundleRoots) {
+            if (!file.startsWith(root + sep)) continue
+            try {
+              return sourcePath(root, file, { watchMissingLinks: true }).canonical
+            } catch {
+              return
+            }
+          }
+        }
+      },
     )
     active.set(config, cache)
     return cache
