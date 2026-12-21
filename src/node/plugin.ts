@@ -3,7 +3,8 @@ import { compactBlocks } from '../libraries/docs-static.ts'
 import { checkpoint } from './build/cache.ts'
 import { insertBlocks, type PreparedPages } from './staticPage.js'
 import { documentationCompiler } from './vize.js'
-import { existsSync, unwatchFile, watchFile, type Stats } from 'node:fs'
+import { missingDependencies } from './markdown/missingDependencies.ts'
+import { realpathSync } from 'node:fs'
 import path from 'node:path'
 
 import { exactRegex } from '@rolldown/pluginutils'
@@ -16,8 +17,7 @@ import {
   type Plugin,
   type ResolvedConfig,
   type Rolldown,
-  type UserConfig,
-  type ViteDevServer
+  type UserConfig
 } from 'vite'
 
 import {
@@ -115,6 +115,16 @@ export async function createVizePressPlugin(
     cleanUrls
   } = siteConfig
 
+  // Bundlers may canonicalize page IDs. Keep Markdown and local search
+  // keyed by the configured source path while Vite retains its module ID.
+  const physicalRoot = normalizePath(realpathSync(siteConfig.root))
+  function pageId(id: string) {
+    if (physicalRoot === siteConfig.root || id.startsWith(siteConfig.root + '/')) return id
+    if (!id.startsWith(physicalRoot + '/')) return id
+    const logical = siteConfig.root + id.slice(physicalRoot.length)
+    return logical.startsWith(srcDir + '/') ? logical : id
+  }
+
   let markdownToVue: Awaited<ReturnType<typeof createMarkdownToVueRenderFn>>
   const searchPages =
     !ssr && siteConfig.site.themeConfig?.search?.provider === 'local'
@@ -143,25 +153,8 @@ export async function createVizePressPlugin(
   let siteData = site
   let allDeadLinks: MarkdownCompileResult['deadLinks'] = []
   let config: ResolvedConfig
-  let watcher: ViteDevServer['watcher'] | undefined
-  const pending = new Map<string, (stats: Stats) => void>()
-  let importerMap: Record<string, Set<string> | undefined> = {}
-
-  // Vite resolves addWatchFile entries as imports in dev. Until the target
-  // exists, share a file-specific creation watch between pages and search.
-  function watchMissing(file: string) {
-    if (!watcher || existsSync(file)) return false
-    if (!pending.has(file)) {
-      const created = (stats: Stats) => {
-        if (!stats.isFile() || !pending.delete(file)) return
-        unwatchFile(file, created)
-        watcher?.emit('add', file, stats)
-      }
-      pending.set(file, created)
-      watchFile(file, { persistent: false, interval: 500 }, created)
-    }
-    return true
-  }
+  let missing: ReturnType<typeof missingDependencies> | undefined
+  const importerMap: Record<string, Set<string> | undefined> = {}
 
   const vizePressPlugin: Plugin = {
     // Existing plugins locate this hook by its original name.
@@ -287,12 +280,14 @@ export async function createVizePressPlugin(
           const watchIncludes = (files: string[] = []) => {
             files.forEach((i) => {
               ;(importerMap[slash(i)] ??= new Set()).add(slash(id))
-              if (!watchMissing(i)) this.addWatchFile(i)
             })
+            const existing = missing?.update('page:' + slash(id), files) ?? files
+            for (const file of existing) this.addWatchFile(file)
           }
 
           // transform .md files into vueSrc so Vize can compile it
-          const result = await markdownToVue(code, id).catch(
+          const sourceId = pageId(id)
+          const result = await markdownToVue(code, sourceId).catch(
             (e: { includes?: string[] }) => {
               // watch the files the failed render did reach, so that creating a
               // missing snippet or include recovers the page
@@ -302,7 +297,7 @@ export async function createVizePressPlugin(
           )
           const { vueSrc, deadLinks, includes, pageData, source } = result
           if (config.command === 'build') {
-            searchPages?.set(slash(path.relative(srcDir, id)), {
+            searchPages?.set(slash(path.relative(srcDir, sourceId)), {
               raw: code,
               result
             })
@@ -377,12 +372,12 @@ export async function createVizePressPlugin(
     },
 
     closeBundle() {
-      for (const [file, created] of pending) unwatchFile(file, created)
-      pending.clear()
+      missing?.close()
+      missing = undefined
     },
 
     configureServer(server) {
-      watcher = server.watcher
+      missing = missingDependencies((file, stats) => server.watcher.emit('add', file, stats))
       if (configPath) {
         server.watcher.add(configPath)
         configDeps.forEach((file) => server.watcher.add(file))
@@ -562,7 +557,7 @@ export async function createVizePressPlugin(
       }
 
       importerMap[fileId]?.forEach((importerId) => {
-        const relativePath = slash(path.relative(srcDir, importerId))
+        const relativePath = slash(path.relative(srcDir, pageId(importerId)))
         // the compile cache is keyed by the rewritten path
         clearCache(siteConfig.rewrites.map[relativePath] || relativePath)
         const mod = this.environment.moduleGraph.getModuleById(importerId)
@@ -572,6 +567,7 @@ export async function createVizePressPlugin(
       if (type === 'delete') {
         // a deleted include: its importers were just invalidated above
         delete importerMap[fileId]
+        missing?.release('page:' + fileId)
         // a deleted page: prune it from every importer set
         for (const importers of Object.values(importerMap)) {
           importers?.delete(fileId)
@@ -623,7 +619,7 @@ export async function createVizePressPlugin(
     iconsPlugin(siteConfig),
     await localSearchPlugin(siteConfig, {
       ssr,
-      watchMissing,
+      watchMissing: (page, files) => missing?.update('search:' + page, files) ?? files,
       pages: searchPages,
       compile: (src, file) => markdownToVue(src, file)
     }),

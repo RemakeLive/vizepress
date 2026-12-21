@@ -53,6 +53,27 @@ describe('Markdown file dependencies', () => {
     expect(env.includes).toHaveLength(2)
   })
 
+  test('absolute links through the approved workspace alias resolve inside it', async () => {
+    const alias = path.join(project, 'workspace')
+    await symlink(src, alias, 'junction')
+    env.projectRoot = alias
+    env.path = path.join(alias, 'index.md')
+    const intro = path.join(src, 'intro.md')
+    const sample = path.join(src, 'sample.ts')
+    await writeFile(intro, 'Workspace introduction')
+    await symlink(path.join(alias, 'intro.md'), path.join(src, 'part.md'), 'file')
+    await symlink(path.join(alias, 'sample.ts'), path.join(src, 'snippet.ts'), 'file')
+    const md = await createMarkdownRenderer(alias, { highlight: (code) => code })
+    expect(await md.renderAsync('<!-- @include: ./part.md -->', env))
+      .toContain('Workspace introduction')
+    // Bundler page IDs may already use the physical directory.
+    env.realPath = path.join(src, 'index.md')
+    expect(markdownDependency(alias, env, path.join(alias, 'snippet.ts'))).toBe(sample)
+    expect(markdownDependency(alias, env, path.join(src, 'snippet.ts'))).toBe(sample)
+    await writeFile(sample, 'const fromAlias = 1')
+    expect(await md.renderAsync('<<< ./snippet.ts', env)).toContain('fromAlias')
+  })
+
   test('a link to the project root can be an intermediate directory', async () => {
     env.projectRoot = project
     const shared = path.join(src, 'shared')
