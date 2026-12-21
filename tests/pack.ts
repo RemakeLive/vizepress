@@ -310,6 +310,30 @@ const { page } = useData()
     }
     const command = resolve(root, 'node_modules/.bin/', legacy ? 'vitepress' : 'vizepress')
     if (name === 'guide') {
+      // A nested site shares the consumer's hoisted runtime dependencies.
+      const docs = await mkdtemp(resolve(root, 'nested-docs-'))
+      const profile = resolve(docs, 'profile.json')
+      await writeFile(resolve(docs, 'index.md'), '# Nested guide')
+      const buildNested = () =>
+        execFileSync(command, ['build', docs], {
+          cwd: root,
+          timeout: 180000,
+          env: {
+            ...process.env,
+            VIZEDOCS_CONTENT: '1',
+            VIZEDOCS_INCREMENTAL: 'packed',
+            VIZEDOCS_PROFILE: profile,
+          },
+        })
+      buildNested()
+      buildNested()
+      const { counters }: { counters: Record<string, number> } = JSON.parse(
+        await readFile(profile, 'utf8'),
+      )
+      assert.equal(counters.clientBundleHits, 1)
+      assert.equal(counters.serverBundleHits, 1)
+      await rm(docs, { recursive: true, force: true })
+
       const help = run(command, ['--help'], root)
       assert.match(help, /vizepress/)
       assert.match(help, /\.vizepress\/config\.ts/)

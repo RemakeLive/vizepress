@@ -97,6 +97,8 @@ description: Prepare a local workspace
 Follow the setup checklist.
 ```
 
+Markdown includes and code snippets can read files inside the project root, including shared files alongside a nested `srcDir`. The `@` prefix still resolves from `srcDir`. Standalone Markdown renderers use their source directory as the root. Symbolic links must resolve inside that boundary. Use absolute link targets without parent directory steps, or use relative links. After repairing a rejected import, edit the referring page or restart the development server to refresh local search. Rejected paths are never watched. Keep private files outside the project when accepting content from other authors. Disable file imports with `markdown: { include: false, snippet: false }` when they are unnecessary.
+
 Set `search: false` in frontmatter to omit a page from local search and optional Markdown downloads. The HTML is still public. To generate source downloads in a configured project, set `markdownExports: true`. Review `llms.md`, `search.json` and each file under `markdown/` before distribution. Downloads can include Vue source and original Markdown links. See [content and export rules](specs/003-markdown-llms.md).
 
 ## Vue components and themes

@@ -7,6 +7,7 @@ import { accelerators } from './binding.ts'
 import { DependencyGraph } from './docs-graph.ts'
 
 type Stamps = Record<string, string | null>
+type ResolveDependency = (file: string, owners: ReadonlySet<string>) => string | undefined
 interface Entry {
   key: string
   payload: Buffer
@@ -40,12 +41,49 @@ export class BuildCache {
   private readonly file: string
   private readonly version: string
   private changed = true
-  private constructor(file: string, version: string) {
+  private readonly resolveDependency: ResolveDependency | undefined
+  private constructor(file: string, version: string, resolveDependency?: ResolveDependency) {
+    this.resolveDependency = resolveDependency
     this.file = file
     this.version = version
   }
-  static async open(file: string, version: string, globals: string[] = []) {
-    const cache = new BuildCache(file, version + JSON.stringify(stamps(globals)))
+  private dependencies(entries: Map<string, Entry>): Stamps {
+    // Derive the input list from the entries, never from stored fingerprints.
+    const owners = new Map<string, Set<string>>()
+    for (const [id, entry] of entries) {
+      for (const file of entry.files) {
+        let ids = owners.get(file)
+        if (!ids) owners.set(file, (ids = new Set()))
+        ids.add(id)
+      }
+    }
+    const resolve = this.resolveDependency
+    if (!resolve) return stamps([...owners.keys()])
+    const checked = new Map<string, string>()
+    for (const [file, ids] of owners) {
+      const path = resolve(file, ids)
+      if (path) checked.set(file, path)
+    }
+    // Only approved destinations reach either snapshot implementation.
+    const values = stamps([...new Set(checked.values())])
+    return Object.fromEntries(
+      [...owners.keys()].map((file) => {
+        const path = checked.get(file)
+        return [file, path && values[path] ? JSON.stringify([path, values[path]]) : null]
+      }),
+    )
+  }
+  static async open(
+    file: string,
+    version: string,
+    globals: string[] = [],
+    resolveDependency?: ResolveDependency,
+  ) {
+    const cache = new BuildCache(
+      file,
+      version + JSON.stringify(stamps(globals)),
+      resolveDependency,
+    )
     try {
       const raw = await readFile(file)
       const body = raw.subarray(64)
@@ -54,8 +92,8 @@ export class BuildCache {
       if (previous.version !== cache.version) return cache
       const graph = new DependencyGraph()
       for (const [id, entry] of previous.entries) graph.track(id, entry.files)
-      const files = Object.keys(previous.stamps)
-      const current = stamps(files)
+      const current = cache.dependencies(previous.entries)
+      const files = Object.keys(current)
       const dirty = graph.affected(
         files.filter((f) => current[f] === null || current[f] !== previous.stamps[f]),
       )
@@ -94,15 +132,13 @@ export class BuildCache {
     if (!this.changed && this.used.size === this.entries.size) return true
     const tmp = this.file + '.' + randomUUID()
     try {
-      const files = new Set<string>()
-      for (const [id, entry] of this.entries) {
+      for (const id of this.entries.keys()) {
         if (!this.used.has(id)) this.entries.delete(id)
-        else for (const f of entry.files) files.add(f)
       }
       const data = serialize({
         version: this.version,
         entries: this.entries,
-        stamps: stamps([...files]),
+        stamps: this.dependencies(this.entries),
       } satisfies Snapshot)
       await mkdir(dirname(this.file), { recursive: true })
       await writeFile(tmp, Buffer.concat([Buffer.from(digest(data)), data]), {

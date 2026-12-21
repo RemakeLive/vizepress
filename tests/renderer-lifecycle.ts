@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
@@ -190,4 +190,20 @@ export default createContentLoader('index.md', { render: true })`)
   } finally {
     await a.close()
   }
+})
+
+test('local search and Markdown share page IDs through a project alias', async (t) => {
+  const project = await site(t)
+  const root = project + '-alias'
+  await symlink(project, root, 'junction')
+  t.after(() => rm(root, { force: true }))
+  await mkdir(join(project, '.vizepress'))
+  await mkdir(join(project, 'docs'))
+  await writeFile(join(project, '.vizepress/config.ts'),
+    "export default { srcDir: 'docs', themeConfig: { search: { provider: 'local' } } }")
+  await writeFile(join(project, 'intro.txt'), 'Project introduction')
+  await symlink(join(root, 'intro.txt'), join(project, 'docs/part.txt'), 'file')
+  await writeFile(join(project, 'docs/index.md'), '# Home\n\n<!-- @include: ./part.txt -->')
+  const { dist } = await api.buildSite({ root })
+  assert.match(await readFile(join(dist, 'index.html'), 'utf8'), /Project introduction/)
 })

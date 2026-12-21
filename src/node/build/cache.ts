@@ -1,11 +1,14 @@
 import { hash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { basename, isAbsolute, join, sep } from 'node:path'
 import type { Rolldown } from 'vite'
 import { BuildCache } from '../../libraries/docs-cache.ts'
+import { sourcePath } from '../utils/sourcePath.ts'
 import type { SiteConfig } from '../config.ts'
 import { count } from '../profile.ts'
 
+const distribution = join(import.meta.dirname, '../..')
 const active = new WeakMap<SiteConfig, BuildCache>()
 export function checkpoint(config: SiteConfig) {
   return active.get(config)
@@ -30,7 +33,9 @@ export async function openCache(config: SiteConfig) {
         : []
     const key = JSON.stringify(
       [
-        'v6',
+        'v7',
+        config.root,
+        realpathSync(config.root),
         process.env.VIZEDOCS_MANIFEST,
         config.metaChunk,
         config.vue,
@@ -65,10 +70,36 @@ export async function openCache(config: SiteConfig) {
         ...(config.configPath ? [config.configPath] : []),
       ]),
     ].sort()
+    const bundleRoots = new Set([distribution, join(distribution, '../node_modules')])
+    // Only add the installation that actually supplies our required Vue peer.
+    // Never derive package roots from paths in the checkpoint.
+    const runtime = createRequire(import.meta.url)
+    const vueManifest = runtime.resolve('vue/package.json')
+    for (const root of runtime.resolve.paths('vue') ?? []) {
+      if (basename(root) === 'node_modules' && join(root, 'vue/package.json') === vueManifest)
+        bundleRoots.add(root)
+    }
     const cache = await BuildCache.open(
       join(config.cacheDir, 'vizedocs-v1.bin'),
       hash('sha256', key),
       globals,
+      (file, owners) => {
+        if (!isAbsolute(file)) return
+        try {
+          return sourcePath(config.root, file, { watchMissingLinks: true }).canonical
+        } catch {
+          // Only the bundle can depend on the installed runtime and its packages.
+          for (const id of owners) if (id !== 'shell:client' && id !== 'shell:server') return
+          for (const root of bundleRoots) {
+            if (!file.startsWith(root + sep)) continue
+            try {
+              return sourcePath(root, file, { watchMissingLinks: true }).canonical
+            } catch {
+              return
+            }
+          }
+        }
+      },
     )
     active.set(config, cache)
     return cache

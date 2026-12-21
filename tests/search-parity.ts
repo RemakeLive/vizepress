@@ -137,6 +137,8 @@ try {
     assert.deepEqual(await readFile(join(output, 'index.html')), current)
   }
   await write('a.md', '# Main {#main}\n\neditme\n')
+  await symlink('generated.txt', join(root, 'example.txt'), 'file')
+  await write('index.md', index + '\n```txt\n<!-- @include: ./example.txt -->\n```\n')
   const dev = await cli.devSite({ root, port: 0 })
   try {
     const address = dev.httpServer?.address()
@@ -156,6 +158,10 @@ try {
     )
     await page.goto(origin + '/')
     await page.locator('#initial').waitFor()
+    const example = page.locator('.vp-doc pre')
+    await example.filter({ hasText: '@include: ./example.txt' }).waitFor()
+    await write('generated.txt', 'Ready for display')
+    await example.filter({ hasText: 'Ready for display' }).waitFor()
     await page.keyboard.press('Control+k')
     const input = page.locator('#localsearch-input')
     const result = page.locator('#localsearch-list a[role=option]')

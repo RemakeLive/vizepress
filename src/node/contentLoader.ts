@@ -138,6 +138,7 @@ export function createContentLoader<T = ContentData[]>(
           // resolve links, `cleanUrls` and paths the same way as during a
           // normal page render instead of falling back to defaults
           const env: MarkdownEnv = {
+            projectRoot: config.root,
             path: file,
             relativePath,
             localeIndex: getLocaleForPath(config.site, relativePath),

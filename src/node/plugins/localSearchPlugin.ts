@@ -45,6 +45,7 @@ interface IndexObject {
 }
 
 interface SearchSource {
+  watchMissing?: (page: string, files: string[]) => string[]
   ssr: boolean
   pages?: Map<string, { raw: string; result: MarkdownCompileResult }>
   compile: (raw: string, path: string) => Promise<MarkdownCompileResult>
@@ -164,6 +165,7 @@ async function createSearchPlugin(
     const index = indexes.get(previous.locale)
     for (const record of previous.records)
       if (index?.has(record.id)) index.discard(record.id)
+    if (server) source?.watchMissing?.(page, [])
     pages.delete(page)
   }
 
@@ -171,6 +173,7 @@ async function createSearchPlugin(
     const file = slash(path.join(siteConfig.srcDir, page))
     const locale = localeOf(page)
     const env: MarkdownEnv = {
+      projectRoot: siteConfig.root,
       path: file,
       relativePath: page,
       cleanUrls: !!siteConfig.cleanUrls,
@@ -236,7 +239,10 @@ async function createSearchPlugin(
       return
     } finally {
       entry.includes.push(...(env.includes ?? []))
-      if (server && entry.includes.length) server.watcher.add(entry.includes)
+      if (server && entry.includes.length) {
+        const files = source?.watchMissing?.(page, entry.includes) ?? entry.includes
+        if (files.length) server.watcher.add(files)
+      }
     }
     if (!html) {
       if (key) disk?.set('records:' + page, key, entry, entry.includes)
