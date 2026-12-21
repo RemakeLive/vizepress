@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { registerHooks } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+
+// Internal source imports use the emitted .js extension.
+const hook = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (context.parentURL?.includes('/src/') && specifier.startsWith('.') && specifier.endsWith('.js')) {
+      return nextResolve(specifier.slice(0, -3) + '.ts', context)
+    }
+    return nextResolve(specifier, context)
+  }
+})
+const rendererPath: string = '../src/node/markdown/markdown.ts'
+const { createMarkdownRenderer, disposeMdItInstance } =
+  await import(rendererPath)
+
+test('each Markdown renderer expands includes from its own source root', async (t) => {
+  const temp = await mkdtemp(join(tmpdir(), 'vizepress-renderer-'))
+  t.after(async () => {
+    disposeMdItInstance()
+    hook.deregister()
+    await rm(temp, { recursive: true, force: true })
+  })
+  const first = join(temp, 'first')
+  const second = join(temp, 'second')
+  for (const [root, content] of [[first, 'First root'], [second, 'Second root']] as const) {
+    await mkdir(root)
+    await writeFile(join(root, 'include.md'), content)
+  }
+
+  const firstRenderer = await createMarkdownRenderer(first)
+  const secondRenderer = await createMarkdownRenderer(second)
+  const source = '<!-- @include: @/include.md -->'
+  assert.equal(await firstRenderer.renderAsync(source, { path: join(first, 'index.md') }), '<p>First root</p>\n')
+  assert.equal(await secondRenderer.renderAsync(source, { path: join(second, 'index.md') }), '<p>Second root</p>\n')
+})
+
+test('concurrent calls share only identical renderer configuration', async (t) => {
+  t.after(disposeMdItInstance)
+  let configured = 0
+  const options = { config: async () => { configured++ } }
+  const [a, b, c] = await Promise.all([
+    createMarkdownRenderer('/docs', options, '/first/'),
+    createMarkdownRenderer('/docs', options, '/first/'),
+    createMarkdownRenderer('/docs', options, '/second/')
+  ])
+  assert.equal(a, b)
+  assert.notEqual(a, c)
+  assert.equal(configured, 2)
+})
