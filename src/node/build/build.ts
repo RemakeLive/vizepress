@@ -1,3 +1,4 @@
+import { outputPath } from '../../libraries/outputPath.ts'
 import { externalSearch } from '../plugins/localSearchPlugin.js'
 import { prepareAssets, finishAssets } from '../../libraries/docs-assets.ts'
 import { startOutput, finishOutput, output } from './output.ts'
@@ -400,7 +401,7 @@ async function render(
   // emit page hash map for the case where a user session is open
   // when the site got redeployed (which invalidates current hash map)
   await writeFile(
-    path.join(siteConfig.outDir, 'hashmap.json'),
+    outputPath(siteConfig.outDir, 'hashmap.json'),
     JSON.stringify(pageToHashMap)
   )
 }
@@ -418,7 +419,6 @@ async function emitIconsCSS(
     config.logger.warn(c.yellow(`(icons) ${warning}`))
   }
 
-  const assetsDir = path.join(config.outDir, config.assetsDir)
   const placeholder = vpIconsFileName(VP_ICONS_HASH_PLACEHOLDER)
 
   let hashedName = ''
@@ -426,8 +426,9 @@ async function emitIconsCSS(
     hashedName = vpIconsFileName(
       createHash('sha256').update(css).digest('hex').slice(0, 8)
     )
-    await mkdir(assetsDir, { recursive: true })
-    await writeFile(path.join(assetsDir, hashedName), css)
+    const target = outputPath(config.outDir, path.join(config.assetsDir, hashedName))
+    await mkdir(path.dirname(target), { recursive: true })
+    await writeFile(target, css)
   }
 
   const linkRE = new RegExp(
@@ -449,7 +450,7 @@ async function emitIconsCSS(
   await pMap(
     [...new Set(['404.md', ...config.pages])],
     async (page) => {
-      const file = path.join(
+      const file = outputPath(
         config.outDir,
         (config.rewrites.map[page] || page).replace(/\.md$/, '.html')
       )
@@ -520,7 +521,7 @@ async function generateMetadataScript(
           .slice(0, 8)}.js`
   )
 
-  const resolvedMetadataFile = path.join(config.outDir, metadataFile)
+  const resolvedMetadataFile = outputPath(config.outDir, metadataFile)
   const urlBase =
     config.assetsBase ??
     (isRelativeBase(config.site.base)

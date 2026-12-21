@@ -1,3 +1,4 @@
+import { outputPath } from '../../libraries/outputPath.ts'
 import { output } from './output.ts'
 import { measure } from '../profile.js'
 import { mkdir, rm, writeFile } from 'node:fs/promises'
@@ -195,7 +196,7 @@ export async function renderPage(
     if (matchingChunk?.type === 'chunk') {
       if (!matchingChunk.code.includes('import')) {
         inlinedScript = `<script type="module">${matchingChunk.code}</script>`
-        await rm(path.resolve(config.outDir, matchingChunk.fileName), {
+        await rm(outputPath(config.outDir, matchingChunk.fileName), {
           force: true
         })
       } else {
@@ -244,7 +245,7 @@ export async function renderPage(
   </body>
 </html>`
 
-  const htmlFileName = path.join(config.outDir, page.replace(/\.md$/, '.html'))
+  const htmlFileName = outputPath(config.outDir, page.replace(/\.md$/, '.html'))
   const writer = output(config)
   if (writer) {
     writer.pending.set(htmlFileName, desentinel(html))
