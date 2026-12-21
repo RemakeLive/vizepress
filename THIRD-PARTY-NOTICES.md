@@ -1,5 +1,104 @@
 # Third-party notices
 
+## VizePress archive
+
+`@remakelive/vizepress` derives from [vuejs/vitepress](https://github.com/vuejs/vitepress) (v2.0.0-alpha.21, with legacy components and icons from v1.6.4). The GitHub release archive `remakelive-vizepress-<version>.tar.gz` is the renamed `npm pack` tarball. It provides the `vizepress`, `vitepress` and `vizedocs` commands. See [LICENSE](LICENSE) for the upstream MIT notice.
+
+The build compiles TypeScript and copies Vue components, styles and fonts. The default theme under `dist/client/theme-default/` includes:
+
+- Inter WOFF2 subsets (SIL OFL 1.1), with the full license in `fonts/LICENSE.txt` and under **Inter** below.
+- Lucide SVGs embedded in `styles/icons.css` (ISC, with MIT terms for Feather-derived icons) and adapted Tailwind CSS Preflight rules in `styles/base.css` (MIT). Both notices follow.
+- A TypeScript cache in `support/lru.js` adapted from [odinho - Velmont’s Stack Overflow answer](https://stackoverflow.com/a/46432113) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)).
+
+The client’s customized page prefetcher in `dist/client/app/composables/preFetch.js` credits [Quicklink](https://github.com/GoogleChromeLabs/quicklink) ([Apache-2.0](https://github.com/GoogleChromeLabs/quicklink/blob/master/LICENSE)).
+
+npm installs dependencies separately under their own licenses. Examples include Shiki and `@shikijs/transformers`, `@vizejs/vite-plugin` and `get-port` (MIT), and `yaml` (ISC). The build uses `@vizejs/native` (MIT) to generate declarations. The archive contains no bundled `node_modules` tree.
+
+## Generated sites
+
+Vite bundles client modules separately for each site. With the locked dependencies, the showcase includes Vue runtime modules, VueUse (`@vueuse/core` and `@vueuse/shared`) and MiniSearch for local search (all MIT). Set `vite: { build: { license: true } }` in the site config and rebuild to inspect `.vite/license.md` in the output directory. Themes, plugins and search providers can change this list.
+
+Also review copied assets and inline data. The default theme emits Inter fonts and includes the embedded icons and base styles above. The icons plugin can embed selected paths from `@iconify-json/simple-icons` ([CC0-1.0](https://github.com/simple-icons/simple-icons/blob/develop/LICENSE.md)) in `vp-icons.*.css`. Other collections have their own licenses. Keep applicable notices with site distributions, including those for assets outside Vite’s module report.
+
+## Lucide and Feather
+
+[Lucide license](https://github.com/lucide-icons/lucide/blob/main/LICENSE)
+
+> ISC License
+>
+> Copyright (c) 2026 Lucide Icons and Contributors
+>
+> Permission to use, copy, modify, and/or distribute this software for any
+> purpose with or without fee is hereby granted, provided that the above
+> copyright notice and this permission notice appear in all copies.
+>
+> THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+> WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+> MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+> ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+> WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+> ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+> OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+>
+> ---
+>
+> The following Lucide icons are derived from the Feather project:
+>
+> airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+>
+> The MIT License (MIT) (for the icons listed above)
+>
+> Copyright (c) 2013-present Cole Bemis
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+
+## Tailwind CSS Preflight
+
+[License at the revision referenced by base.css](https://github.com/tailwindlabs/tailwindcss/blob/e48c5e80473c25fe5a27fe267fbaf4f6512424a3/LICENSE)
+
+> MIT License
+>
+> Copyright (c) Tailwind Labs, Inc.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+## Inherited VitePress notices
+
+The following text describes the upstream VitePress package. It is preserved for attribution and includes dependencies that VizePress installs separately.
+
 VitePress is published under the MIT license (see LICENSE). The published vitepress package additionally bundles code and font files from the projects listed below, used under the following licenses: BSD-2-Clause, BlueOak-1.0.0, ISC, MIT, OFL-1.1. The bundled code has been mechanically transformed from its original source form (concatenated, tree-shaken, and minified), and the font files are subsets of their original releases.
 
 ## @antfu/install-pkg

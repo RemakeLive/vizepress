@@ -141,6 +141,17 @@ const items = [{ text: 'Read the guide', link: '/guide/start' }]
       }),
     )
     run('npm', ['install', '--offline', '--no-audit', '--no-fund'], root)
+    if (name === 'guide') {
+      const packageRoot = resolve(root, 'node_modules', installed)
+      const theme = 'client/theme-default'
+      for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md']) {
+        assert.deepEqual(await readFile(resolve(packageRoot, file)), await readFile(file), file)
+      }
+      for (const asset of ['fonts/LICENSE.txt', 'styles/icons.css', 'styles/base.css']) {
+        const source = await readFile(resolve('src', theme, asset))
+        assert.deepEqual(await readFile(resolve(packageRoot, 'dist', theme, asset)), source, asset)
+      }
+    }
     if (configured || name === 'guide') {
       run(process.execPath, ['--input-type=module', '-e', `
         import assert from 'node:assert/strict'

@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       version: ${{ steps.manifest.outputs.version }}
+      digest: ${{ steps.archive.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +31,15 @@ jobs:
         with:
           node-version: '22.18.0'
       - run: npm run test:package-smoke -- release/remakelive-vizepress-${{ steps.manifest.outputs.version }}.tar.gz
-      - run: cd release && sha256sum -c -- remakelive-vizepress-${{ steps.manifest.outputs.version }}.tar.gz.sha256
+      - id: archive
+        working-directory: release
+        env:
+          VERSION: ${{ steps.manifest.outputs.version }}
+        run: |
+          archive="remakelive-vizepress-$VERSION.tar.gz"
+          sha256sum -c -- "$archive.sha256"
+          digest=$(sha256sum -- "$archive")
+          echo "digest=sha256:${digest%% *}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verified-package
@@ -40,9 +49,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish:
+  attest:
     runs-on: ubuntu-24.04
     needs: package
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: remakelive-vizepress-${{ needs.package.outputs.version }}.tar.gz
+          subject-digest: ${{ needs.package.outputs.digest }}
+
+  publish:
+    runs-on: ubuntu-24.04
+    needs: [package, attest]
     timeout-minutes: 5
     permissions:
       contents: write
@@ -54,10 +77,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.package.outputs.version }}
+          DIGEST: ${{ needs.package.outputs.digest }}
         run: |
           set -euo pipefail
           archive="remakelive-vizepress-$VERSION.tar.gz"
           sha256sum -c "$archive.sha256"
+          echo "${DIGEST#sha256:}  $archive" | sha256sum -c -
           tag="v$VERSION"
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
@@ -70,6 +95,12 @@ jobs:
 
           \`\`\`sh
           sha256sum -c $archive.sha256
+          gh attestation verify "$archive" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-digest "$GITHUB_SHA" --deny-self-hosted-runners
+          \`\`\`
+
+          The checksum detects corruption. Use an authenticated GitHub CLI to verify the release workflow and source commit. Continue only if both checks pass.
+
+          \`\`\`sh
           npm init -y
           npm pkg set type=module
           npm install vue@3.5.47
