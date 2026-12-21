@@ -1,3 +1,4 @@
+import { outputPath } from './outputPath.ts'
 import { accelerators } from './binding.ts'
 import { execFile } from 'node:child_process'
 import { hash } from 'node:crypto'
@@ -119,13 +120,13 @@ export async function prepareAssets(
     styles,
     async emit(out: string) {
       for (const [file, data] of files) {
-        const target = local(out, file)
+        const target = outputPath(out, file)
         await mkdir(dirname(target), { recursive: true })
         await writeFile(target, data, { flag: 'wx' })
       }
       for (const file of options.svg ?? []) {
         if (!file.endsWith('.svg')) throw Error('Expected an SVG file')
-        const target = local(out, file)
+        const target = outputPath(out, file)
         const input = await readFile(target, 'utf8')
         const svgo: {
           optimize: (svg: string, opts: unknown) => { data: string }
