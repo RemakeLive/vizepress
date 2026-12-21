@@ -206,7 +206,7 @@ export async function renderPage(
   }
 
   const html = `<!DOCTYPE html>
-<html lang="${siteData.lang}" dir="${dir}">
+<html lang="${siteData.lang}" dir="${dir}"${page === '404.md' && relativeBase ? ' data-vp-relative-404' : ''}>
   <head>
     <meta charset="utf-8">
     ${
@@ -225,7 +225,7 @@ export async function renderPage(
       // recovers the absolute site root at runtime; a classic inline script
       // so it runs before any module resolves URLs
       relativeBase && !config.mpa
-        ? `<script>window.__VP_SITE_ROOT__=new URL("${pageBase}",location).href</script>`
+        ? `<script>window.__VP_SITE_ROOT__=new URL("${pageBase}",${page === '404.md' ? 'document.baseURI' : 'location'}).href</script>`
         : ''
     }
     ${stylesheetLink}
@@ -239,7 +239,7 @@ export async function renderPage(
     ${await renderHead(head)}
   </head>
   <body>${teleports?.body || ''}
-    <div id="app"${fullPage ? ' data-vp-full' : ''}>${page === '404.md' ? '' : content}</div>
+    <div id="app"${fullPage ? ' data-vp-full' : ''}${page === '404.md' && hasCustom404 ? ' data-vp-404' : ''}>${content}</div>
     ${metadataScript.inHead ? '' : metadataScript.html}
     ${inlinedScript}
   </body>

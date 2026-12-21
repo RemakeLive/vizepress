@@ -86,7 +86,7 @@ describe('relative base emit', () => {
   test('404 renders at root depth', () => {
     const html = read('relative', '404.html')
     expect(html).toContain(
-      'window.__VP_SITE_ROOT__=new URL("./",location).href'
+      'window.__VP_SITE_ROOT__=new URL("./",document.baseURI).href'
     )
     expect(html).toMatch(/href="\.\/assets\/style\.[\w-]+\.css"/)
   })
