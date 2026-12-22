@@ -4,12 +4,12 @@ You can try VizePress without renaming your existing configuration or rewriting 
 
 ## Keep existing imports
 
-Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) next to the disposable project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
+Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz) next to the disposable project's `package.json`. In the disposable copy, replace only the version of the existing `vitepress` dependency. Preserve all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tar.gz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.1.tar.gz"
   }
 }
 ```

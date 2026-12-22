@@ -24,12 +24,12 @@ If the project has its own build script, use that script on both sides. It may g
 
 ## 2. Install the archive under the existing name
 
-Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
+Download the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz) next to the disposable project's `package.json`. Replace the version of the existing `vitepress` entry in its original dependency section. Keep all other entries.
 
 ```json
 {
   "devDependencies": {
-    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.0.tar.gz"
+    "vitepress": "file:./remakelive-vizepress-0.1.0-alpha.1.tar.gz"
   }
 }
 ```
