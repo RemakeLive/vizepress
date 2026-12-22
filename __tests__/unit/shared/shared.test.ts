@@ -1,10 +1,13 @@
 import {
   createTitle,
+  isActive,
   isRelativeBase,
   joinPath,
   mergeHead,
+  normalize,
   pageChunkPath,
   relativePathToRoot,
+  safeDecodeURIComponent,
   tokenizeSearchText,
   type HeadConfig,
   type PageData,
@@ -26,6 +29,23 @@ describe('shared/shared', () => {
       expect(pageChunkPath('guide_foo.md', '3/Ab-12xyz', '.lean.js')).toBe(
         '3/guide_foo.md.Ab-12xyz.lean.js'
       )
+    })
+  })
+
+  describe('literal percent handling', () => {
+    test('safeDecodeURIComponent decodes valid sequences once', () => {
+      expect(safeDecodeURIComponent('#hello%20world')).toBe('#hello world')
+      expect(safeDecodeURIComponent('#100%25')).toBe('#100%')
+    })
+
+    test('safeDecodeURIComponent leaves malformed sequences untouched', () => {
+      expect(safeDecodeURIComponent('#100%')).toBe('#100%')
+      expect(safeDecodeURIComponent('#%zz')).toBe('#%zz')
+    })
+
+    test('normalize does not throw on a literal percent', () => {
+      expect(normalize('/guide/100%.md')).toBe('/guide/100%')
+      expect(isActive('guide/100%.md', '', '/guide/100%')).toBe(true)
     })
   })
 

@@ -32,7 +32,8 @@ export function useCopyCode() {
           text = text.replace(/^ *(\$|>) /gm, '').trim()
         }
 
-        copyToClipboard(text).then(() => {
+        copyToClipboard(text).then((copied) => {
+          if (!copied) return
           el.classList.add('copied')
           clearTimeout(timeoutIdMap.get(el))
           const timeoutId = window.setTimeout(() => {
@@ -47,9 +48,10 @@ export function useCopyCode() {
   }
 }
 
-async function copyToClipboard(text: string) {
+export async function copyToClipboard(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
+    return true
   } catch {
     const element = document.createElement('textarea')
     const previouslyFocusedElement = document.activeElement
@@ -69,24 +71,31 @@ async function copyToClipboard(text: string) {
       ? selection.rangeCount > 0 && selection.getRangeAt(0)
       : null
 
-    document.body.appendChild(element)
-    element.select()
+    let copied = false
+    try {
+      document.body.appendChild(element)
+      element.select()
 
-    // Explicit selection workaround for iOS
-    element.selectionStart = 0
-    element.selectionEnd = text.length
+      // Explicit selection workaround for iOS
+      element.selectionStart = 0
+      element.selectionEnd = text.length
 
-    document.execCommand('copy')
-    document.body.removeChild(element)
+      copied = document.execCommand?.('copy') ?? false
+    } catch {
+      copied = false
+    } finally {
+      element.remove()
 
-    if (originalRange) {
-      selection!.removeAllRanges() // originalRange can't be truthy when selection is falsy
-      selection!.addRange(originalRange)
+      if (originalRange) {
+        selection!.removeAllRanges() // originalRange can't be truthy when selection is falsy
+        selection!.addRange(originalRange)
+      }
+
+      // Get the focus back on the previously focused element, if any
+      if (previouslyFocusedElement) {
+        ;(previouslyFocusedElement as HTMLElement).focus()
+      }
     }
-
-    // Get the focus back on the previously focused element, if any
-    if (previouslyFocusedElement) {
-      ;(previouslyFocusedElement as HTMLElement).focus()
-    }
+    return copied
   }
 }

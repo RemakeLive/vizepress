@@ -19,6 +19,11 @@ import type { Logger } from 'vite'
 
 import { isShell } from '../../shared.js'
 import type { MarkdownOptions, ThemeOptions } from '../markdown.js'
+import {
+  collapseUnquotedWhitespace,
+  langRE,
+  maskQuotedMetadata
+} from './preWrapper.js'
 
 const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz', 10)
 
@@ -120,8 +125,6 @@ export async function highlight(
     }
   ]
 
-  // keep in sync with ./preWrapper.ts#extractLang
-  const langRE = /^[a-zA-Z0-9-_]+/
   const vueRE = /-vue$/
 
   // Theme, aliases, color replacements and setup are fixed for this instance.
@@ -140,8 +143,18 @@ export async function highlight(
     if (match) {
       const orig = lang
       lang = match[0].toLowerCase()
-      attrs = orig.slice(lang.length).replace(/(?<!=)\{/g, ' {') + ' ' + attrs
-      attrs = attrs.trim().replace(/\s+/g, ' ')
+      const rest = orig.slice(match[0].length)
+      // Insert the separating space before `{` only outside quoted
+      // metadata, so quoted attribute values are never rewritten.
+      const maskedRest = maskQuotedMetadata(rest)
+      let spacedRest = ''
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '{' && maskedRest[i] === '{' && rest[i - 1] !== '=') {
+          spacedRest += ' '
+        }
+        spacedRest += rest[i]
+      }
+      attrs = collapseUnquotedWhitespace(spacedRest + ' ' + attrs)
     }
 
     lang ||= defaultLang

@@ -366,6 +366,35 @@ describe('node/markdown/plugins/containers', () => {
     `)
   })
 
+  test('ignores quoted title markers and keeps c++/c# languages in code groups', async () => {
+    const src = [
+      '::: code-group',
+      '',
+      '```c++ {data-x="[fake]"}',
+      'int main() {}',
+      '```',
+      '',
+      '```c# {data-x="[fake]"} [Real.cs]',
+      'var x = 1',
+      '```',
+      '',
+      ':::'
+    ].join('\n')
+    const html = await render(src)
+    // quoted "[fake]" is not a title: first tab falls back to the language
+    expect(html).toContain('data-title="c++"')
+    expect(html).toContain('>c++</label>')
+    // the bracket marker outside quotes is the title of the second tab
+    expect(html).toContain('data-title="Real.cs"')
+    expect(html).toContain('>Real.cs</label>')
+    expect(html).not.toContain('[fake]')
+    // first block is active, languages stay intact for c++ / c#
+    expect(html).toContain('<div class="language-c++ active" dir="ltr">')
+    expect(html).toContain('<span class="lang">c++</span>')
+    expect(html).toContain('<div class="language-c#" dir="ltr">')
+    expect(html).toContain('<span class="lang">c#</span>')
+  })
+
   test('supports nesting via longer fences', async () => {
     const src = [
       ':::: info Outer',

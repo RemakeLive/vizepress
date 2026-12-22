@@ -56,8 +56,12 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
   const prefetch = createLink().relList.supports('prefetch') ? viaDOM : viaXHR
   const rIC = window.requestIdleCallback || setTimeout
   let observer: IntersectionObserver | null = null
+  // bumped whenever pending idle callbacks become stale (a newer
+  // observeLinks pass, or unmount) so they can't observe links afterwards
+  let observeGeneration = 0
 
   const observeLinks = () => {
+    observeGeneration++
     if (observer) {
       observer.disconnect()
     }
@@ -80,14 +84,17 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
       })
     })
 
+    const generation = observeGeneration
+    const currentObserver = observer
     rIC(() => {
+      if (generation !== observeGeneration || !currentObserver) return
       document
         .querySelectorAll<HTMLAnchorElement | SVGAElement>('#app a')
         .forEach((link) => {
           // links left to the browser load a fresh page with its lean chunk
           const url = getRoutableLinkUrl(link)
           if (url && url.pathname !== location.pathname) {
-            observer!.observe(link)
+            currentObserver.observe(link)
           }
         })
     })
@@ -108,6 +115,8 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
   )
 
   onUnmounted(() => {
+    observeGeneration++
     observer?.disconnect()
+    observer = null
   })
 }

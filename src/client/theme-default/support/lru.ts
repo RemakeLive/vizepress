@@ -20,10 +20,13 @@ export class LRUCache<K, V> {
   }
 
   set(key: K, val: V): void {
+    // a zero (or negative) capacity cache stores nothing; without this
+    // guard size(0) === max(0) evicts nothing and the entry is kept anyway
+    if (this.max < 1) return
     // refresh key
     if (this.cache.has(key)) this.cache.delete(key)
     // evict oldest
-    else if (this.cache.size === this.max) this.cache.delete(this.first()!)
+    else if (this.cache.size >= this.max) this.cache.delete(this.first()!)
     this.cache.set(key, val)
   }
 

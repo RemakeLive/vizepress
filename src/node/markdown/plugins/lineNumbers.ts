@@ -3,13 +3,17 @@
 
 import type { MarkdownItAsync } from 'markdown-it-async'
 
+import { maskQuotedMetadata } from './preWrapper.js'
+
 export const lineNumberPlugin = (md: MarkdownItAsync, enable = false) => {
   const fence = md.renderer.rules.fence!
   md.renderer.rules.fence = (...args) => {
     const rawCode = fence(...args)
 
     const [tokens, idx] = args
-    const info = tokens[idx].info
+    // Markers inside quoted metadata (the title/attr values reach this
+    // plugin via info after preWrapper keeps them intact) don't count.
+    const info = maskQuotedMetadata(tokens[idx].info)
 
     if (
       (!enable && !/:line-numbers\b/.test(info)) ||
@@ -19,7 +23,7 @@ export const lineNumberPlugin = (md: MarkdownItAsync, enable = false) => {
     }
 
     let startLineNumber = 1
-    const matchStartLineNumber = info.match(/=(\d+)/)
+    const matchStartLineNumber = info.match(/:line-numbers=(\d+)\b/)
     if (matchStartLineNumber && matchStartLineNumber[1]) {
       startLineNumber = parseInt(matchStartLineNumber[1])
     }

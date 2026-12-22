@@ -108,6 +108,21 @@ describe('client/theme-default/support/sidebar', () => {
       })
     })
 
+    test('matches sidebar keys on a segment boundary', () => {
+      const guide = [{ text: 'Guide', link: '/guide/' }]
+      const rootSidebar = [{ text: 'Root', link: '/' }]
+      const config = { '/': rootSidebar, '/guide': guide }
+
+      // `/guidebook` shares the `/guide` prefix but is not under it
+      expect(getSidebar(config, '/guidebook/page')).toStrictEqual(rootSidebar)
+      expect(getSidebar(config, '/guide')).toStrictEqual(guide)
+      expect(getSidebar(config, '/guide/page')).toStrictEqual(guide)
+      // a trailing-slash key also matches the bare directory path
+      expect(
+        getSidebar({ '/guide/': guide, '/': rootSidebar }, '/guide')
+      ).toStrictEqual(guide)
+    })
+
     test('applies base only to internal links', () => {
       expect(
         getSidebar(
