@@ -3,7 +3,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 
-const MAGIC: &[u8] = b"VDI\x01";
+const PREFIX_MAGIC: &[u8] = b"VDI\x01";
+const MAGIC: &[u8] = b"VDI\x02";
 const EXCERPT: usize = 128;
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Section {
@@ -149,7 +150,7 @@ pub fn build(mut rows: Vec<Section>) -> Result<BTreeMap<String, Vec<u8>>, String
             id,
             title,
             titles,
-            excerpt: body.chars().take(EXCERPT).collect(),
+            excerpt: body,
         });
     }
     indexes
@@ -170,20 +171,67 @@ pub fn build(mut rows: Vec<Section>) -> Result<BTreeMap<String, Vec<u8>>, String
         .collect()
 }
 
+// Keep a base character and its combining marks together. Folding a mark
+// in isolation loses the Latin context that determines whether it survives.
+fn units(text: &str) -> impl Iterator<Item = &str> {
+    let mut chars = text.char_indices().peekable();
+    std::iter::from_fn(move || {
+        let (begin, _) = chars.next()?;
+        while chars
+            .next_if(|(_, c)| canonical_combining_class(*c) != 0)
+            .is_some()
+        {}
+        let end = chars.peek().map_or(text.len(), |&(i, _)| i);
+        Some(&text[begin..end])
+    })
+}
+
+// Keep one copy of each section, never one snippet per posting. Only
+// construct display windows for the highest-ranked results.
+fn excerpt<'a>(body: &'a str, words: &BTreeSet<String>) -> &'a str {
+    let count = body.chars().count();
+    if count <= EXCERPT {
+        return body;
+    }
+    let normalized = fold(body);
+    let first = words.iter().filter_map(|word| normalized.find(word)).min();
+    let mut start = 0;
+    if let Some(offset) = first {
+        let mut bytes = 0;
+        let mut scalar = 0usize;
+        for unit in units(body) {
+            bytes += if unit.is_ascii() {
+                unit.len()
+            } else {
+                fold(unit).len()
+            };
+            if bytes > offset {
+                start = scalar.saturating_sub(EXCERPT / 3).min(count - EXCERPT);
+                break;
+            }
+            scalar += unit.chars().count();
+        }
+    }
+    let begin = body.char_indices().nth(start).map_or(0, |(i, _)| i);
+    let rest = &body[begin..];
+    &rest[..rest
+        .char_indices()
+        .nth(EXCERPT)
+        .map_or(rest.len(), |(i, _)| i)]
+}
+
 fn highlight(text: &str, words: &BTreeSet<String>) -> Vec<(usize, usize)> {
     // JS slices by UTF-16 code unit. Map normalized matches back to the exact
     // original characters, including compatibility expansions and emoji.
     let mut map = Vec::new();
     let mut normalized = String::new();
     let mut pos = 0;
-    for c in text.chars() {
-        let folded = fold(&c.to_string());
-        map.extend(std::iter::repeat_n(
-            (pos, pos + c.len_utf16()),
-            folded.len(),
-        ));
+    for unit in units(text) {
+        let folded = fold(unit);
+        let end = pos + unit.encode_utf16().count();
+        map.extend(std::iter::repeat_n((pos, end), folded.len()));
         normalized.push_str(&folded);
-        pos += c.len_utf16()
+        pos = end;
     }
     let mut hits = Vec::new();
     for word in words {
@@ -206,7 +254,10 @@ fn highlight(text: &str, words: &BTreeSet<String>) -> Vec<(usize, usize)> {
 }
 impl Index {
     pub fn load(bytes: &[u8]) -> Result<Self, &'static str> {
-        let data = bytes.strip_prefix(MAGIC).ok_or("unsupported index")?;
+        let data = bytes
+            .strip_prefix(MAGIC)
+            .or_else(|| bytes.strip_prefix(PREFIX_MAGIC))
+            .ok_or("unsupported index")?;
         let (index, tail) =
             postcard::take_from_bytes::<Index>(data).map_err(|_| "invalid index")?;
         if !tail.is_empty() {
@@ -263,12 +314,13 @@ impl Index {
             .take(16)
             .map(|(doc, &score)| {
                 let d = &self.docs[doc];
+                let excerpt = excerpt(&d.excerpt, &words);
                 Hit {
                     id: &d.id,
                     title: &d.title,
                     titles: &d.titles,
-                    excerpt: &d.excerpt,
-                    offsets: highlight(&d.excerpt, &words),
+                    excerpt,
+                    offsets: highlight(excerpt, &words),
                     score,
                 }
             })
@@ -320,10 +372,53 @@ mod tests {
         assert!(build(vec![section("../", "x")]).is_err());
     }
     #[test]
+    fn full_sections_require_a_windowing_reader() {
+        let mut bytes = build(vec![section("en", "short")])
+            .unwrap()
+            .remove("en")
+            .unwrap();
+        assert!(bytes.strip_prefix(PREFIX_MAGIC).is_none());
+        bytes[3] = 1;
+        assert_eq!(
+            Index::load(&bytes).unwrap().query("short")[0].excerpt,
+            "short"
+        );
+        bytes[3] = 3;
+        assert!(Index::load(&bytes).is_err());
+    }
+
+    #[test]
+    fn decomposed_marks_keep_their_original_offsets() {
+        let term = "pre\u{301}fe\u{301}rences";
+        let body = format!("{} 😀 {term} {}", "e\u{301} ".repeat(400), "x ".repeat(90));
+        let data = build(vec![section("fr", &body)]).unwrap();
+        let index = Index::load(&data["fr"]).unwrap();
+        let hits = index.query("preferences");
+        let hit = &hits[0];
+        assert!(hit.excerpt.contains(term));
+        let (a, b) = hit.offsets[0];
+        let units: Vec<_> = hit.excerpt.encode_utf16().collect();
+        assert_eq!(String::from_utf16(&units[a..b]).unwrap(), term);
+    }
+
+    #[test]
     fn bounded() {
         let data = build(vec![section("en", &format!("{} keyword", "é".repeat(200)))]).unwrap();
         let index = Index::load(&data["en"]).unwrap();
-        assert_eq!(index.query("keyword")[0].excerpt.chars().count(), EXCERPT);
+        let hits = index.query("keyword");
+        assert_eq!(hits[0].excerpt.chars().count(), EXCERPT);
+        assert!(hits[0].excerpt.ends_with("keyword"));
+        for (term, query) in [("Préférences", "preferences"), ("設定", "設定")] {
+            let body = format!("{} {term} {}", "😀".repeat(300), "後".repeat(300));
+            let data = build(vec![section("fr", &body)]).unwrap();
+            let index = Index::load(&data["fr"]).unwrap();
+            let hits = index.query(query);
+            let hit = &hits[0];
+            let (a, b) = hit.offsets[0];
+            let units: Vec<_> = hit.excerpt.encode_utf16().collect();
+            assert_eq!(String::from_utf16(&units[a..b]).unwrap(), term);
+            assert_eq!(hit.excerpt.chars().count(), EXCERPT);
+        }
     }
 }
 

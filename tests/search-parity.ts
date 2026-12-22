@@ -1,3 +1,4 @@
+import { highlightText } from '../src/client/theme-default/support/search-preview.ts'
 import assert from 'node:assert/strict'
 import {
   mkdtemp,
@@ -62,7 +63,8 @@ try {
     'private.md',
     '---\nsearch: false\n---\n# Suppressed {#hidden}\n\nprivatetoken',
   )
-  await write('_piece.md', '## Initial {#initial}\n\noldtoken\n')
+  const late = '😀'.repeat(300) + ' Préférences ' + '後'.repeat(300)
+  await write('_piece.md', '## Initial {#initial}\n\noldtoken\n\n' + late + '\n')
   if (!process.argv.includes('--dev-only')) {
     run({ ...env, VIZEDOCS_NATIVE: 'control' })
     const control = await records()
@@ -129,6 +131,11 @@ try {
       assert.deepEqual((await engine.query('oldtoken')).map((hit) => hit.id), [
         '/#initial',
       ])
+      const [deep] = await engine.query('preferences')
+      assert.deepEqual(
+        deep?.fragments?.filter((part) => part.marked),
+        highlightText(late, ['preferences'], 128).filter((part) => part.marked),
+      )
       assert.deepEqual(await engine.query('privatetoken'), [])
     }
     const current = await readFile(join(output, 'index.html'))
