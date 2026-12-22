@@ -6,11 +6,14 @@ Build a small handbook with a home page, a setup guide and local search. If you 
 
 Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256) in an empty project directory. Keep the archive compressed. From that directory, verify the download and install it as a local file.
 
+Use an authenticated GitHub CLI. Stop if either verification fails.
+
 ```sh
-sha256sum -c remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256
-npm init -y
-npm pkg set type=module
-npm install vue@3.5.47
+sha256sum -c remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256 &&
+gh attestation verify remakelive-vizepress-0.1.0-alpha.1.tar.gz --repo RemakeLive/vizepress --signer-workflow RemakeLive/vizepress/.github/workflows/release.yml --source-digest 415265f42f46cbc82f000c62b3919592aa4d066f --deny-self-hosted-runners &&
+npm init -y &&
+npm pkg set type=module &&
+npm install vue@3.5.47 &&
 npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.1.tar.gz
 ```
 
