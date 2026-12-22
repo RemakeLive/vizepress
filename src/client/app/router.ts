@@ -10,7 +10,11 @@ import {
 } from 'vue'
 
 import type { Awaitable, PageData, PageDataPayload, Route } from '../shared.js'
-import { notFoundPageData, treatAsHtml } from '../shared.js'
+import {
+  notFoundPageData,
+  safeDecodeURIComponent,
+  treatAsHtml
+} from '../shared.js'
 import { siteDataRef } from './data.js'
 import { getScrollOffset, inBrowser, runtimeBase, withBase } from './utils.js'
 
@@ -75,6 +79,10 @@ export function createRouter(
 ): Router {
   const route = reactive(getDefaultRoute())
 
+  // bumped for every navigation that proceeds; async work belonging to an
+  // older navigation must not commit over a newer one
+  let navigationSeq = 0
+
   const router: Router = {
     route,
     async go(href, options) {
@@ -83,12 +91,18 @@ export function createRouter(
         inBrowser && document.fragmentDirective && hash.includes(':~:')
       href = normalizeHref(href)
       if ((await router.onBeforeRouteChange?.(href)) === false) return
+      const navSeq = ++navigationSeq
       if (
         !inBrowser ||
         (await changeRoute(href, { ...options, hasTextFragment }))
       ) {
-        await loadPage(href, { initialLoad: !!options?.initialLoad })
+        if (navSeq !== navigationSeq) return
+        await loadPage(href, {
+          initialLoad: !!options?.initialLoad,
+          navSeq
+        })
       }
+      if (navSeq !== navigationSeq) return
       if (hasTextFragment) {
         // this will create a new history entry, but that's almost unavoidable
         location.hash = hash
@@ -102,9 +116,15 @@ export function createRouter(
 
   async function loadPage(
     href: string,
-    { scrollPosition = 0, isRetry = false, initialLoad = false } = {}
+    {
+      scrollPosition = 0,
+      isRetry = false,
+      initialLoad = false,
+      navSeq = ++navigationSeq
+    } = {}
   ) {
     if ((await router.onBeforePageLoad?.(href)) === false) return
+    if (navSeq !== navigationSeq) return
 
     // The mount override belongs only to the initial relative 404. Leaving
     // it in place redirects later pages' relative links and heading anchors.
@@ -126,13 +146,14 @@ export function createRouter(
       )
       if (!page) throw new Error(`Page not found: ${pendingPath}`)
 
-      if (latestPendingPath === pendingPath) {
+      if (latestPendingPath === pendingPath && navSeq === navigationSeq) {
         latestPendingPath = null
 
         const { default: comp, __pageData } = page
         if (!comp) throw new Error(`Invalid route component: ${comp}`)
 
         await router.onAfterPageLoad?.(href)
+        if (navSeq !== navigationSeq) return
 
         route.path = inBrowser ? pendingPath : withBase(pendingPath)
         const block = comp as { __vdNodes?: number; __vdHtml?: string }
@@ -157,6 +178,7 @@ export function createRouter(
 
         if (inBrowser) {
           nextTick(() => {
+            if (navSeq !== navigationSeq) return
             let actualPathname =
               runtimeBase() +
               __pageData.relativePath.replace(/(?:(^|\/)index)?\.md$/, '$1')
@@ -186,11 +208,18 @@ export function createRouter(
       // retry on fetch fail: the page to hash map may have been invalidated
       // because a new deploy happened while the page is open. Try to fetch
       // the updated pageToHash map and fetch again.
+      if (navSeq !== navigationSeq) return
+
       if (!isRetry) {
         try {
           const res = await fetch(runtimeBase() + 'hashmap.json')
           ;(window as any).__VP_HASH_MAP__ = await res.json()
-          await loadPage(href, { scrollPosition, isRetry: true, initialLoad })
+          await loadPage(href, {
+            scrollPosition,
+            isRetry: true,
+            initialLoad,
+            navSeq
+          })
           return
         } catch (e) {}
       }
@@ -217,7 +246,7 @@ export function createRouter(
       : { search: '', hash: '' }
   ) {
     route.query = loc.search
-    route.hash = decodeURIComponent(loc.hash)
+    route.hash = safeDecodeURIComponent(loc.hash)
   }
 
   if (inBrowser) {
@@ -251,7 +280,12 @@ export function createRouter(
     window.addEventListener('popstate', async (e) => {
       if (e.state === null) return
       const href = normalizeHref(location.href)
-      await loadPage(href, { scrollPosition: e.state.scrollPosition || 0 })
+      const navSeq = ++navigationSeq
+      await loadPage(href, {
+        scrollPosition: e.state.scrollPosition || 0,
+        navSeq
+      })
+      if (navSeq !== navigationSeq) return
       syncRouteQueryAndHash()
       await router.onAfterRouteChange?.(href)
     })
@@ -285,7 +319,7 @@ export function scrollTo(hash: string, scrollPosition = 0) {
 
   let target: HTMLElement | null = null
   try {
-    target = document.getElementById(decodeURIComponent(hash).slice(1))
+    target = document.getElementById(safeDecodeURIComponent(hash).slice(1))
   } catch (e) {
     console.warn(e)
   }
@@ -367,12 +401,32 @@ function handleHMR(route: Route): void {
   }
 }
 
-function shouldHotReload(payload: PageDataPayload): boolean {
-  const payloadPath = payload.path.replace(/(?:(^|\/)index)?\.md$/, '$1')
-  const locationPath = location.pathname
-    .replace(/(?:(^|\/)index)?\.html$/, '')
-    .slice(runtimeBase().length - 1)
-  return payloadPath === locationPath
+function normalizeHotReloadPath(path: string, base?: string): string {
+  let out = path
+  if (base) {
+    const baseWithoutSlash = base.endsWith('/') ? base.slice(0, -1) : base
+    if (
+      baseWithoutSlash &&
+      (out === baseWithoutSlash || out.startsWith(`${baseWithoutSlash}/`))
+    ) {
+      out = out.slice(baseWithoutSlash.length)
+    }
+  }
+  out = out.replace(/\.(?:md|html)$/, '')
+  out = out.replace(/(^|\/)index$/, '$1')
+  if (out.length > 1 && out.endsWith('/')) out = out.slice(0, -1)
+  return out.startsWith('/') ? out : `/${out}`
+}
+
+export function shouldHotReload(
+  payload: PageDataPayload,
+  locationPath: string = location.pathname,
+  base: string = runtimeBase()
+): boolean {
+  return (
+    normalizeHotReloadPath(payload.path) ===
+    normalizeHotReloadPath(locationPath, base)
+  )
 }
 
 function normalizeHref(href: string): string {

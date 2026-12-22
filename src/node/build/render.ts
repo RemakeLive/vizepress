@@ -133,8 +133,11 @@ export async function renderPage(
 
   const { shouldPreload } = config
   if (shouldPreload) {
-    prefetchLinks = preloadLinks.filter((link) => !shouldPreload(link, page))
-    preloadLinks = preloadLinks.filter((link) => shouldPreload(link, page))
+    ;({ preloadLinks, prefetchLinks } = partitionPreloadLinks(
+      preloadLinks,
+      shouldPreload,
+      page
+    ))
   }
 
   const toHeadTags = (files: string[], rel: string): HeadConfig[] =>
@@ -263,11 +266,31 @@ export async function renderPage(
   )
 }
 
-async function renderHead(head: HeadConfig[]): Promise<string> {
+// Ask shouldPreload once per link: the predicate is user code and may be
+// stateful or expensive, so partitioning with two filters (which called
+// it twice per link) could put a link in both lists or in neither.
+export function partitionPreloadLinks(
+  links: string[],
+  shouldPreload: (link: string, page: string) => boolean,
+  page: string
+): { preloadLinks: string[]; prefetchLinks: string[] } {
+  const preloadLinks: string[] = []
+  const prefetchLinks: string[] = []
+  for (const link of links) {
+    ;(shouldPreload(link, page) ? preloadLinks : prefetchLinks).push(link)
+  }
+  return { preloadLinks, prefetchLinks }
+}
+
+// HTML void elements: they never have contents or a closing tag, so
+// emitting `</base>` etc. (and any innerHTML) would corrupt the head.
+const voidHeadTags = new Set(['base', 'link', 'meta'])
+
+export async function renderHead(head: HeadConfig[]): Promise<string> {
   const tags = await Promise.all(
     head.map(async ([tag, attrs = {}, innerHTML = '']) => {
       const openTag = `<${tag}${renderAttrs(attrs)}>`
-      if (tag === 'link' || tag === 'meta') return openTag
+      if (voidHeadTags.has(tag)) return openTag
       if (
         tag === 'script' &&
         (attrs.type === undefined || attrs.type.includes('javascript'))

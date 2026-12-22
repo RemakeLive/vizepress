@@ -3,10 +3,12 @@ import { inBrowser, useRoute } from '@remakelive/vizepress'
 import type { DefaultTheme } from '@remakelive/vizepress/theme'
 import {
   computed,
+  effectScope,
   ref,
   shallowRef,
   toValue,
   watch,
+  type EffectScope,
   type InjectionKey,
   type MaybeRefOrGetter
 } from 'vue'
@@ -34,21 +36,25 @@ function toggleScreen() {
   isScreenOpen.value ? closeScreen() : openScreen()
 }
 
-let watchersRegistered = false
+// The auto-close watchers are app-wide and must outlive any single
+// component: a plain registration flag left them tied to the first
+// caller's effect scope, so unmounting that component stopped them and a
+// remount never re-registered (the flag was already set). A detached
+// scope keeps them alive for the page lifetime, registered exactly once
+// (the inBrowser check avoids leaking them across SSG renders).
+let watcherScope: EffectScope | undefined
 
 export function useNav() {
-  // the auto-close watchers are app-wide, so guard against VPNav being
-  // mounted more than once (the flag persists across SSG renders, hence the
-  // inBrowser check — the watchers are meaningless during SSR anyway)
-  if (inBrowser && !watchersRegistered) {
-    watchersRegistered = true
+  if (inBrowser && !watcherScope) {
+    watcherScope = effectScope(true)
+    watcherScope.run(() => {
+      // Close screen when the user resizes the window wider than tablet size.
+      const isTablet = useMediaQuery('(min-width: 48rem)')
+      whenever(isTablet, closeScreen)
 
-    // Close screen when the user resizes the window wider than tablet size.
-    const isTablet = useMediaQuery('(min-width: 48rem)')
-    whenever(isTablet, closeScreen)
-
-    const route = useRoute()
-    watch(() => route.path, closeScreen)
+      const route = useRoute()
+      watch(() => route.path, closeScreen)
+    })
   }
 
   return {

@@ -22,11 +22,11 @@ export function preWrapperPlugin(md: MarkdownItAsync, options: Options) {
     const [tokens, idx, , env] = args
     const token = tokens[idx]
 
-    // remove title from info
-    token.info = token.info.replace(/\[.*\]/, '')
+    // remove title from info (only a bracket marker outside quoted metadata)
+    token.info = removeTitleMarker(token.info)
 
-    const active = / active( |$)/.test(token.info) ? ' active' : ''
-    token.info = token.info.replace(/ active$/, '').replace(/ active /, ' ')
+    const active = hasStandaloneActive(token.info) ? ' active' : ''
+    if (active) token.info = removeStandaloneActive(token.info)
 
     const lang = extractLang(token.info)
     const label = langLabel[lang.toLowerCase()] || lang.replace(/_/g, ' ')
@@ -57,15 +57,125 @@ export function extractTitle(info: string, html = false) {
       info.replace(/<!--[^]*?-->/g, '').match(/data-title="(.*?)"/)?.[1] || ''
     )
   }
-  return info.match(/\[(.*)\]/)?.[1] || extractLang(info) || 'txt'
+  return findTitleMarker(info)?.content || extractLang(info) || 'txt'
 }
 
-function extractLang(info: string): string {
+// Shared language token: identical to the token the highlighter splits off
+// fence info, so `c++`, `c#` and suffixed forms (`cpp-vue`) stay intact
+// instead of truncating at `+`/`#`.
+export const langRE = /^[a-zA-Z0-9-_+#]+/
+
+export function extractLang(info: string): string {
   return (
-    /^[a-zA-Z0-9-_]+/
+    langRE
       .exec(info)?.[0]
       .replace(/-vue$/, '') // remove -vue suffix
       .replace(/^vue-html$/, 'template')
       .replace(/^ansi$/, '') || ''
   )
+}
+
+function isSingleQuoteOpener(info: string, index: number): boolean {
+  // A `'` only opens quoted metadata in an attribute-like position, so
+  // apostrophes in titles/prose (`don't`, `dogs' toys`) stay literal.
+  const prev = info[index - 1]
+  return prev === undefined || /[\s={,:]/.test(prev)
+}
+
+/**
+ * Same-length copy of `info` with every character inside quoted metadata
+ * (delimiters included) replaced by a space. Markers such as `[title]`,
+ * `active`, `:line-numbers` and `=NN` are only recognised in the unquoted
+ * remainder, while indices still line up with the original string.
+ * Backslash escapes are honoured only inside quotes; nothing is unescaped
+ * or re-escaped here.
+ */
+export function maskQuotedMetadata(info: string): string {
+  let quote: string | null = null
+  let masked = ''
+  for (let i = 0; i < info.length; i++) {
+    const ch = info[i]
+    if (quote) {
+      masked += ' '
+      if (ch === '\\' && i + 1 < info.length) {
+        masked += ' '
+        i++
+      } else if (ch === quote) {
+        quote = null
+      }
+      continue
+    }
+    if (ch === '"' || (ch === "'" && isSingleQuoteOpener(info, i))) {
+      quote = ch
+      masked += ' '
+      continue
+    }
+    masked += ch
+  }
+  return masked
+}
+
+function findTitleMarker(info: string) {
+  const masked = maskQuotedMetadata(info)
+  const start = masked.indexOf('[')
+  const end = masked.lastIndexOf(']')
+  if (start === -1 || end <= start) return undefined
+  return { start, end, content: info.slice(start + 1, end) }
+}
+
+export function removeTitleMarker(info: string): string {
+  const marker = findTitleMarker(info)
+  if (!marker) return info
+  return info.slice(0, marker.start) + info.slice(marker.end + 1)
+}
+
+const standaloneActiveRE = /(^|\s)active(?=\s|$)/
+
+export function hasStandaloneActive(info: string): boolean {
+  return standaloneActiveRE.test(maskQuotedMetadata(info))
+}
+
+export function removeStandaloneActive(info: string): string {
+  const match = standaloneActiveRE.exec(maskQuotedMetadata(info))
+  if (!match) return info
+  const start = match.index + match[1].length
+  const end = start + 'active'.length
+  // Keep one separator when more metadata follows, mirroring the previous
+  // ` active ` -> ` ` replacement; a trailing marker takes its space with it.
+  const rest = info.slice(end)
+  return info.slice(0, start).replace(/\s$/, '') + rest
+}
+
+/**
+ * Collapse whitespace runs outside quoted metadata only, so quoted
+ * attribute values keep their exact spacing. Leading/trailing unquoted
+ * whitespace is dropped, matching the previous trim behaviour.
+ */
+export function collapseUnquotedWhitespace(value: string): string {
+  let result = ''
+  let quote: string | null = null
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i]
+    if (quote) {
+      result += ch
+      if (ch === '\\' && i + 1 < value.length) {
+        result += value[++i]
+      } else if (ch === quote) {
+        quote = null
+      }
+      continue
+    }
+    if (ch === '"' || (ch === "'" && isSingleQuoteOpener(value, i))) {
+      quote = ch
+      result += ch
+      continue
+    }
+    if (/\s/.test(ch)) {
+      // one space per unquoted run, and none at the start
+      if (result && !result.endsWith(' ')) result += ' '
+      continue
+    }
+    result += ch
+  }
+  return result.replace(/ $/, '')
 }

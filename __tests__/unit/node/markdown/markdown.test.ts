@@ -93,6 +93,69 @@ describe('node/markdown/markdown', () => {
       expect(disabled).not.toContain('line-numbers-wrapper')
     })
 
+    test.each([
+      ['c++', 'c++'],
+      ['c#', 'c#']
+    ])('keeps %s intact as the fence language', async (lang, label) => {
+      const html = await render('```' + lang + '\ncode\n```')
+      expect(html).toContain(`<div class="language-${lang}" dir="ltr">`)
+      expect(html).toContain(`<span class="lang">${label}</span>`)
+    })
+
+    test('only a standalone active marker outside quotes activates a fence', async () => {
+      const quoted = await render('```js {data-state=" active "}\ncode\n```')
+      expect(quoted).toContain('<div class="language-js" dir="ltr">')
+
+      const standalone = await render(
+        '```js {data-state="x"} active\ncode\n```'
+      )
+      expect(standalone).toContain('<div class="language-js active" dir="ltr">')
+    })
+
+    test('only a title marker outside quotes is stripped from fence info', async () => {
+      const seen: string[] = []
+      await render('```js [Real] {data-x="[fake]  x"}\ncode\n```', {
+        highlight: (_code: string, _lang: string, attrs: string) => {
+          seen.push(attrs)
+          return ''
+        }
+      })
+      expect(seen).toEqual(['{data-x="[fake]  x"}'])
+    })
+
+    test('only the line-numbers option sets the start line', async () => {
+      for (const [info, global] of [
+        ['js:line-numbers title=99', false],
+        ['js title=99', true],
+        ['js:line-numbers', false]
+      ] as const) {
+        const html = await render('~~~' + info + '\ncode\n~~~', {
+          lineNumbers: global
+        })
+        expect(html).toContain('<span class="line-number">1</span>')
+        expect(html).not.toContain('<span class="line-number">99</span>')
+      }
+    })
+
+    test('line number markers inside quoted metadata are ignored', async () => {
+      const quotedOnly = await render(
+        '```js {data-x=":line-numbers=9"}\ncode\n```'
+      )
+      expect(quotedOnly).not.toContain('line-numbers-wrapper')
+
+      const quotedDisable = await render(
+        '```js {data-x=" :no-line-numbers "}\ncode\n```',
+        { lineNumbers: true }
+      )
+      expect(quotedDisable).toContain('line-numbers-wrapper')
+
+      const realStart = await render(
+        '```js:line-numbers=3 {data-x="=9"}\ncode\ncode\n```'
+      )
+      expect(realStart).toContain('<span class="line-number">3</span>')
+      expect(realStart).not.toContain('<span class="line-number">9</span>')
+    })
+
     test('snippet', async () => {
       const disabled = await render('<<< ./foo.js', { snippet: false })
       expect(disabled).toContain('&lt;&lt;&lt; ./foo.js')

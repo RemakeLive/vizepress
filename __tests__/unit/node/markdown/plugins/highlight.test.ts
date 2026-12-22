@@ -25,6 +25,45 @@ describe('node/markdown/plugins/highlight', () => {
   })
 })
 
+test('keeps c++/c# language tokens and quoted attr whitespace intact', async () => {
+  const metas: string[] = []
+  const [render, dispose] = await highlight('github-light', {
+    highlightCache: false,
+    codeTransformers: [
+      {
+        name: 'capture-meta',
+        pre() {
+          metas.push(
+            (
+              this as {
+                options?: { meta?: { __raw?: string } }
+              }
+            ).options?.meta?.__raw ?? ''
+          )
+        }
+      }
+    ]
+  })
+  try {
+    // attached meta is split off the full c++/c# token, not left as `++`/`#`
+    await render('int main() {}', 'c++{1}', '')
+    expect(metas.at(-1)).toBe('{1}')
+
+    await render('var x = 1', 'c#', '{1}')
+    expect(metas.at(-1)).toBe('{1}')
+
+    // whitespace (including tabs) inside quoted attrs is preserved verbatim
+    await render('let a = 1', 'js', '{1} data-note="a  b\tc"')
+    expect(metas.at(-1)).toBe('{1} data-note="a  b\tc"')
+
+    // a `{` inside quotes gets no inserted separator space
+    await render('let a = 1', 'js{data="{y}"}', '')
+    expect(metas.at(-1)).toBe('{data="{y}"}')
+  } finally {
+    dispose()
+  }
+})
+
 test('shares identical in-flight fences but isolates metadata, languages and diffs', async () => {
   let calls = 0
   const [render, dispose] = await highlight('github-light', {

@@ -30,11 +30,17 @@ export function getSidebar(
 
   const dir = Object.keys(_sidebar)
     .sort((a, b) => {
-      return b.split('/').length - a.split('/').length
+      return b.split('/').filter(Boolean).length - a.split('/').filter(Boolean).length
     })
     .find((dir) => {
-      // make sure the multi sidebar key starts with slash too
-      return path.startsWith(ensureStartingSlash(dir))
+      // make sure the multi sidebar key starts with slash too, and match
+      // on a path segment boundary so `/guide` does not claim `/guidebook`
+      const key = ensureStartingSlash(dir)
+      return (
+        path === key ||
+        path === key.replace(/\/$/, '') ||
+        path.startsWith(key.endsWith('/') ? key : `${key}/`)
+      )
     })
 
   const sidebar = dir ? (_sidebar[dir] ?? []) : []

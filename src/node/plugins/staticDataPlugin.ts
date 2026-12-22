@@ -39,6 +39,49 @@ export function defineLoader<T>(loader: LoaderModule<T>): LoaderModule<T> {
   return loader
 }
 
+const loaderFileLabel = (id: string) => id.replace(/\?.*$/, '')
+
+// Fail with the loader file named, instead of a bare TypeError from
+// dereferencing whatever the file happened to export (or nothing at all).
+export function validateLoaderModule(id: string, loaderModule: unknown): LoaderModule {
+  const file = loaderFileLabel(id)
+  if (!loaderModule || typeof loaderModule !== 'object') {
+    throw new Error(
+      `Invalid data loader ${file}: expected a default export object with a \`load\` function.`
+    )
+  }
+  const { watch, load, options } = loaderModule as LoaderModule
+  if (typeof load !== 'function') {
+    throw new Error(
+      `Invalid data loader ${file}: \`load\` must be a function, got ${load === null ? 'null' : typeof load}.`
+    )
+  }
+  if (
+    watch !== undefined &&
+    typeof watch !== 'string' &&
+    !(Array.isArray(watch) && watch.every((pattern) => typeof pattern === 'string'))
+  ) {
+    throw new Error(
+      `Invalid data loader ${file}: \`watch\` must be a string or an array of strings.`
+    )
+  }
+  if (
+    options !== undefined &&
+    (typeof options !== 'object' || options === null || Array.isArray(options))
+  ) {
+    throw new Error(`Invalid data loader ${file}: \`options\` must be an object.`)
+  }
+  return loaderModule as LoaderModule
+}
+
+function loaderError(id: string, phase: string, cause: unknown): Error {
+  const detail = cause instanceof Error ? cause.message : String(cause)
+  return new Error(
+    `Data loader ${loaderFileLabel(id)} failed to ${phase}: ${detail}`,
+    { cause }
+  )
+}
+
 export function staticDataPlugin(site: SiteConfig): Plugin {
   // Vite can configure a replacement before retiring the previous server.
   // Keep each generation's callbacks and watchers with its own environments.
@@ -124,7 +167,12 @@ async function loadData(id: string, registry?: LoaderRegistry): Promise<string> 
   } else {
     // use vite's load config util as a way to load Node.js file with
     // TS & native ESM support
-    const res = await loadConfigFromFile({} as any, id.replace(/\?.*$/, ''))
+    let res: Awaited<ReturnType<typeof loadConfigFromFile>>
+    try {
+      res = await loadConfigFromFile({} as any, loaderFileLabel(id))
+    } catch (cause) {
+      throw loaderError(id, 'load', cause)
+    }
 
     // record deps for hmr
     if (registry && res) {
@@ -138,7 +186,7 @@ async function loadData(id: string, registry?: LoaderRegistry): Promise<string> 
       }
     }
 
-    const loaderModule = res?.config as LoaderModule
+    const loaderModule = validateLoaderModule(id, res?.config)
     watch = normalizeGlob(loaderModule.watch, base)
     load = loaderModule.load
     options = loaderModule.options || {}
@@ -153,14 +201,27 @@ async function loadData(id: string, registry?: LoaderRegistry): Promise<string> 
   }
 
   // load the data
-  const watchedFiles = await glob(watch, {
-    absolute: true,
-    ...options.globOptions
-  })
-  const data = await load(watchedFiles)
+  let data: unknown
+  try {
+    const watchedFiles = await glob(watch, {
+      absolute: true,
+      ...options.globOptions
+    })
+    data = await load(watchedFiles)
+  } catch (cause) {
+    throw loaderError(id, 'run `load()`', cause)
+  }
 
   // record loader module for HMR
   if (registry) registry.modules[id] = { watch, load, options }
 
-  return `export const data = JSON.parse(${JSON.stringify(JSON.stringify(data))})`
+  try {
+    const serialized = JSON.stringify(data)
+    if (serialized === undefined) {
+      throw new Error('`load()` returned undefined, which is not JSON-serializable.')
+    }
+    return `export const data = JSON.parse(${JSON.stringify(serialized)})`
+  } catch (cause) {
+    throw loaderError(id, 'serialize its result to JSON', cause)
+  }
 }

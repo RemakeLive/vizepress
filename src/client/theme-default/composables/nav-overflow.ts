@@ -164,6 +164,21 @@ export function provideNavOverflow(options: {
     ;(observer ??= new ResizeObserver(schedule)).observe(el)
   }
 
+  function unobserveReplaced(previous: HTMLElement | null, next: HTMLElement | null) {
+    if (!previous || previous === next || !observed.has(previous)) return
+    // the same element may still fill another slot; only drop it from the
+    // observer once no slot references it anymore
+    const stillUsed =
+      containerEl === previous ||
+      menuEl === previous ||
+      extraEl === previous ||
+      [...itemEls.values()].includes(previous) ||
+      [...clusterEls.values()].includes(previous)
+    if (stillUsed) return
+    observed.delete(previous)
+    observer?.unobserve(previous)
+  }
+
   function schedule() {
     if (!inBrowser || scheduled) return
     scheduled = true
@@ -181,29 +196,39 @@ export function provideNavOverflow(options: {
       !state.appearance ||
       !state.socialLinks,
     setContainerEl(el) {
+      const previous = containerEl
       containerEl = el
+      unobserveReplaced(previous, el)
       observe(el)
       schedule()
     },
     setMenuEl(el) {
+      const previous = menuEl
       menuEl = el
+      unobserveReplaced(previous, el)
       observe(el)
       schedule()
     },
     setExtraEl(el) {
+      const previous = extraEl
       extraEl = el
+      unobserveReplaced(previous, el)
       observe(el)
       schedule()
     },
     setItemEl(index, el) {
+      const previous = itemEls.get(index) ?? null
       el ? itemEls.set(index, el) : itemEls.delete(index)
+      unobserveReplaced(previous, el)
       // container and menu boxes don't resize when item content changes
       // (the menu is flex-grown), so the items themselves are observed
       observe(el)
       schedule()
     },
     setClusterEl(unit, el) {
+      const previous = clusterEls.get(unit) ?? null
       el ? clusterEls.set(unit, el) : clusterEls.delete(unit)
+      unobserveReplaced(previous, el)
       observe(el)
       schedule()
     }

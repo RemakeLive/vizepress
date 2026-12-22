@@ -137,8 +137,22 @@ export function isActive(
   return true
 }
 
+export function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 export function normalize(path: string): string {
-  return decodeURI(path)
+  let decoded: string
+  try {
+    decoded = decodeURI(path)
+  } catch {
+    decoded = path
+  }
+  return decoded
     .replace(HASH_OR_QUERY_RE, '')
     .replace(INDEX_OR_EXT_RE, '$1')
 }
