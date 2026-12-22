@@ -149,7 +149,7 @@ pub fn build(mut rows: Vec<Section>) -> Result<BTreeMap<String, Vec<u8>>, String
             id,
             title,
             titles,
-            excerpt: body.chars().take(EXCERPT).collect(),
+            excerpt: body,
         });
     }
     indexes
@@ -168,6 +168,38 @@ pub fn build(mut rows: Vec<Section>) -> Result<BTreeMap<String, Vec<u8>>, String
             Ok((locale, data))
         })
         .collect()
+}
+
+// Keep one copy of each section, never one snippet per posting. Only
+// construct display windows for the highest-ranked results.
+fn excerpt<'a>(body: &'a str, words: &BTreeSet<String>) -> &'a str {
+    let count = body.chars().count();
+    if count <= EXCERPT {
+        return body;
+    }
+    let normalized = fold(body);
+    let first = words.iter().filter_map(|word| normalized.find(word)).min();
+    let mut start = 0;
+    if let Some(offset) = first {
+        let mut bytes = 0;
+        for (i, ch) in body.chars().enumerate() {
+            bytes += if ch.is_ascii() {
+                1
+            } else {
+                fold(&ch.to_string()).len()
+            };
+            if bytes > offset {
+                start = i.saturating_sub(EXCERPT / 3).min(count - EXCERPT);
+                break;
+            }
+        }
+    }
+    let begin = body.char_indices().nth(start).map_or(0, |(i, _)| i);
+    let rest = &body[begin..];
+    &rest[..rest
+        .char_indices()
+        .nth(EXCERPT)
+        .map_or(rest.len(), |(i, _)| i)]
 }
 
 fn highlight(text: &str, words: &BTreeSet<String>) -> Vec<(usize, usize)> {
@@ -263,12 +295,13 @@ impl Index {
             .take(16)
             .map(|(doc, &score)| {
                 let d = &self.docs[doc];
+                let excerpt = excerpt(&d.excerpt, &words);
                 Hit {
                     id: &d.id,
                     title: &d.title,
                     titles: &d.titles,
-                    excerpt: &d.excerpt,
-                    offsets: highlight(&d.excerpt, &words),
+                    excerpt,
+                    offsets: highlight(excerpt, &words),
                     score,
                 }
             })
@@ -323,7 +356,20 @@ mod tests {
     fn bounded() {
         let data = build(vec![section("en", &format!("{} keyword", "é".repeat(200)))]).unwrap();
         let index = Index::load(&data["en"]).unwrap();
-        assert_eq!(index.query("keyword")[0].excerpt.chars().count(), EXCERPT);
+        let hits = index.query("keyword");
+        assert_eq!(hits[0].excerpt.chars().count(), EXCERPT);
+        assert!(hits[0].excerpt.ends_with("keyword"));
+        for (term, query) in [("Préférences", "preferences"), ("設定", "設定")] {
+            let body = format!("{} {term} {}", "😀".repeat(300), "後".repeat(300));
+            let data = build(vec![section("fr", &body)]).unwrap();
+            let index = Index::load(&data["fr"]).unwrap();
+            let hits = index.query(query);
+            let hit = &hits[0];
+            let (a, b) = hit.offsets[0];
+            let units: Vec<_> = hit.excerpt.encode_utf16().collect();
+            assert_eq!(String::from_utf16(&units[a..b]).unwrap(), term);
+            assert_eq!(hit.excerpt.chars().count(), EXCERPT);
+        }
     }
 }
 

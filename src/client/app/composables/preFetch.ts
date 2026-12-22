@@ -1,3 +1,4 @@
+import { idleScan } from './idle-scan.js'
 import { useIntent } from './intent.js'
 // Customized pre-fetch for page chunks based on
 // https://github.com/GoogleChromeLabs/quicklink
@@ -56,24 +57,22 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
   const prefetch = createLink().relList.supports('prefetch') ? viaDOM : viaXHR
   const rIC = window.requestIdleCallback || setTimeout
   let observer: IntersectionObserver | null = null
-  // bumped whenever pending idle callbacks become stale (a newer
-  // observeLinks pass, or unmount) so they can't observe links afterwards
-  let observeGeneration = 0
+  const scans = idleScan<IntersectionObserver>(rIC)
 
   const observeLinks = () => {
-    observeGeneration++
     if (observer) {
       observer.disconnect()
     }
 
-    observer = new IntersectionObserver((entries) => {
+    observer = new IntersectionObserver((entries, source) => {
+      if (source !== observer) return
       entries.forEach((entry) => {
         // skip fetching if the network is slow/offline
         // but still keep observing the link for when the network gets better
         if (!entry.isIntersecting || isWeak.value) return
 
         const link = entry.target as HTMLAnchorElement | SVGAElement
-        observer!.unobserve(link)
+        source.unobserve(link)
 
         const url = getRoutableLinkUrl(link)
         const pageChunkPath = url && pathToFile(url.pathname)
@@ -84,10 +83,7 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
       })
     })
 
-    const generation = observeGeneration
-    const currentObserver = observer
-    rIC(() => {
-      if (generation !== observeGeneration || !currentObserver) return
+    scans.queue(observer, (currentObserver) => {
       document
         .querySelectorAll<HTMLAnchorElement | SVGAElement>('#app a')
         .forEach((link) => {
@@ -115,7 +111,7 @@ export function usePrefetch(mode: boolean | 'intent' = true) {
   )
 
   onUnmounted(() => {
-    observeGeneration++
+    scans.invalidate()
     observer?.disconnect()
     observer = null
   })
