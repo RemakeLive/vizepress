@@ -1,5 +1,7 @@
 import { siteDataRef } from 'client/app/data'
 import { createRouter, shouldHotReload } from 'client/app/router'
+import type { PageDataPayload } from 'client/shared'
+
 
 function pageModule(name: string) {
   return {
@@ -20,12 +22,17 @@ function pageModule(name: string) {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('shouldHotReload', () => {
-  const payload = (path: string) => ({ path }) as any
+  const payload = (path: string): PageDataPayload => ({
+    path,
+    pageData: pageModule('test').__pageData
+  })
 
   test('matches index pages across url forms', () => {
     expect(shouldHotReload(payload('/guide/index.md'), '/guide/index.html', '/')).toBe(true)
     expect(shouldHotReload(payload('/guide/index.md'), '/guide/', '/')).toBe(true)
-    expect(shouldHotReload(payload('/guide/index.md'), '/guide', '/')).toBe(true)
+    expect(
+      shouldHotReload(payload('/guide/index.md'), '/guide', '/', 'guide/index.md')
+    ).toBe(true)
     expect(shouldHotReload(payload('/index.md'), '/index.html', '/')).toBe(true)
     expect(shouldHotReload(payload('/index.md'), '/', '/')).toBe(true)
     expect(shouldHotReload(payload('/index.md'), '/index', '/')).toBe(true)
@@ -45,6 +52,29 @@ describe('shouldHotReload', () => {
     ).toBe(true)
     expect(
       shouldHotReload(payload('/guide/foo.md'), '/docs/guide/foo', '/docs/')
+    ).toBe(true)
+  })
+
+  test.each(['/guide', '/guide.html'])(
+    'keeps sibling pages distinct at %s without a loaded page',
+    (locationPath) => {
+      expect(shouldHotReload(payload('/guide/index.md'), locationPath, '/')).toBe(false)
+      expect(shouldHotReload(payload('/guide.md'), locationPath, '/')).toBe(true)
+    }
+  )
+
+  test('uses loaded Markdown identity for aliases, even under a site base', () => {
+    expect(
+      shouldHotReload(payload('/guide/index.md'), '/docs/guide', '/docs/', 'guide/index.md')
+    ).toBe(true)
+    expect(
+      shouldHotReload(payload('/guide.md'), '/docs/guide', '/docs/', 'guide/index.md')
+    ).toBe(false)
+    expect(
+      shouldHotReload(payload('/guide/index.md'), '/docs/guide.html', '/docs/', 'guide.md')
+    ).toBe(false)
+    expect(
+      shouldHotReload(payload('/guide.md'), '/docs/guide/', '/docs/', 'guide.md')
     ).toBe(true)
   })
 
