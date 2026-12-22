@@ -2,7 +2,7 @@
 
 Build a searchable static site from Markdown and Vue components. Vite serves the development site and bundles the browser and server code. Vize compiles Vue components, including the ones generated from Markdown. Vue renders HTML for each page and hydrates interactive examples in the browser.
 
-**First alpha** · [Documentation](https://remakelive.github.io/vizepress/) · [Live Vue demo](https://remakelive.github.io/vizepress/guide/vue#props-and-slots) · [Download the installable archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) · [SHA-256](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256)
+**Alpha 1** · [Documentation](https://remakelive.github.io/vizepress/) · [Live Vue demo](https://remakelive.github.io/vizepress/guide/vue#props-and-slots) · [Download the installable archive](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz) · [SHA-256](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256)
 
 The GitHub release includes the compiled CLI, theme, templates and TypeScript declarations. The package is unpublished on the npm registry. Use Node.js 22.18 or newer. Installing the archive requires npm access to its dependencies or a populated cache. No Rust toolchain or TikTools checkout is required.
 
@@ -36,19 +36,20 @@ The site is in `examples/showcase/.vizepress/dist/`. Preview listens on [http://
 
 ## Create a site
 
-Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.0/remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256) in an empty project directory. Keep the archive compressed. The first alpha predates build attestations. Its checksum detects corruption but cannot authenticate the publisher.
+Use Node.js 22.18 or newer. Save the [compiled package](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz) and its [checksum](https://github.com/RemakeLive/vizepress/releases/download/v0.1.0-alpha.1/remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256) in an empty project directory. Keep the archive compressed.
 
-For [releases](https://github.com/RemakeLive/vizepress/releases) with build provenance, use the commands in the release notes for your version. Run both the checksum check and `gh attestation verify` with an authenticated GitHub CLI before installing. Stop if either check fails. See [Verify archive provenance](RELEASING.md#verify-archive-provenance) for details.
+See [Verify archive provenance](RELEASING.md#verify-archive-provenance) for details.
 
-For the first alpha only, check the download and install it as a local file from that directory.
+Use an authenticated GitHub CLI. Stop if either verification fails.
 
 ```sh
-sha256sum -c remakelive-vizepress-0.1.0-alpha.0.tar.gz.sha256
-npm init -y
-npm pkg set type=module
-npm install vue@3.5.47
-npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.0.tar.gz
-npx --no-install vizepress init docs
+sha256sum -c remakelive-vizepress-0.1.0-alpha.1.tar.gz.sha256 &&
+gh attestation verify remakelive-vizepress-0.1.0-alpha.1.tar.gz --repo RemakeLive/vizepress --signer-workflow RemakeLive/vizepress/.github/workflows/release.yml --source-digest 415265f42f46cbc82f000c62b3919592aa4d066f --deny-self-hosted-runners &&
+npm init -y &&
+npm pkg set type=module &&
+npm install vue@3.5.47 &&
+npm install --save-dev ./remakelive-vizepress-0.1.0-alpha.1.tar.gz &&
+npx --no-install vizepress init docs &&
 npx --no-install vizepress dev docs
 ```
 
