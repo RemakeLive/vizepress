@@ -63,7 +63,7 @@ type IssuesApi = {
 };
 
 type ReposApi = {
-  getCollaboratorPermissionLevel(params: Repo & { username: string }): Promise<{ data: { permission: string } }>;
+  getCollaboratorPermissionLevel(params: Repo & { username: string }): Promise<{ data: { permission: string; role_name?: string } }>;
 };
 
 type GitHubClient = {
@@ -368,7 +368,7 @@ async function canManageIssues(github: GitHubClient, repo: Repo, user: GitHubUse
       ...repo,
       username: user.login,
     });
-    return ['admin', 'maintain', 'write', 'triage'].includes(data.permission);
+    return ['admin', 'maintain', 'write'].includes(data.permission) || data.role_name === 'triage';
   } catch (error) {
     const status = errorStatus(error);
     if (status === 403 || status === 404) return false;
@@ -392,7 +392,12 @@ async function unclaimIssue(
 
   if (!assigned && !mine && !manager) return 'not-claimed';
 
-  const assignees = assigned ? [user.login] : issue.assignees.map((person) => person.login);
+  let assignees: string[] = [];
+  if (assigned) {
+    assignees = [user.login];
+  } else if (manager) {
+    assignees = issue.assignees.map((person) => person.login);
+  }
   if (assignees.length > 0) {
     try {
       await github.rest.issues.removeAssignees({
