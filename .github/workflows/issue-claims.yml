@@ -44,8 +44,17 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: scripts/issue-claims.mjs
+          sparse-checkout: scripts/issue-claims.ts
           sparse-checkout-cone-mode: false
+
+      - name: Compile claim handler
+        run: |
+          mkdir -p "$RUNNER_TEMP/claim-script"
+          npm exec --yes --package typescript@7.1.0-beta -- tsc scripts/issue-claims.ts \
+            --ignoreConfig --outDir "$RUNNER_TEMP/claim-script" \
+            --target es2023 --module es2022 --moduleResolution bundler \
+            --strict --skipLibCheck --noUncheckedIndexedAccess \
+            --exactOptionalPropertyTypes --noEmitOnError
 
       - name: Process claim
         id: process
@@ -53,7 +62,7 @@ jobs:
         with:
           retries: 3
           script: |
-            const { handleClaims } = await import('${{ github.workspace }}/scripts/issue-claims.mjs')
+            const { handleClaims } = await import('${{ runner.temp }}/claim-script/issue-claims.js')
             const result = await handleClaims(context.payload, github)
             core.setOutput('scaffold-issue', result.scaffoldIssue ? String(result.scaffoldIssue) : '')
 
