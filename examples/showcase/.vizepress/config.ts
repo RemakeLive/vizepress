@@ -1,4 +1,5 @@
 import { defineConfig } from '@remakelive/vizepress'
+import { REPO_URL } from './site-info.ts'
 
 const base = process.env.VIZEPRESS_BASE ?? '/'
 
@@ -43,6 +44,13 @@ export default defineConfig({
       },
     ],
     outline: { level: [2, 3], label: 'On this page' },
+    socialLinks: [
+      {
+        icon: 'github',
+        link: REPO_URL,
+        ariaLabel: 'VizePress repository on GitHub',
+      },
+    ],
     search: { provider: 'local' },
     footer: {
       message: 'Built with VizePress.',

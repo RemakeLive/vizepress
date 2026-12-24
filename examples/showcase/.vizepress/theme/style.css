@@ -1,36 +1,277 @@
 :root {
-  --vp-c-brand-1: #4c3ac3;
-  --vp-c-brand-2: #5949cf;
-  --vp-c-brand-3: #614ade;
-  --vp-c-brand-soft: #6654de17;
+  --vp-c-brand-1: #5b3df5;
+  --vp-c-brand-2: #6d4aff;
+  --vp-c-brand-3: #5b3df5;
+  --vp-c-brand-soft: rgba(91, 61, 245, 0.12);
+  --vp-button-brand-bg: #5b3df5;
+  --vp-button-brand-hover-bg: #6d4aff;
+  --vp-button-brand-active-bg: #4a2edb;
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-text: #ffffff;
   --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(112deg, #6738e0 16%, #2974e9 85%);
+  --vp-home-hero-name-background: linear-gradient(
+    112deg,
+    #5b3df5 16%,
+    #8c6dff 85%
+  );
   --vp-home-hero-image-background-image: linear-gradient(
     125deg,
     #35dec4ad 12%,
     #8462f7ac 70%
   );
   --vp-home-hero-image-filter: blur(68px);
+
+  --vp-landing-accent: #5b3df5;
+  --vp-landing-accent-hover: #6d4aff;
+  --vp-landing-accent-active: #4a2edb;
+  --vp-landing-accent-text: #5b3df5;
+  --vp-landing-accent-soft: rgba(91, 61, 245, 0.1);
+  --vp-landing-accent-border: rgba(91, 61, 245, 0.42);
+  --vp-landing-on-accent: #ffffff;
+  --vp-landing-focus: #5b3df5;
+  --vp-landing-surface: #ffffff;
+  --vp-landing-surface-raised: #f7f7fa;
+  --vp-landing-border: #e4e2ec;
+  --vp-landing-text: #14131a;
+  --vp-landing-text-muted: #55536b;
+  --vp-landing-code-bg: #f4f3f9;
+  --vp-landing-code-text: #2c2a3d;
+  --vp-landing-dot: rgba(20, 19, 26, 0.16);
+  --vp-landing-window-bg: #ffffff;
+  --vp-landing-window-bar: #f7f7fa;
+  --vp-landing-shadow: 0 18px 40px rgba(35, 24, 96, 0.12);
+  --vp-landing-radius-sm: 8px;
+  --vp-landing-radius: 12px;
 }
+
 .dark {
-  --vp-c-brand-1: #b7acff;
-  --vp-c-brand-2: #8270e9;
-  --vp-c-brand-3: #6350d2;
-  --vp-c-brand-soft: #897be024;
-  --vp-home-hero-name-background: linear-gradient(110deg, #b497ff 20%, #6bc6ff 80%);
+  --vp-c-brand-1: #b7a6ff;
+  --vp-c-brand-2: #cbbfff;
+  --vp-c-brand-3: #6d4aff;
+  --vp-c-brand-soft: rgba(109, 74, 255, 0.2);
+  --vp-button-brand-bg: #6d4aff;
+  --vp-button-brand-hover-bg: #5b3df5;
+  --vp-button-brand-active-bg: #4a2edb;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-home-hero-name-background: linear-gradient(
+    110deg,
+    #b7a6ff 20%,
+    #8c9bff 80%
+  );
+
+  --vp-landing-accent: #6d4aff;
+  --vp-landing-accent-hover: #5b3df5;
+  --vp-landing-accent-active: #4a2edb;
+  --vp-landing-accent-text: #b7a6ff;
+  --vp-landing-accent-soft: rgba(109, 74, 255, 0.18);
+  --vp-landing-accent-border: rgba(154, 130, 255, 0.55);
+  --vp-landing-on-accent: #ffffff;
+  --vp-landing-focus: #b7a6ff;
+  --vp-landing-surface: #15151a;
+  --vp-landing-surface-raised: #1c1c23;
+  --vp-landing-border: #30303a;
+  --vp-landing-text: #f4f3fa;
+  --vp-landing-text-muted: #a6a3bd;
+  --vp-landing-code-bg: #1f1f27;
+  --vp-landing-code-text: #e7e5f5;
+  --vp-landing-dot: rgba(244, 243, 250, 0.14);
+  --vp-landing-window-bg: #1c1c23;
+  --vp-landing-window-bar: #23232b;
+  --vp-landing-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
-.VPHome .VPHero .image-src {
-  max-width: 100%;
-  max-height: 100%;
-  width: 29rem;
+
+.landing-container {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.5rem;
 }
-.VPHome .VPFeature {
+
+@media (min-width: 40rem) {
+  .landing-container {
+    padding-inline: 3rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .landing-container {
+    padding-inline: 4rem;
+  }
+}
+
+.landing-eyebrow {
+  display: inline-block;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vp-landing-accent-text);
+}
+
+.landing-section-header {
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .landing-section-header {
+    margin-bottom: 2rem;
+  }
+}
+
+.landing-section-title {
+  margin-top: 0.5rem;
+  font-family: var(--vp-font-family-base);
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--vp-landing-text);
+}
+
+.landing-section-lead {
+  margin-top: 0.5rem;
+  max-inline-size: 56ch;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: var(--vp-landing-text-muted);
+}
+
+.landing-code {
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--vp-landing-border);
+  border-radius: var(--vp-landing-radius-sm);
+  background-color: var(--vp-landing-code-bg);
+  color: var(--vp-landing-code-text);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.landing-code code {
+  padding: 0;
+  background-color: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.LandingAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--vp-landing-radius-sm);
+  font-family: var(--vp-font-family-base);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
   transition:
+    background-color 0.18s,
     border-color 0.18s,
-    transform 0.18s;
+    color 0.18s;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .VPHome .VPFeature:hover {
-    transform: translateY(-3px);
+
+.LandingAction.primary,
+.LandingAction.outline {
+  padding-inline: 1.125rem;
+}
+
+.LandingAction.primary {
+  border-color: var(--vp-landing-accent);
+  background-color: var(--vp-landing-accent);
+  color: var(--vp-landing-on-accent);
+}
+
+.LandingAction.primary:hover {
+  border-color: var(--vp-landing-accent-hover);
+  background-color: var(--vp-landing-accent-hover);
+}
+
+.LandingAction.primary:active {
+  border-color: var(--vp-landing-accent-active);
+  background-color: var(--vp-landing-accent-active);
+}
+
+.LandingAction.outline {
+  border-color: var(--vp-landing-accent-border);
+  background-color: transparent;
+  color: var(--vp-landing-accent-text);
+}
+
+.LandingAction.outline:hover {
+  border-color: var(--vp-landing-accent);
+  background-color: var(--vp-landing-accent-soft);
+}
+
+.LandingAction.text {
+  min-height: auto;
+  gap: 0.375rem;
+  padding: 0;
+  color: var(--vp-landing-accent-text);
+}
+
+.LandingAction.text:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.LandingAction.chip {
+  min-height: 2rem;
+  padding-inline: 0.625rem;
+  border-color: var(--vp-landing-border);
+  background-color: var(--vp-landing-surface-raised);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--vp-landing-text-muted);
+}
+
+.LandingAction.chip:hover {
+  border-color: var(--vp-landing-accent-border);
+  color: var(--vp-landing-accent-text);
+}
+
+.LandingAction-arrow {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  font-size: 1em;
+  transition: transform 0.18s;
+}
+
+.LandingAction:hover .LandingAction-arrow {
+  transform: translateX(2px);
+}
+
+.VPLanding :is(a, button):focus-visible,
+.VPNav :is(a, button):focus-visible,
+.VPNavScreen :is(a, button):focus-visible {
+  outline: 2px solid var(--vp-landing-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .LandingAction,
+  .LandingAction-arrow {
+    transition: none;
+  }
+
+  .LandingAction:hover .LandingAction-arrow {
+    transform: none;
   }
 }
