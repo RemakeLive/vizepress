@@ -97,7 +97,6 @@ onBeforeUnmount(() => {
     </div>
 
     <pre class="InstallSnippet-code"><code ref="codeEl">{{ install.command }}</code></pre>
-    <p class="InstallSnippet-hint">{{ install.hint }}</p>
     <span class="InstallSnippet-live" role="status" aria-live="polite">{{
       liveMessage
     }}</span>
@@ -212,14 +211,6 @@ onBeforeUnmount(() => {
   font-family: inherit;
   font-size: inherit;
   color: inherit;
-}
-
-.InstallSnippet-hint {
-  margin: 0;
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--vp-landing-text-muted);
-  text-wrap: pretty;
 }
 
 .InstallSnippet-live {

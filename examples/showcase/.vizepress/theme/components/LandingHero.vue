@@ -9,24 +9,11 @@ import LandingAction from './LandingAction.vue'
   <section class="LandingHero" aria-labelledby="landing-hero-title">
     <div class="landing-container LandingHero-grid">
       <div class="LandingHero-content">
-        <p class="landing-eyebrow LandingHero-eyebrow">
-          <span class="LandingHero-eyebrowDot" aria-hidden="true" />
-          {{ heroContent.eyebrow }}
-        </p>
         <h1 id="landing-hero-title" class="LandingHero-title">
-          <span
-            v-for="(line, index) in heroContent.titleLines"
-            :key="line"
-            class="LandingHero-titleLine"
-            :class="{
-              'LandingHero-titleLine--accent':
-                index === heroContent.titleLines.length - 1,
-            }"
-          >
-            {{ line }}
-          </span>
+          <span class="LandingHero-name">{{ heroContent.name }}</span>
+          <span class="LandingHero-text">{{ heroContent.text }}</span>
         </h1>
-        <p class="LandingHero-subtitle">{{ heroContent.subtitle }}</p>
+        <p class="LandingHero-subtitle">{{ heroContent.tagline }}</p>
         <div class="LandingHero-actions">
           <LandingAction
             :href="heroContent.actions.primary.href"
@@ -48,7 +35,6 @@ import LandingAction from './LandingAction.vue'
           </LandingAction>
         </div>
         <InstallSnippet class="LandingHero-install" />
-        <p class="LandingHero-meta">{{ heroContent.meta }}</p>
       </div>
 
       <HeroVisual class="LandingHero-visual" />
@@ -83,16 +69,8 @@ import LandingAction from './LandingAction.vue'
   min-width: 0;
 }
 
-.LandingHero-eyebrowDot {
-  flex: none;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background-color: var(--vp-landing-accent-text);
-}
-
 .LandingHero-title {
-  margin: 0.9rem 0 0;
+  margin: 0;
   font-family: var(--vp-font-family-base);
   font-size: clamp(2.1rem, 5.2vw, 3.4rem);
   font-weight: 700;
@@ -102,11 +80,12 @@ import LandingAction from './LandingAction.vue'
   text-wrap: balance;
 }
 
-.LandingHero-titleLine {
+.LandingHero-name,
+.LandingHero-text {
   display: block;
 }
 
-.LandingHero-titleLine--accent {
+.LandingHero-name {
   color: var(--vp-landing-accent-text);
 }
 
@@ -130,15 +109,6 @@ import LandingAction from './LandingAction.vue'
 .LandingHero-install {
   max-inline-size: 26rem;
   margin-top: 1.15rem;
-}
-
-.LandingHero-meta {
-  margin-top: 1.15rem;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.6875rem;
-  line-height: 1.5;
-  letter-spacing: 0.04em;
-  color: var(--vp-landing-text-muted);
 }
 
 .LandingHero-visual {

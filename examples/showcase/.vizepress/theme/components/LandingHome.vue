@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AcceptanceStrip from './AcceptanceStrip.vue'
+import BackToTop from './BackToTop.vue'
 import LandingHero from './LandingHero.vue'
 import SpecimenShowcase from './SpecimenShowcase.vue'
 import StartSection from './StartSection.vue'
@@ -10,7 +10,7 @@ import StartSection from './StartSection.vue'
     <LandingHero />
     <SpecimenShowcase />
     <StartSection />
-    <AcceptanceStrip />
+    <BackToTop />
   </div>
 </template>
 

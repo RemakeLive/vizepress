@@ -25,7 +25,6 @@ export interface InstallSnippetContent {
   ariaLabel: string
   label: string
   command: string
-  hint: string
   copy: {
     idle: string
     copied: string
@@ -67,11 +66,6 @@ export interface SearchSpecimen {
 export interface ExportsSpecimen {
   files: { name: string; note: string; code: string }[]
   note: string
-}
-
-export interface ClosingFact {
-  label: string
-  href?: string
 }
 
 /** One line of a terminal-style diff window. */
@@ -146,9 +140,10 @@ const pagesArtwork = {
 
 export const heroContent = {
   eyebrow: 'Static docs with live Vue inside',
-  titleLines: ['Write in Markdown.', 'Show it in Vue.'],
-  subtitle:
-    'Searchable docs, live Vue components and static HTML for every page.',
+  name: 'VizePress',
+  text: 'Write in Markdown. Show it in Vue.',
+  tagline:
+    'Build a searchable handbook with live examples, highlighted code and static HTML for every page.',
   actions: {
     primary: {
       label: 'Get started',
@@ -167,14 +162,12 @@ export const heroContent = {
     ariaLabel: 'Scaffold command',
     label: 'Scaffold a site',
     command: 'npx --no-install vizepress init docs',
-    hint: 'Run in an empty project after installing the archive.',
     copy: {
       idle: 'Copy',
       copied: 'Copied',
       failed: 'Copy failed',
     },
   },
-  meta: 'MIT · STATIC HTML OUTPUT · VUE 3 ISLANDS',
   visual: {
     ariaLabel:
       'Built static HTML pages with their generated Markdown and search index',
@@ -186,15 +179,15 @@ export const heroContent = {
   } satisfies HeroVisualContent,
 } satisfies {
   eyebrow: string
-  titleLines: string[]
-  subtitle: string
+  name: string
+  text: string
+  tagline: string
   actions: {
     primary: LandingLink
     secondary: LandingLink
     migration: LandingLink
   }
   install: InstallSnippetContent
-  meta: string
   visual: HeroVisualContent
 }
 
@@ -210,7 +203,7 @@ export const buildPath = {
       description:
         'Callouts, tabbed code groups and highlighted changes are plain Markdown you can write, review and diff like any other file.',
       action: {
-        label: 'Writing Markdown',
+        label: 'See the syntax',
         href: '/guide/markdown#callouts',
       },
       moreLabel: 'More in Writing Markdown',
@@ -441,38 +434,4 @@ Run \`npx --no-install vizepress init docs\`.
     },
   ],
   note: 'Off by default. Turn it on when your sources are public; search: false keeps drafts out.',
-}
-
-export const closingBar = {
-  title: 'Static by default. Live where it counts.',
-  text: 'Every page builds to plain HTML that loads fast and stays readable. Where a reader needs to try something, the example beside it is a real Vue component.',
-  actions: {
-    explore: {
-      label: 'Explore docs',
-      href: '/guide/start',
-    },
-    migration: {
-      label: 'Migration guide',
-      href: '/guide/migration',
-    },
-    reference: {
-      label: 'Reference',
-      href: '/reference',
-    },
-  },
-  facts: [
-    { label: "base: '/vizepress/'", href: '/guide/configuration#base-paths' },
-    { label: 'Static HTML output' },
-    { label: 'MIT license' },
-    { label: 'Node 22.18+' },
-  ],
-} satisfies {
-  title: string
-  text: string
-  actions: {
-    explore: LandingLink
-    migration: LandingLink
-    reference: LandingLink
-  }
-  facts: ClosingFact[]
 }
