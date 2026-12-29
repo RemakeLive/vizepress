@@ -1,23 +1,27 @@
 <script setup lang="ts">
 import { heroContent } from '../landing'
 import HeroVisual from './HeroVisual.vue'
+import InstallSnippet from './InstallSnippet.vue'
 import LandingAction from './LandingAction.vue'
 </script>
 
 <template>
   <section class="LandingHero" aria-labelledby="landing-hero-title">
-    <div class="LandingHero-dots" aria-hidden="true" />
-    <div class="LandingHero-glow" aria-hidden="true" />
     <div class="landing-container LandingHero-grid">
       <div class="LandingHero-content">
         <p class="landing-eyebrow LandingHero-eyebrow">
+          <span class="LandingHero-eyebrowDot" aria-hidden="true" />
           {{ heroContent.eyebrow }}
         </p>
         <h1 id="landing-hero-title" class="LandingHero-title">
           <span
-            v-for="line in heroContent.titleLines"
+            v-for="(line, index) in heroContent.titleLines"
             :key="line"
             class="LandingHero-titleLine"
+            :class="{
+              'LandingHero-titleLine--accent':
+                index === heroContent.titleLines.length - 1,
+            }"
           >
             {{ line }}
           </span>
@@ -25,27 +29,26 @@ import LandingAction from './LandingAction.vue'
         <p class="LandingHero-subtitle">{{ heroContent.subtitle }}</p>
         <div class="LandingHero-actions">
           <LandingAction
-            :href="heroContent.primaryAction.href"
+            :href="heroContent.actions.primary.href"
             variant="primary"
           >
-            {{ heroContent.primaryAction.label }}
+            {{ heroContent.actions.primary.label }}
           </LandingAction>
           <LandingAction
-            :href="heroContent.secondaryAction.href"
+            :href="heroContent.actions.secondary.href"
             variant="outline"
           >
-            {{ heroContent.secondaryAction.label }}
+            {{ heroContent.actions.secondary.label }}
           </LandingAction>
           <LandingAction
-            :href="heroContent.repoAction.href"
+            :href="heroContent.actions.migration.href"
             variant="text"
-            :external="heroContent.repoAction.external"
-            :arrow="false"
-            class="LandingHero-repo"
           >
-            {{ heroContent.repoAction.label }}
+            {{ heroContent.actions.migration.label }}
           </LandingAction>
         </div>
+        <InstallSnippet class="LandingHero-install" />
+        <p class="LandingHero-meta">{{ heroContent.meta }}</p>
       </div>
 
       <HeroVisual class="LandingHero-visual" />
@@ -55,124 +58,62 @@ import LandingAction from './LandingAction.vue'
 
 <style scoped>
 .LandingHero {
-  position: relative;
   margin-top: calc(
     (var(--vp-nav-height) + var(--vp-layout-top-height, 0px)) * -1
   );
-  padding: calc(
-      var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 2.5rem
+  padding-block: calc(
+      var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 2.25rem
     )
-    1.5rem 3rem;
+    3.25rem;
   overflow: clip;
-}
-
-@media (min-width: 40rem) {
-  .LandingHero {
-    padding: calc(
-        var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 3.5rem
-      )
-      3rem 4rem;
-  }
-}
-
-@media (min-width: 60rem) {
-  .LandingHero {
-    padding: calc(
-        var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 4.5rem
-      )
-      4rem 4.5rem;
-  }
-}
-
-.LandingHero-dots {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: radial-gradient(
-    circle,
-    var(--vp-landing-dot) 1px,
-    transparent 1.3px
-  );
-  background-size: 22px 22px;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.9) 0%,
-    rgba(0, 0, 0, 0.35) 45%,
-    transparent 82%
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.9) 0%,
-    rgba(0, 0, 0, 0.35) 45%,
-    transparent 82%
-  );
-}
-
-.LandingHero-glow {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  z-index: 0;
-  width: 60%;
-  height: 100%;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 55% 55% at 70% 30%,
-    var(--vp-landing-accent-soft),
-    transparent 72%
-  );
+  background-color: var(--vp-landing-bg);
 }
 
 .LandingHero-grid {
-  position: relative;
-  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2.25rem;
   align-items: center;
 }
 
-@media (min-width: 60rem) {
-  .LandingHero-grid {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: 3rem;
-  }
-}
-
 .LandingHero-content {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  min-width: 0;
 }
 
-.LandingHero-eyebrow {
-  padding-block: 0.25rem;
-  padding-inline: 0.625rem;
-  border: 1px solid var(--vp-landing-accent-border);
-  border-radius: var(--vp-landing-radius-sm);
-  background-color: var(--vp-landing-accent-soft);
-  color: var(--vp-landing-accent-text);
+.LandingHero-eyebrowDot {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background-color: var(--vp-landing-accent-text);
 }
 
 .LandingHero-title {
-  margin-top: 1.125rem;
+  margin: 0.9rem 0 0;
   font-family: var(--vp-font-family-base);
-  font-size: clamp(2rem, 4.6vw, 3.25rem);
+  font-size: clamp(2.1rem, 5.2vw, 3.4rem);
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   color: var(--vp-landing-text);
+  text-wrap: balance;
 }
 
 .LandingHero-titleLine {
   display: block;
 }
 
+.LandingHero-titleLine--accent {
+  color: var(--vp-landing-accent-text);
+}
+
 .LandingHero-subtitle {
-  margin-top: 1.125rem;
-  max-inline-size: 44ch;
-  font-size: clamp(1rem, 1.3vw, 1.125rem);
+  margin-top: 1.1rem;
+  max-inline-size: 46ch;
+  font-size: clamp(1rem, 1.3vw, 1.1rem);
   line-height: 1.65;
   color: var(--vp-landing-text-muted);
   text-wrap: pretty;
@@ -182,15 +123,41 @@ import LandingAction from './LandingAction.vue'
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.75rem;
+  gap: 0.65rem;
+  margin-top: 1.6rem;
 }
 
-.LandingHero-repo {
-  margin-inline-start: 0.375rem;
+.LandingHero-install {
+  max-inline-size: 26rem;
+  margin-top: 1.15rem;
+}
+
+.LandingHero-meta {
+  margin-top: 1.15rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  color: var(--vp-landing-text-muted);
+}
+
+.LandingHero-visual {
+  min-width: 0;
 }
 
 @media (min-width: 60rem) {
+  .LandingHero {
+    padding-block: calc(
+        var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 3.75rem
+      )
+      4.75rem;
+  }
+
+  .LandingHero-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 3.5rem;
+  }
+
   .LandingHero-visual {
     justify-self: end;
   }

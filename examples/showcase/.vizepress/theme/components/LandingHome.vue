@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import CapabilitySection from './CapabilitySection.vue'
 import AcceptanceStrip from './AcceptanceStrip.vue'
 import LandingHero from './LandingHero.vue'
-import QuickStartCards from './QuickStartCards.vue'
+import SpecimenShowcase from './SpecimenShowcase.vue'
+import StartSection from './StartSection.vue'
 </script>
 
 <template>
   <div class="VPLanding">
     <LandingHero />
-    <QuickStartCards />
-    <CapabilitySection />
+    <SpecimenShowcase />
+    <StartSection />
     <AcceptanceStrip />
   </div>
 </template>
@@ -18,7 +18,7 @@ import QuickStartCards from './QuickStartCards.vue'
 .VPLanding {
   overflow-x: clip;
   padding-bottom: 3rem;
-  background-color: var(--vp-landing-surface);
+  background-color: var(--vp-landing-bg);
   color: var(--vp-landing-text);
 }
 

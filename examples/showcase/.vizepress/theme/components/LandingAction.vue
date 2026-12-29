@@ -5,7 +5,7 @@ import { computed } from 'vue'
 const props = withDefaults(
   defineProps<{
     href: string
-    variant?: 'primary' | 'outline' | 'text' | 'chip'
+    variant?: 'primary' | 'outline' | 'text' | 'chip' | 'stage'
     external?: boolean
     arrow?: boolean
   }>(),
@@ -24,7 +24,8 @@ const showArrow = computed(
     props.arrow &&
     (props.variant === 'primary' ||
       props.variant === 'outline' ||
-      props.variant === 'text'),
+      props.variant === 'text' ||
+      props.variant === 'stage'),
 )
 </script>
 

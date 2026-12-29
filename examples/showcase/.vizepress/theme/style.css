@@ -1,96 +1,285 @@
-:root {
-  --vp-c-brand-1: #5b3df5;
-  --vp-c-brand-2: #6d4aff;
-  --vp-c-brand-3: #5b3df5;
-  --vp-c-brand-soft: rgba(91, 61, 245, 0.12);
-  --vp-button-brand-bg: #5b3df5;
-  --vp-button-brand-hover-bg: #6d4aff;
-  --vp-button-brand-active-bg: #4a2edb;
-  --vp-button-brand-border: transparent;
-  --vp-button-brand-hover-border: transparent;
-  --vp-button-brand-active-border: transparent;
-  --vp-button-brand-text: #ffffff;
-  --vp-button-brand-hover-text: #ffffff;
-  --vp-button-brand-active-text: #ffffff;
-  --vp-home-hero-name-color: transparent;
-  --vp-home-hero-name-background: linear-gradient(
-    112deg,
-    #5b3df5 16%,
-    #8c6dff 85%
-  );
-  --vp-home-hero-image-background-image: linear-gradient(
-    125deg,
-    #35dec4ad 12%,
-    #8462f7ac 70%
-  );
-  --vp-home-hero-image-filter: blur(68px);
+/* VizePress showcase theme — base palette
+   Quiet light chrome; code and live examples sit on a dark stage. */
 
-  --vp-landing-accent: #5b3df5;
-  --vp-landing-accent-hover: #6d4aff;
-  --vp-landing-accent-active: #4a2edb;
-  --vp-landing-accent-text: #5b3df5;
-  --vp-landing-accent-soft: rgba(91, 61, 245, 0.1);
-  --vp-landing-accent-border: rgba(91, 61, 245, 0.42);
-  --vp-landing-on-accent: #ffffff;
-  --vp-landing-focus: #5b3df5;
+:root {
+  /* Primitives — the violet family of the base palette. Each semantic
+     accent token below points here, in both color modes. */
+  --vp-c-violet-50: #cbbfff;
+  --vp-c-violet-100: #b7a6ff;
+  --vp-c-violet-200: #8c6dff;
+  --vp-c-violet-300: #6d4aff;
+  --vp-c-violet-400: #5b3df5;
+  --vp-c-violet-500: #4a2edb;
+  --vp-c-violet-soft: rgba(109, 74, 255, 0.18);
+  --vp-c-violet-border: rgba(154, 130, 255, 0.55);
+
+  /* Chrome: light */
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f7f7fa;
+  --vp-c-bg-elv: #ffffff;
+  --vp-c-bg-soft: #f7f7fa;
+
+  --vp-c-border: #d3d0e2;
+  --vp-c-divider: #e4e2ec;
+  --vp-c-gutter: #e4e2ec;
+
+  --vp-c-text-1: #14131a;
+  --vp-c-text-2: #55536b;
+  --vp-c-text-3: #767390;
+
+  --vp-c-brand-1: var(--vp-c-violet-400);
+  --vp-c-brand-2: var(--vp-c-violet-300);
+  --vp-c-brand-3: var(--vp-c-violet-400);
+  --vp-c-brand-soft: rgba(91, 61, 245, 0.12);
+
+  /* Tip links and inline code sit on two layers of --vp-c-brand-soft, so
+     they take the active violet to clear AA on the tinted callout. */
+  --vp-c-tip-1: var(--vp-c-violet-500);
+  --vp-c-tip-2: var(--vp-c-violet-400);
+
+  --vp-c-default-1: #d3d0e2;
+  --vp-c-default-2: #e4e2ec;
+  --vp-c-default-3: #eeecf5;
+  --vp-c-default-soft: rgba(20, 19, 26, 0.06);
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-bg: var(--vp-c-violet-400);
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-hover-bg: var(--vp-c-violet-300);
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-active-bg: var(--vp-c-violet-500);
+
+  --vp-button-alt-border: transparent;
+  --vp-button-alt-text: var(--vp-c-text-1);
+  --vp-button-alt-bg: #eeecf5;
+  --vp-button-alt-hover-border: transparent;
+  --vp-button-alt-hover-text: var(--vp-c-text-1);
+  --vp-button-alt-hover-bg: #e4e2ec;
+  --vp-button-alt-active-border: transparent;
+  --vp-button-alt-active-text: var(--vp-c-text-1);
+  --vp-button-alt-active-bg: #d3d0e2;
+
+  /* Typography — system stacks, no webfonts */
+  --vp-font-family-base:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, 'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+  --vp-font-family-mono:
+    ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
+
+  /* Stage — base dark neutrals for code and live specimens (both modes).
+     The stage stays dark in light mode; .dark lifts it off the page. */
+  --vp-stage: #15151a;
+  --vp-stage-raised: #1c1c23;
+  --vp-stage-code: #101015;
+  --vp-stage-border: #30303a;
+  --vp-stage-text: #f4f3fa;
+  --vp-stage-muted: #a6a3bd;
+  --vp-stage-muted-strong: #d8d5e8;
+  --vp-stage-accent: var(--vp-c-violet-200);
+  --vp-stage-accent-fill: var(--vp-c-violet-300);
+  --vp-stage-accent-hover: var(--vp-c-violet-400);
+  --vp-stage-accent-active: var(--vp-c-violet-500);
+  --vp-stage-accent-on: #ffffff;
+  --vp-stage-accent-text: var(--vp-c-violet-50);
+  --vp-stage-accent-soft: var(--vp-c-violet-soft);
+  --vp-stage-accent-border: var(--vp-c-violet-border);
+  --vp-stage-focus: var(--vp-c-violet-50);
+  /* Secondary "live" signal, from the mint of pages.svg */
+  --vp-stage-live: #5fe3d0;
+  --vp-stage-live-soft: rgba(95, 227, 208, 0.16);
+
+  /* Landing tokens: light */
+  --vp-landing-bg: #ffffff;
   --vp-landing-surface: #ffffff;
   --vp-landing-surface-raised: #f7f7fa;
   --vp-landing-border: #e4e2ec;
+  --vp-landing-border-strong: #d3d0e2;
   --vp-landing-text: #14131a;
   --vp-landing-text-muted: #55536b;
+  --vp-landing-accent: var(--vp-c-violet-400);
+  --vp-landing-accent-hover: var(--vp-c-violet-300);
+  --vp-landing-accent-active: var(--vp-c-violet-500);
+  --vp-landing-accent-text: var(--vp-c-violet-400);
+  --vp-landing-accent-soft: rgba(91, 61, 245, 0.1);
+  --vp-landing-accent-border: rgba(91, 61, 245, 0.42);
+  --vp-landing-on-accent: #ffffff;
+  --vp-landing-live: #0a7c73;
+  --vp-landing-focus: var(--vp-c-violet-400);
+  --vp-landing-shadow: 0 18px 40px rgba(35, 24, 96, 0.12);
   --vp-landing-code-bg: #f4f3f9;
   --vp-landing-code-text: #2c2a3d;
-  --vp-landing-dot: rgba(20, 19, 26, 0.16);
-  --vp-landing-window-bg: #ffffff;
-  --vp-landing-window-bar: #f7f7fa;
-  --vp-landing-shadow: 0 18px 40px rgba(35, 24, 96, 0.12);
   --vp-landing-radius-sm: 8px;
   --vp-landing-radius: 12px;
+
+  /* Code blocks always sit on the stage, in both color modes */
+  --vp-code-font-size: 0.875em;
+  --vp-code-line-height: 1.7;
+  --vp-code-color: var(--vp-landing-code-text);
+  --vp-code-link-color: var(--vp-c-brand-1);
+  --vp-code-link-hover-color: var(--vp-c-brand-2);
+  --vp-code-bg: var(--vp-landing-code-bg);
+
+  --vp-code-block-color: var(--vp-stage-text);
+  --vp-code-block-bg: var(--vp-stage);
+  --vp-code-block-divider-color: var(--vp-stage-border);
+  --vp-code-lang-color: var(--vp-stage-muted);
+  --vp-code-line-highlight-color: rgba(244, 243, 250, 0.08);
+  --vp-code-line-number-color: var(--vp-stage-muted);
+  --vp-code-line-diff-add-color: rgba(41, 203, 175, 0.12);
+  --vp-code-line-diff-add-symbol-color: var(--vp-stage-live);
+  --vp-code-line-diff-remove-color: rgba(246, 111, 129, 0.16);
+  --vp-code-line-diff-remove-symbol-color: #f66f81;
+
+  --vp-code-copy-code-border-color: var(--vp-stage-border);
+  --vp-code-copy-code-bg: var(--vp-stage-raised);
+  --vp-code-copy-code-hover-border-color: var(--vp-stage-border);
+  --vp-code-copy-code-hover-bg: var(--vp-stage-code);
+  --vp-code-copy-code-active-text: var(--vp-stage-text);
+
+  --vp-code-tab-divider: var(--vp-stage-border);
+  --vp-code-tab-text-color: var(--vp-stage-muted);
+  --vp-code-tab-bg: var(--vp-stage);
+  --vp-code-tab-hover-text-color: var(--vp-stage-text);
+  --vp-code-tab-active-text-color: var(--vp-stage-text);
+  --vp-code-tab-active-bar-color: var(--vp-stage-accent-text);
 }
 
 .dark {
-  --vp-c-brand-1: #b7a6ff;
-  --vp-c-brand-2: #cbbfff;
-  --vp-c-brand-3: #6d4aff;
-  --vp-c-brand-soft: rgba(109, 74, 255, 0.2);
-  --vp-button-brand-bg: #6d4aff;
-  --vp-button-brand-hover-bg: #5b3df5;
-  --vp-button-brand-active-bg: #4a2edb;
-  --vp-button-brand-text: #ffffff;
-  --vp-button-brand-hover-text: #ffffff;
-  --vp-button-brand-active-text: #ffffff;
-  --vp-home-hero-name-background: linear-gradient(
-    110deg,
-    #b7a6ff 20%,
-    #8c9bff 80%
-  );
+  /* Chrome: dark (base surfaces) */
+  --vp-c-bg: #15151a;
+  --vp-c-bg-alt: #1c1c23;
+  --vp-c-bg-elv: #1c1c23;
+  --vp-c-bg-soft: #1c1c23;
 
-  --vp-landing-accent: #6d4aff;
-  --vp-landing-accent-hover: #5b3df5;
-  --vp-landing-accent-active: #4a2edb;
-  --vp-landing-accent-text: #b7a6ff;
-  --vp-landing-accent-soft: rgba(109, 74, 255, 0.18);
-  --vp-landing-accent-border: rgba(154, 130, 255, 0.55);
-  --vp-landing-on-accent: #ffffff;
-  --vp-landing-focus: #b7a6ff;
+  --vp-c-border: #3d3d49;
+  --vp-c-divider: #2b2b34;
+  --vp-c-gutter: #2b2b34;
+
+  --vp-c-text-1: #f4f3fa;
+  --vp-c-text-2: #a6a3bd;
+  --vp-c-text-3: #9693af;
+
+  --vp-c-brand-1: var(--vp-c-violet-100);
+  --vp-c-brand-2: var(--vp-c-violet-50);
+  --vp-c-brand-3: var(--vp-c-violet-300);
+  --vp-c-brand-soft: var(--vp-c-violet-soft);
+
+  --vp-c-tip-1: var(--vp-c-violet-100);
+  --vp-c-tip-2: var(--vp-c-violet-50);
+
+  --vp-c-default-1: #3d3d49;
+  --vp-c-default-2: #2e2e38;
+  --vp-c-default-3: #26262f;
+  --vp-c-default-soft: rgba(244, 243, 250, 0.08);
+
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: #ffffff;
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: #ffffff;
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: #ffffff;
+  --vp-button-brand-bg: var(--vp-c-violet-300);
+  --vp-button-brand-hover-bg: var(--vp-c-violet-400);
+  --vp-button-brand-active-bg: var(--vp-c-violet-500);
+
+  --vp-button-alt-border: transparent;
+  --vp-button-alt-text: var(--vp-c-text-1);
+  --vp-button-alt-hover-border: transparent;
+  --vp-button-alt-hover-text: var(--vp-c-text-1);
+  --vp-button-alt-active-border: transparent;
+  --vp-button-alt-active-text: var(--vp-c-text-1);
+  --vp-button-alt-bg: #26262f;
+  --vp-button-alt-hover-bg: #2e2e38;
+  --vp-button-alt-active-bg: #3d3d49;
+
+  /* Stage lifts off the dark page but keeps its code surface darker */
+  --vp-stage: #1c1c23;
+  --vp-stage-raised: #23232b;
+  --vp-stage-code: #121217;
+  --vp-stage-border: #34343f;
+
+  /* Landing tokens: dark */
+  --vp-landing-bg: #15151a;
   --vp-landing-surface: #15151a;
   --vp-landing-surface-raised: #1c1c23;
   --vp-landing-border: #30303a;
+  --vp-landing-border-strong: #3d3d49;
   --vp-landing-text: #f4f3fa;
   --vp-landing-text-muted: #a6a3bd;
+  --vp-landing-accent: var(--vp-c-violet-300);
+  --vp-landing-accent-hover: var(--vp-c-violet-400);
+  --vp-landing-accent-text: var(--vp-c-violet-100);
+  --vp-landing-accent-soft: var(--vp-c-violet-soft);
+  --vp-landing-accent-border: var(--vp-c-violet-border);
+  --vp-landing-on-accent: #ffffff;
+  --vp-landing-live: var(--vp-stage-live);
+  --vp-landing-focus: var(--vp-c-violet-100);
+  --vp-landing-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
   --vp-landing-code-bg: #1f1f27;
   --vp-landing-code-text: #e7e5f5;
-  --vp-landing-dot: rgba(244, 243, 250, 0.14);
-  --vp-landing-window-bg: #1c1c23;
-  --vp-landing-window-bar: #23232b;
-  --vp-landing-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
 }
 
+::selection {
+  background-color: rgba(91, 61, 245, 0.22);
+}
+
+.dark ::selection {
+  background-color: rgba(109, 74, 255, 0.36);
+}
+
+/* Docs typography and rhythm */
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  letter-spacing: -0.025em;
+}
+
+.vp-doc h1 {
+  font-size: clamp(1.9rem, 3vw, 2.3rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.vp-doc h2 {
+  font-size: clamp(1.4rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.vp-doc h3 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.vp-doc a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+/* Code fences always use the dark Shiki tokens on the stage background */
+html:not(.dark) .vp-doc .shiki span {
+  color: var(--shiki-dark, inherit) !important;
+  text-decoration: var(--shiki-dark-text-decoration, inherit) !important;
+  font-weight: var(--shiki-dark-font-weight, inherit) !important;
+}
+
+/* Removed diff lines keep their full strength on the tinted stage line:
+   the default 0.7 opacity blends the Shiki token below WCAG AA. */
+.vp-doc [class*='language-'] code .diff.remove {
+  opacity: 1;
+}
+
+/* Landing utilities */
 .landing-container {
   width: 100%;
   max-width: 72rem;
   margin-inline: auto;
-  padding-inline: 1.5rem;
+  padding-inline: 1.25rem;
 }
 
 @media (min-width: 40rem) {
@@ -106,55 +295,63 @@
 }
 
 .landing-eyebrow {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding-block: 0.2rem;
+  padding-inline: 0.65rem;
+  border: 1px solid var(--vp-landing-accent-border);
+  border-radius: 999px;
+  background-color: var(--vp-landing-accent-soft);
   font-family: var(--vp-font-family-mono);
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--vp-landing-accent-text);
 }
 
 .landing-section-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: 2rem;
 }
 
 @media (min-width: 60rem) {
   .landing-section-header {
-    margin-bottom: 2rem;
+    margin-bottom: 2.75rem;
   }
 }
 
 .landing-section-title {
-  margin-top: 0.5rem;
-  font-family: var(--vp-font-family-base);
-  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  margin-top: 0.9rem;
+  font-size: clamp(1.65rem, 3.2vw, 2.4rem);
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   text-wrap: balance;
   color: var(--vp-landing-text);
 }
 
 .landing-section-lead {
-  margin-top: 0.5rem;
-  max-inline-size: 56ch;
-  font-size: 1rem;
-  line-height: 1.65;
+  margin-top: 0.8rem;
+  max-inline-size: 58ch;
+  font-size: clamp(1rem, 1.1vw, 1.0625rem);
+  line-height: 1.7;
   color: var(--vp-landing-text-muted);
+  text-wrap: pretty;
 }
 
 .landing-code {
   margin: 0;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--vp-landing-border);
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--vp-stage-border);
   border-radius: var(--vp-landing-radius-sm);
-  background-color: var(--vp-landing-code-bg);
-  color: var(--vp-landing-code-text);
+  background-color: var(--vp-stage-code);
+  color: var(--vp-stage-text);
   font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  line-height: 1.6;
+  font-size: 0.78rem;
+  line-height: 1.85;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -167,6 +364,77 @@
   color: inherit;
 }
 
+/* Live examples embedded in docs sit on the stage as well */
+.vp-doc div.stepper {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--vp-stage-border);
+  border-radius: var(--vp-landing-radius);
+  background-color: var(--vp-stage);
+  color: var(--vp-stage-text);
+}
+
+.vp-doc div.stepper strong {
+  color: var(--vp-stage-text);
+}
+
+.vp-doc div.stepper button {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.vp-doc div.stepper button:first-of-type {
+  background-color: var(--vp-stage-accent-fill);
+  color: var(--vp-stage-accent-on);
+}
+
+.vp-doc div.stepper button:first-of-type:hover {
+  background-color: var(--vp-stage-accent-hover);
+}
+
+.vp-doc div.stepper button:last-of-type {
+  border-color: var(--vp-stage-border);
+  background-color: var(--vp-stage-raised);
+  color: var(--vp-stage-muted-strong);
+}
+
+.vp-doc div.stepper button:last-of-type:hover {
+  color: var(--vp-stage-text);
+}
+
+.vp-doc div.Counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--vp-stage-border);
+  border-radius: var(--vp-landing-radius-sm);
+  background-color: var(--vp-stage);
+}
+
+.vp-doc div.Counter .Counter-button {
+  border-color: var(--vp-stage-accent-border);
+  background-color: var(--vp-stage-accent-soft);
+  color: var(--vp-stage-accent-text);
+}
+
+.vp-doc div.Counter .Counter-button:hover {
+  background-color: var(--vp-stage-accent-fill);
+  color: var(--vp-stage-accent-on);
+}
+
+.vp-doc div.Counter .Counter-value {
+  color: var(--vp-stage-text);
+}
+
+/* Landing actions */
 .LandingAction {
   display: inline-flex;
   align-items: center;
@@ -187,8 +455,9 @@
 }
 
 .LandingAction.primary,
-.LandingAction.outline {
-  padding-inline: 1.125rem;
+.LandingAction.outline,
+.LandingAction.stage {
+  padding-inline: 1.1rem;
 }
 
 .LandingAction.primary {
@@ -208,14 +477,25 @@
 }
 
 .LandingAction.outline {
-  border-color: var(--vp-landing-accent-border);
+  border-color: var(--vp-landing-border-strong);
   background-color: transparent;
-  color: var(--vp-landing-accent-text);
+  color: var(--vp-landing-text);
 }
 
 .LandingAction.outline:hover {
-  border-color: var(--vp-landing-accent);
+  border-color: var(--vp-landing-accent-border);
   background-color: var(--vp-landing-accent-soft);
+  color: var(--vp-landing-accent-text);
+}
+
+.LandingAction.stage {
+  border-color: var(--vp-stage-accent-border);
+  background-color: var(--vp-stage);
+  color: var(--vp-stage-accent-text);
+}
+
+.LandingAction.stage:hover {
+  background-color: var(--vp-stage-accent-soft);
 }
 
 .LandingAction.text {
@@ -227,7 +507,7 @@
 
 .LandingAction.text:hover {
   text-decoration: underline;
-  text-underline-offset: 0.25em;
+  text-underline-offset: 0.2em;
 }
 
 .LandingAction.chip {
@@ -259,10 +539,21 @@
 }
 
 .VPLanding :is(a, button):focus-visible,
+.VPLanding :is(summary, input, select, textarea):focus-visible,
 .VPNav :is(a, button):focus-visible,
-.VPNavScreen :is(a, button):focus-visible {
+.VPNavScreen :is(a, button):focus-visible,
+.vp-doc :is(a, button):focus-visible,
+.vp-doc :is(summary, input, select, textarea):focus-visible {
   outline: 2px solid var(--vp-landing-focus);
   outline-offset: 2px;
+}
+
+@media (min-width: 60rem) {
+  /* The docs navbar reserves the sidebar column width for the brand; the
+     version badge only fits on the landing where there is no sidebar. */
+  .VPNavBarTitle.has-sidebar .vp-version-badge {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

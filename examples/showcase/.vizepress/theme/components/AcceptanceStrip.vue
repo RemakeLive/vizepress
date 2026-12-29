@@ -1,91 +1,170 @@
 <script setup lang="ts">
+import { VPLink } from '@remakelive/vizepress/theme'
+
 import { closingBar } from '../landing'
 import LandingAction from './LandingAction.vue'
 </script>
 
 <template>
-  <section class="AcceptanceStrip" aria-label="Closing highlights">
-    <div class="landing-container AcceptanceStrip-inner">
-      <ul class="AcceptanceStrip-items">
-        <li
-          v-for="item in closingBar.items"
-          :key="item"
-          class="AcceptanceStrip-item"
-        >
-          <svg
-            class="AcceptanceStrip-icon"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.25"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+  <section class="AcceptanceStrip" aria-labelledby="landing-closing-title">
+    <div class="landing-container">
+      <div class="AcceptanceStrip-card">
+        <h2 id="landing-closing-title" class="AcceptanceStrip-title">
+          {{ closingBar.title }}
+        </h2>
+        <p class="AcceptanceStrip-text">{{ closingBar.text }}</p>
+        <div class="AcceptanceStrip-actions">
+          <LandingAction
+            :href="closingBar.actions.explore.href"
+            variant="primary"
           >
-            <path d="m5 12.5 4 4 10-10" />
-          </svg>
-          <span>{{ item }}</span>
-        </li>
-      </ul>
-      <LandingAction
-        :href="closingBar.action.href"
-        variant="text"
-        class="AcceptanceStrip-action"
-      >
-        {{ closingBar.action.label }}
-      </LandingAction>
+            {{ closingBar.actions.explore.label }}
+          </LandingAction>
+          <LandingAction
+            :href="closingBar.actions.migration.href"
+            variant="stage"
+          >
+            {{ closingBar.actions.migration.label }}
+          </LandingAction>
+          <LandingAction
+            :href="closingBar.actions.reference.href"
+            variant="text"
+            :arrow="false"
+          >
+            {{ closingBar.actions.reference.label }}
+          </LandingAction>
+        </div>
+        <ul class="AcceptanceStrip-facts" role="list">
+          <li
+            v-for="fact in closingBar.facts"
+            :key="fact.label"
+            class="AcceptanceStrip-fact"
+          >
+            <span class="AcceptanceStrip-factDot" aria-hidden="true" />
+            <VPLink
+              v-if="fact.href"
+              class="AcceptanceStrip-factLink"
+              :href="fact.href"
+            >
+              {{ fact.label }}
+            </VPLink>
+            <template v-else>{{ fact.label }}</template>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
 .AcceptanceStrip {
-  padding-block: 1.5rem;
-  border-top: 1px solid var(--vp-landing-border);
+  padding-block: 3rem 0;
+  background-color: var(--vp-landing-bg);
 }
 
-.AcceptanceStrip-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+@media (min-width: 40rem) {
+  .AcceptanceStrip {
+    padding-block: 3.5rem 0;
+  }
 }
 
-.AcceptanceStrip-items {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1.25rem;
+@media (min-width: 60rem) {
+  .AcceptanceStrip {
+    padding-block: 4rem 0;
+  }
+}
+
+.AcceptanceStrip-card {
+  position: relative;
+  overflow: hidden;
+  padding-block: 2rem;
+  padding-inline: 1.25rem;
+  border: 1px solid var(--vp-stage-border);
+  border-radius: 20px;
+  background:
+    radial-gradient(
+      90% 90% at 100% 0%,
+      var(--vp-stage-accent-soft),
+      transparent 62%
+    ),
+    var(--vp-stage);
+  color: var(--vp-stage-text);
+  box-shadow: var(--vp-landing-shadow);
+}
+
+.AcceptanceStrip-title {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  color: var(--vp-stage-text);
+  text-wrap: balance;
 }
 
-.AcceptanceStrip-item {
+.AcceptanceStrip-text {
+  margin-top: 0.8rem;
+  max-inline-size: 52ch;
+  line-height: 1.6;
+  color: var(--vp-stage-muted);
+}
+
+.AcceptanceStrip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 1.5rem;
+}
+
+.AcceptanceStrip-actions :deep(.LandingAction.text) {
+  color: var(--vp-stage-accent-text);
+}
+
+.AcceptanceStrip-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.25rem;
+  margin: 1.75rem 0 0;
+  padding: 1rem 0 0;
+  list-style: none;
+  border-top: 1px solid var(--vp-stage-border);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: var(--vp-stage-muted);
+}
+
+.AcceptanceStrip-fact {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  color: var(--vp-landing-text-muted);
 }
 
-.AcceptanceStrip-icon {
+.AcceptanceStrip-factDot {
   flex: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  color: var(--vp-landing-accent-text);
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background-color: var(--vp-stage-accent);
 }
 
-.AcceptanceStrip-action {
-  margin-inline-start: auto;
+.AcceptanceStrip-factLink {
+  color: var(--vp-stage-accent-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color 0.18s;
 }
 
-@media (max-width: 39.999rem) {
-  .AcceptanceStrip-action {
-    margin-inline-start: 0;
+.AcceptanceStrip-factLink:hover {
+  color: var(--vp-stage-text);
+}
+
+@media (min-width: 40rem) {
+  .AcceptanceStrip-card {
+    padding-block: 2.5rem;
+    padding-inline: 2.25rem;
   }
 }
 </style>
