@@ -1,5 +1,7 @@
 # Writing Markdown
 
+Pages are plain Markdown. VizePress adds callouts, tabbed code groups, line highlights, tables and math on top of the standard syntax, and shows code blocks on a dark stage in both color modes.
+
 ## Callouts
 
 ::: tip Example
@@ -63,3 +65,5 @@ Install the [optional math package](../reference.md#optional-packages) and set `
 $$
 \sum_{k=1}^n k = \frac{n(n+1)}{2}
 $$
+
+For the full list of site options, read [Site configuration](./configuration.md). To embed a working component beside these Markdown features, continue with [Vue components](./vue.md).

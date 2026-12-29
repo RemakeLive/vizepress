@@ -1,6 +1,6 @@
 # Migrating from VitePress
 
-You can try VizePress without renaming your existing configuration or rewriting your theme. Use a disposable copy. Keep the original manifest, lockfile, site output and build commands for comparison.
+You can try VizePress without renaming your existing configuration or rewriting your theme. Use a disposable copy. Keep the original manifest, lockfile, site output and build commands for comparison. The goal is a side-by-side check, not a blind switch.
 
 ## Keep existing imports
 
@@ -76,3 +76,7 @@ Vize handles Vue compilation. Review options specific to the official Vue plugin
 ## Restore the baseline
 
 Discard the copy or restore the original manifest, lockfile and build artifacts. The alpha is for local testing.
+
+## Next steps
+
+Once the copy matches, start a fresh site with [Getting started](./start.md), embed a [live Vue component](./vue.md), or review the [CLI and API](../reference.md).

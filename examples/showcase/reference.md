@@ -1,5 +1,7 @@
 # CLI and API
 
+Use the CLI for local work and the typed Node API when you need to script a build. Both read the configuration under `docs/.vizepress/` (or another supported config directory).
+
 ## Commands
 
 Run the commands in npm scripts, or prefix them with `npx --no-install` after installing the archive. For example, `npx --no-install vizepress build docs` reads the configuration under `docs/.vizepress/`.
@@ -38,3 +40,7 @@ The default installation includes Shiki and MiniSearch. Install optional depende
 Enable `markdownExports: true` to write `llms.md`, `search.json` and files under `markdown/`. Only enable this for reviewed public sources. Set `search: false` on pages to omit from the generated index and downloads.
 
 Excluding a page from search still leaves its HTML accessible. Keep internal drafts and private assets outside public source directories, or explicitly exclude draft pages using `srcExclude`. Review included files, Vue source and links in the generated downloads.
+
+## Next steps
+
+New to VizePress? Start with [Getting started](./guide/start.md), then add a [live Vue component](./guide/vue.md). If you already have a VitePress site, follow the [migration guide](./guide/migration.md).

@@ -6,7 +6,8 @@ const base = process.env.VIZEPRESS_BASE ?? '/'
 export default defineConfig({
   title: 'VizePress',
   base,
-  description: 'Publish static Markdown guides with interactive Vue examples.',
+  description:
+    'Turn Markdown guides into searchable docs with live Vue examples.',
   cleanUrls: true,
   markdown: { math: true },
   markdownExports: true,
@@ -16,11 +17,12 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/start', activeMatch: '^/guide/' },
       { text: 'Reference', link: '/reference' },
-      { text: 'Live demo', link: '/guide/vue#props-and-slots' },
+      { text: 'Vue examples', link: '/guide/vue#props-and-slots' },
       {
         text: 'Resources',
         items: [
           { text: 'Migration guide', link: '/guide/migration' },
+          { text: 'Writing Markdown', link: '/guide/markdown' },
           { text: 'Markdown index', link: '/llms.md', target: '_blank' },
         ],
       },
@@ -32,7 +34,10 @@ export default defineConfig({
           { text: 'Getting started', link: '/guide/start' },
           { text: 'Site configuration', link: '/guide/configuration' },
           { text: 'Writing Markdown', link: '/guide/markdown' },
-          { text: 'Vue components', link: '/guide/vue' },
+          {
+            text: 'Vue components and live demos',
+            link: '/guide/vue',
+          },
         ],
       },
       {

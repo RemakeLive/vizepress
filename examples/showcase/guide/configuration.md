@@ -58,16 +58,18 @@ import './style.css'
 export default { extends: DefaultTheme } satisfies Theme
 ```
 
-Use theme variables to set the accent color. Check contrast in both modes.
+Use theme variables to set the accent color and surfaces. Check contrast in both modes; the live demo switches every token when `.dark` is active.
 
 ```css
 :root {
-  --vp-c-brand-1: #4c3ac3;
+  --vp-c-brand-1: #5b3df5;
+  --vp-c-bg: #ffffff;
 }
 
 .dark {
-  --vp-c-brand-1: #b7acff;
+  --vp-c-brand-1: #b7a6ff;
+  --vp-c-bg: #15151a;
 }
 ```
 
-See the [CLI and API](../reference.md) for build commands and source downloads.
+See the [CLI and API](../reference.md) for build commands and source downloads, or read the [Vue components guide](./vue.md) to embed a live demo.
