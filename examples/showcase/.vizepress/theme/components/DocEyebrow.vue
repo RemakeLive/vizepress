@@ -24,8 +24,8 @@ function sectionForPath(
   return undefined
 }
 
-// Only real doc pages get the kicker: the home and the proposal route set a
-// different layout, and a page outside the sidebar has no section to show.
+// Only real doc pages get the kicker: the home page sets a different layout,
+// and a page outside the sidebar has no section to show.
 const section = computed(() => {
   const layout = frontmatter.value.layout
   if (layout !== undefined && layout !== 'doc') return undefined

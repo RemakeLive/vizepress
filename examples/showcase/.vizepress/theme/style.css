@@ -109,7 +109,6 @@
     #33208e 100%
   );
   --vp-landing-section-start: #fbfafd;
-  --vp-landing-section-proposal: #fbfafd;
   --vp-landing-hero-glow-green: rgba(34, 197, 94, 0.24);
   --vp-landing-hero-glow-purple: rgba(109, 74, 255, 0.26);
   --vp-landing-closing-bg: #171420;
@@ -246,7 +245,6 @@
     #171420 100%
   );
   --vp-landing-section-start: #15151a;
-  --vp-landing-section-proposal: #15151a;
   --vp-landing-hero-glow-green: rgba(52, 211, 153, 0.2);
   --vp-landing-hero-glow-purple: rgba(139, 109, 255, 0.28);
   --vp-landing-closing-bg: #171420;
@@ -1004,8 +1002,6 @@ html:not(.dark) .vp-doc .shiki span {
 
 .VPLanding :is(a, button):focus-visible,
 .VPLanding :is(summary, input, select, textarea):focus-visible,
-.ProposalLanding :is(a, button):focus-visible,
-.ProposalLanding :is(summary, input, select, textarea):focus-visible,
 .VPNav :is(a, button):focus-visible,
 .VPNavScreen :is(a, button):focus-visible,
 .vp-doc :is(a, button):focus-visible,
