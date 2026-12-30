@@ -556,6 +556,170 @@ html:not(.dark) .SpecimenShowcase .BuildPathStep-more .LandingAction:hover {
   text-underline-offset: 0.18em;
 }
 
+/* ---------------------------------------------------------------------------
+   Docs view: sidebar, outline and content rhythm.
+   The default theme ships these rules scoped, so overrides below are prefixed
+   with #app to win the cascade without !important.
+   --------------------------------------------------------------------------- */
+
+/* Sidebar: group labels read as mono micro-labels with an accent marker. */
+#app .VPSidebar .VPSidebarItem.level-0 > .item .text {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.25rem;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vp-landing-text-muted);
+}
+
+#app .VPSidebar .VPSidebarItem.level-0 > .item .text::before {
+  content: '';
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 2px;
+  background-color: var(--vp-landing-accent);
+}
+
+/* Sidebar: links become rows, and the current page gets a soft accent pill
+   plus the accent bar in the gutter the default theme already reserves. */
+#app .VPSidebar .VPSidebarItem.level-1.is-link > .item {
+  border-radius: var(--vp-landing-radius-sm);
+  transition: background-color 0.18s;
+}
+
+#app .VPSidebar .VPSidebarItem.level-1 > .item .link .text {
+  padding: 0.3rem 0.625rem;
+  border-radius: var(--vp-landing-radius-sm);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+#app .VPSidebar .VPSidebarItem.level-1.is-link > .item:hover {
+  background-color: var(--vp-c-default-soft);
+}
+
+#app .VPSidebar .VPSidebarItem.level-1.is-active > .item {
+  background-color: var(--vp-landing-accent-soft);
+}
+
+#app .VPSidebar .VPSidebarItem.level-1.is-active > .item .link .text {
+  font-weight: 600;
+  color: var(--vp-landing-accent-text);
+}
+
+#app .VPSidebar .VPSidebarItem.level-1.is-active > .item .indicator {
+  background-color: var(--vp-landing-accent);
+}
+
+/* Outline: a quiet card with a mono label and a clear active section. */
+#app .VPDocAsideOutline .content {
+  padding-inline-start: 0.9rem;
+  border-inline-start: 1px solid var(--vp-c-divider);
+}
+
+#app .VPDocAsideOutline .outline-title {
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 2;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vp-landing-text-muted);
+}
+
+#app .VPDocAsideOutline .outline-link {
+  padding-block: 0.1rem;
+  font-size: 0.8125rem;
+  line-height: 1.7;
+}
+
+#app .VPDocAsideOutline .outline-link.active {
+  font-weight: 600;
+  color: var(--vp-landing-accent-text);
+}
+
+#app .VPDocAsideOutline .outline-marker {
+  width: 2px;
+  background-color: var(--vp-landing-accent);
+}
+
+/* Content rhythm: tables, quotes and rules follow the landing language. */
+#app .vp-doc table {
+  width: 100%;
+  margin-block: 1.5rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: var(--vp-landing-radius);
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+#app .vp-doc th,
+#app .vp-doc td {
+  padding: 0.6rem 0.85rem;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  text-align: start;
+}
+
+#app .vp-doc th {
+  background-color: var(--vp-landing-surface-raised);
+  font-weight: 650;
+  color: var(--vp-landing-text);
+}
+
+#app .vp-doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+#app .vp-doc tbody tr:hover td {
+  background-color: var(--vp-c-default-soft);
+}
+
+#app .vp-doc blockquote {
+  margin-block: 1.5rem;
+  padding: 0.85rem 1.1rem;
+  border-inline-start: 3px solid var(--vp-landing-accent);
+  border-radius: 0 var(--vp-landing-radius-sm) var(--vp-landing-radius-sm) 0;
+  background-color: var(--vp-landing-surface-raised);
+  color: var(--vp-landing-text-muted);
+}
+
+#app .vp-doc blockquote > p {
+  margin: 0;
+}
+
+#app .vp-doc hr {
+  margin-block: 2.5rem;
+  border: 0;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+#app .vp-doc :not(pre) > code {
+  padding: 0.12rem 0.35rem;
+  border: 1px solid var(--vp-landing-border);
+  border-radius: 5px;
+  background-color: var(--vp-landing-code-bg);
+  font-size: 0.85em;
+}
+
+#app .vp-doc div[class*='language-'] {
+  border-radius: var(--vp-landing-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app .VPSidebar .VPSidebarItem.level-1.is-link > .item {
+    transition: none;
+  }
+}
+
 /* Code fences always use the dark Shiki tokens on the stage background */
 html:not(.dark) .vp-doc .shiki span {
   color: var(--shiki-dark, inherit) !important;
