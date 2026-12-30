@@ -520,13 +520,11 @@ html:not(.dark) .SpecimenShowcase .BuildPathStep-more .LandingAction:hover {
   color: #f1ebff;
 }
 
-/* Docs surfaces stay distinct from the page chrome in both modes. */
+/* Docs sit directly on the page chrome. Painting a separate surface behind
+   .vp-doc produced a hard-edged rectangle (in dark mode --vp-landing-surface
+   is lighter than --vp-c-bg), so the content column now inherits --vp-c-bg. */
 .VPContent {
   background-color: var(--vp-c-bg);
-}
-
-.vp-doc {
-  background-color: var(--vp-landing-surface);
 }
 
 /* Docs typography and rhythm */
