@@ -125,8 +125,8 @@ onBeforeUnmount(() => {
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--vp-landing-text-muted);
   overflow-wrap: anywhere;
 }
@@ -146,8 +146,8 @@ onBeforeUnmount(() => {
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--vp-landing-accent-text);
   cursor: pointer;
   transition:

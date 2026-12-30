@@ -77,10 +77,10 @@ import ProposalAction from './ProposalAction.vue'
   background:
     radial-gradient(
       90% 90% at 100% 0%,
-      var(--vp-stage-accent-soft),
+      var(--vp-landing-closing-accent),
       transparent 62%
     ),
-    var(--vp-stage);
+    var(--vp-landing-closing-bg);
   color: var(--vp-stage-text);
   box-shadow: var(--vp-landing-shadow);
 }

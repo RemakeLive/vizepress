@@ -37,9 +37,9 @@ import { tableRows } from './proposalContent'
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.5;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: none;
   color: var(--vp-landing-text-muted);
 }
 

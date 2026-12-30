@@ -156,8 +156,8 @@ const run = liveDemoSection.run
   font-family: var(--vp-font-family-mono);
   font-size: 0.6875rem;
   line-height: 1.5;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--vp-stage-muted);
 }
 

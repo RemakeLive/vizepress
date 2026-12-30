@@ -18,7 +18,11 @@ const specimenByStep: Record<string, Component> = {
 </script>
 
 <template>
-  <section class="SpecimenShowcase" aria-labelledby="landing-specimens-title">
+  <section
+    id="landing-specimens"
+    class="SpecimenShowcase"
+    aria-labelledby="landing-specimens-title"
+  >
     <div class="landing-container">
       <header class="landing-section-header">
         <p class="landing-eyebrow">
@@ -48,7 +52,7 @@ const specimenByStep: Record<string, Component> = {
 .SpecimenShowcase {
   padding-block: 3.25rem;
   border-block: 1px solid var(--vp-landing-border);
-  background-color: var(--vp-landing-surface-raised);
+  background: var(--vp-landing-section-demo-gradient);
 }
 
 .SpecimenShowcase-eyebrowDot {

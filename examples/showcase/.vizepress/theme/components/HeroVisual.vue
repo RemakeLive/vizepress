@@ -53,8 +53,8 @@ const visual = heroContent.visual
   font-family: var(--vp-font-family-mono);
   font-size: 0.6875rem;
   line-height: 1.5;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--vp-landing-text-muted);
 }
 
@@ -85,6 +85,9 @@ const visual = heroContent.visual
   width: 100%;
   height: auto;
   margin: 0.35rem auto 0;
+  filter:
+    drop-shadow(-0.65rem 1.1rem 0.9rem var(--vp-landing-hero-glow-green))
+    drop-shadow(0.65rem 1.1rem 0.9rem var(--vp-landing-hero-glow-purple));
 }
 
 @media (min-width: 60rem) {

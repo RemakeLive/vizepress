@@ -97,7 +97,7 @@ const panels = paths.map((path, index) => ({
 <style scoped>
 .StartSection {
   padding-block: 3.25rem 0;
-  background-color: var(--vp-landing-bg);
+  background-color: var(--vp-landing-section-start);
 }
 
 .StartSection-eyebrowDot {
@@ -111,7 +111,7 @@ const panels = paths.map((path, index) => ({
 .StartSection-paths {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.9rem;
+  gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -127,11 +127,11 @@ const panels = paths.map((path, index) => ({
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1.2rem 1.15rem 1.25rem;
+  padding: 1.25rem;
   border: 1px solid var(--vp-landing-border);
   border-top: 2px solid var(--vp-landing-accent-border);
   border-radius: var(--vp-landing-radius);
-  background-color: var(--vp-landing-surface-raised);
+  background-color: var(--vp-landing-surface);
   transition: border-color 0.2s;
 }
 
@@ -144,9 +144,9 @@ const panels = paths.map((path, index) => ({
   margin: 0;
   font-family: var(--vp-font-family-mono);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: var(--vp-landing-accent-text);
   overflow-wrap: anywhere;
 }
@@ -226,11 +226,11 @@ const panels = paths.map((path, index) => ({
   }
 
   .StartSection-paths {
-    gap: 1.1rem;
+    gap: 1rem;
   }
 
   .StartSection-panel {
-    padding: 1.4rem 1.35rem 1.45rem;
+    padding: 1.25rem;
   }
 }
 

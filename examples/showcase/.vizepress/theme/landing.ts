@@ -153,10 +153,6 @@ export const heroContent = {
       label: 'Live demo',
       href: '/guide/vue#props-and-slots',
     },
-    migration: {
-      label: 'Read the migration guide',
-      href: '/guide/migration',
-    },
   },
   install: {
     ariaLabel: 'Scaffold command',
@@ -185,7 +181,6 @@ export const heroContent = {
   actions: {
     primary: LandingLink
     secondary: LandingLink
-    migration: LandingLink
   }
   install: InstallSnippetContent
   visual: HeroVisualContent

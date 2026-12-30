@@ -27,12 +27,6 @@ import LandingAction from './LandingAction.vue'
           >
             {{ heroContent.actions.secondary.label }}
           </LandingAction>
-          <LandingAction
-            :href="heroContent.actions.migration.href"
-            variant="text"
-          >
-            {{ heroContent.actions.migration.label }}
-          </LandingAction>
         </div>
         <InstallSnippet class="LandingHero-install" />
       </div>
@@ -52,7 +46,7 @@ import LandingAction from './LandingAction.vue'
     )
     3.25rem;
   overflow: clip;
-  background-color: var(--vp-landing-bg);
+  background: var(--vp-landing-hero-gradient);
 }
 
 .LandingHero-grid {
@@ -90,10 +84,10 @@ import LandingAction from './LandingAction.vue'
 }
 
 .LandingHero-subtitle {
-  margin-top: 1.1rem;
-  max-inline-size: 46ch;
+  margin-top: 1rem;
+  max-inline-size: 42ch;
   font-size: clamp(1rem, 1.3vw, 1.1rem);
-  line-height: 1.65;
+  line-height: 1.75;
   color: var(--vp-landing-text-muted);
   text-wrap: pretty;
 }
@@ -102,17 +96,45 @@ import LandingAction from './LandingAction.vue'
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
-  margin-top: 1.6rem;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
 }
 
 .LandingHero-install {
   max-inline-size: 26rem;
-  margin-top: 1.15rem;
+  margin-top: 1rem;
 }
 
 .LandingHero-visual {
+  position: relative;
+  isolation: isolate;
   min-width: 0;
+}
+
+.LandingHero-visual::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: -6%;
+  width: 90%;
+  max-width: 30rem;
+  height: 62%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(
+      ellipse at 25% 50%,
+      var(--vp-landing-hero-glow-green),
+      transparent 58%
+    ),
+    radial-gradient(
+      ellipse at 75% 50%,
+      var(--vp-landing-hero-glow-purple),
+      transparent 58%
+    );
+  filter: blur(16px);
+  pointer-events: none;
 }
 
 @media (min-width: 60rem) {

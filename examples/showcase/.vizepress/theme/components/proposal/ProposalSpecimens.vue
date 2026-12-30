@@ -56,6 +56,8 @@ const specimenBlocks: Record<SpecimenMeta['id'], Component> = {
 <style scoped>
 .ProposalSpecimens {
   padding-block: 1rem 3.5rem;
+  border-block: 1px solid var(--vp-landing-border);
+  background: var(--vp-landing-section-demo-gradient);
 }
 
 .ProposalSpecimens-grid {

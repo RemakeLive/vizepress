@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 import type { PathStep } from '../landing'
 import LandingAction from './LandingAction.vue'
 
@@ -7,17 +9,59 @@ const props = defineProps<{
 }>()
 
 const titleId = `landing-step-${props.step.step}-title`
+const kickerParts = props.step.kicker.split('·').map(part => part.trim()).filter(Boolean)
+const articleElement = ref<HTMLElement | null>(null)
+const revealEnabled = ref(false)
+const revealed = ref(false)
+let observer: IntersectionObserver | undefined
+
+onMounted(() => {
+  if (
+    !articleElement.value ||
+    typeof IntersectionObserver === 'undefined' ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    return
+  }
+
+  revealEnabled.value = true
+  observer = new IntersectionObserver(
+    entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      revealed.value = true
+      observer?.disconnect()
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -5% 0px' },
+  )
+  observer.observe(articleElement.value)
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+})
 </script>
 
 <template>
   <li class="BuildPathStep" :class="`BuildPathStep--${step.tone}`">
-    <article class="BuildPathStep-article" :aria-labelledby="titleId">
+    <article
+      ref="articleElement"
+      class="BuildPathStep-article"
+      :class="{
+        'BuildPathStep-article--reveal': revealEnabled,
+        'BuildPathStep-article--revealed': revealed,
+      }"
+      :aria-labelledby="titleId"
+    >
       <div class="BuildPathStep-rail" aria-hidden="true">
         <span class="BuildPathStep-numeral">{{ step.step }}</span>
       </div>
 
       <div class="BuildPathStep-text">
-        <p class="BuildPathStep-kicker">{{ step.kicker }}</p>
+        <p class="BuildPathStep-kicker">
+          <span v-for="part in kickerParts" :key="part" class="BuildPathStep-kicker-pill">
+            {{ part }}
+          </span>
+        </p>
         <h3 :id="titleId" class="BuildPathStep-title">{{ step.title }}</h3>
         <p class="BuildPathStep-description">{{ step.description }}</p>
 
@@ -72,6 +116,20 @@ const titleId = `landing-step-${props.step.step}-title`
   border-color: var(--vp-landing-accent-border);
 }
 
+.BuildPathStep-article--reveal {
+  opacity: 0;
+  transform: translateY(1.25rem);
+}
+
+.BuildPathStep-article--reveal.BuildPathStep-article--revealed {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s;
+}
+
 .BuildPathStep-rail {
   grid-row: 1;
   grid-column: 1;
@@ -103,19 +161,32 @@ const titleId = `landing-step-${props.step.step}-title`
 }
 
 .BuildPathStep-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0;
   padding-inline-start: 2.4rem;
   font-family: var(--vp-font-family-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.6;
-  letter-spacing: 0.04em;
-  color: var(--vp-landing-accent-text);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+}
+
+.BuildPathStep-kicker-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--vp-landing-border);
+  border-radius: 999px;
+  background-color: var(--vp-landing-surface-raised);
+  color: var(--vp-landing-text-muted);
   overflow-wrap: anywhere;
 }
 
 .BuildPathStep-title {
-  margin: 0.45rem 0 0;
+  margin: 0.75rem 0 0;
   font-size: clamp(1.35rem, 2.2vw, 1.65rem);
   font-weight: 700;
   line-height: 1.15;
@@ -125,7 +196,7 @@ const titleId = `landing-step-${props.step.step}-title`
 }
 
 .BuildPathStep-description {
-  margin: 0.55rem 0 0;
+  margin: 0.5rem 0 0;
   max-inline-size: 46ch;
   font-size: 0.9375rem;
   line-height: 1.6;
@@ -134,14 +205,14 @@ const titleId = `landing-step-${props.step.step}-title`
 }
 
 .BuildPathStep-action {
-  margin-top: 0.9rem;
+  margin-top: 1rem;
 }
 
 .BuildPathStep-more {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  margin: 0.8rem 0 0;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -223,8 +294,13 @@ const titleId = `landing-step-${props.step.step}-title`
     order: 2;
     flex: 1 1 auto;
     width: 1px;
-    margin-bottom: 0.4rem;
-    background-color: var(--vp-landing-border-strong);
+    margin-bottom: 0;
+    background: linear-gradient(
+      180deg,
+      var(--vp-landing-border-strong) 0%,
+      var(--vp-landing-border-strong) 55%,
+      transparent 100%
+    );
   }
 
   .BuildPathStep-kicker {

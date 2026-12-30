@@ -14,7 +14,7 @@
   --vp-c-violet-border: rgba(154, 130, 255, 0.55);
 
   /* Chrome: light */
-  --vp-c-bg: #ffffff;
+  --vp-c-bg: #fbfafd;
   --vp-c-bg-alt: #f7f7fa;
   --vp-c-bg-elv: #ffffff;
   --vp-c-bg-soft: #f7f7fa;
@@ -25,12 +25,12 @@
 
   --vp-c-text-1: #14131a;
   --vp-c-text-2: #55536b;
-  --vp-c-text-3: #767390;
+  --vp-c-text-3: #66617e;
 
   --vp-c-brand-1: var(--vp-c-violet-400);
   --vp-c-brand-2: var(--vp-c-violet-300);
   --vp-c-brand-3: var(--vp-c-violet-400);
-  --vp-c-brand-soft: rgba(91, 61, 245, 0.12);
+  --vp-c-brand-soft: var(--vp-landing-accent-soft);
 
   /* Tip links and inline code sit on two layers of --vp-c-brand-soft, so
      they take the active violet to clear AA on the tinted callout. */
@@ -94,9 +94,31 @@
   --vp-stage-live-soft: rgba(95, 227, 208, 0.16);
 
   /* Landing tokens: light */
-  --vp-landing-bg: #ffffff;
+  --vp-landing-bg: #fbfafd;
   --vp-landing-surface: #ffffff;
   --vp-landing-surface-raised: #f7f7fa;
+  --vp-landing-section-hero: #fbfafd;
+  --vp-landing-hero-gradient:
+    radial-gradient(ellipse at 78% 0%, rgba(91, 61, 245, 0.06), transparent 48%),
+    linear-gradient(180deg, #fbfafd 0%, #f8f7fc 100%);
+  --vp-landing-section-demo: var(--vp-landing-footer-bg);
+  --vp-landing-section-demo-gradient: linear-gradient(
+    165deg,
+    #4a2edb 0%,
+    #4329c5 45%,
+    #33208e 100%
+  );
+  --vp-landing-section-start: #fbfafd;
+  --vp-landing-section-proposal: #fbfafd;
+  --vp-landing-hero-glow-green: rgba(34, 197, 94, 0.24);
+  --vp-landing-hero-glow-purple: rgba(109, 74, 255, 0.26);
+  --vp-landing-closing-bg: #171420;
+  --vp-landing-closing-accent: #251b3d;
+  --vp-landing-footer-bg: #4a2edb;
+  --vp-landing-footer-text: #ffffff;
+  --vp-landing-footer-border: rgba(255, 255, 255, 0.18);
+  --vp-landing-flow-accent: #6dffb3;
+  --vp-landing-flow-subtitle: #f4f0ff;
   --vp-landing-border: #e4e2ec;
   --vp-landing-border-strong: #d3d0e2;
   --vp-landing-text: #14131a;
@@ -104,11 +126,11 @@
   --vp-landing-accent: var(--vp-c-violet-400);
   --vp-landing-accent-hover: var(--vp-c-violet-300);
   --vp-landing-accent-active: var(--vp-c-violet-500);
-  --vp-landing-accent-text: var(--vp-c-violet-400);
-  --vp-landing-accent-soft: rgba(91, 61, 245, 0.1);
+  --vp-landing-accent-text: var(--vp-c-violet-500);
+  --vp-landing-accent-soft: #eee9ff;
   --vp-landing-accent-border: rgba(91, 61, 245, 0.42);
   --vp-landing-on-accent: #ffffff;
-  --vp-landing-live: #0a7c73;
+  --vp-landing-live: #086f65;
   --vp-landing-focus: var(--vp-c-violet-400);
   --vp-landing-shadow: 0 18px 40px rgba(35, 24, 96, 0.12);
   --vp-landing-code-bg: #f4f3f9;
@@ -153,8 +175,13 @@
   /* Chrome: dark (base surfaces) */
   --vp-c-bg: #15151a;
   --vp-c-bg-alt: #1c1c23;
-  --vp-c-bg-elv: #1c1c23;
+  --vp-c-bg-elv: #23232b;
   --vp-c-bg-soft: #1c1c23;
+  --vp-nav-bg-color: #211a30;
+  --vp-nav-home-bg-color: #211a30;
+  --vp-nav-screen-bg-color: #211a30;
+  --vp-nav-divider-color: #342a46;
+  --vp-local-nav-bg-color: #211a30;
 
   --vp-c-border: #3d3d49;
   --vp-c-divider: #2b2b34;
@@ -162,12 +189,12 @@
 
   --vp-c-text-1: #f4f3fa;
   --vp-c-text-2: #a6a3bd;
-  --vp-c-text-3: #9693af;
+  --vp-c-text-3: #a6a3bd;
 
   --vp-c-brand-1: var(--vp-c-violet-100);
   --vp-c-brand-2: var(--vp-c-violet-50);
   --vp-c-brand-3: var(--vp-c-violet-300);
-  --vp-c-brand-soft: var(--vp-c-violet-soft);
+  --vp-c-brand-soft: var(--vp-landing-accent-soft);
 
   --vp-c-tip-1: var(--vp-c-violet-100);
   --vp-c-tip-2: var(--vp-c-violet-50);
@@ -205,8 +232,30 @@
 
   /* Landing tokens: dark */
   --vp-landing-bg: #15151a;
-  --vp-landing-surface: #15151a;
+  --vp-landing-surface: #23232b;
   --vp-landing-surface-raised: #1c1c23;
+  --vp-landing-section-hero: #15151a;
+  --vp-landing-hero-gradient:
+    radial-gradient(ellipse at 78% 0%, rgba(109, 74, 255, 0.1), transparent 50%),
+    linear-gradient(180deg, #15151a 0%, #171620 100%);
+  --vp-landing-section-demo: #1c1c23;
+  --vp-landing-section-demo-gradient: linear-gradient(
+    165deg,
+    #1c1c23 0%,
+    #1b1826 55%,
+    #171420 100%
+  );
+  --vp-landing-section-start: #15151a;
+  --vp-landing-section-proposal: #15151a;
+  --vp-landing-hero-glow-green: rgba(52, 211, 153, 0.2);
+  --vp-landing-hero-glow-purple: rgba(139, 109, 255, 0.28);
+  --vp-landing-closing-bg: #171420;
+  --vp-landing-closing-accent: #251b3d;
+  --vp-landing-footer-bg: #29213d;
+  --vp-landing-footer-text: #f4f3fa;
+  --vp-landing-footer-border: rgba(183, 166, 255, 0.18);
+  --vp-landing-flow-accent: var(--vp-landing-accent-text);
+  --vp-landing-flow-subtitle: #d8ccff;
   --vp-landing-border: #30303a;
   --vp-landing-border-strong: #3d3d49;
   --vp-landing-text: #f4f3fa;
@@ -214,7 +263,7 @@
   --vp-landing-accent: var(--vp-c-violet-300);
   --vp-landing-accent-hover: var(--vp-c-violet-400);
   --vp-landing-accent-text: var(--vp-c-violet-100);
-  --vp-landing-accent-soft: var(--vp-c-violet-soft);
+  --vp-landing-accent-soft: #29233e;
   --vp-landing-accent-border: var(--vp-c-violet-border);
   --vp-landing-on-accent: #ffffff;
   --vp-landing-live: var(--vp-stage-live);
@@ -230,6 +279,254 @@
 
 .dark ::selection {
   background-color: rgba(109, 74, 255, 0.36);
+}
+
+/* The footer keeps the violet identity in both color modes. */
+#app .VPFooter {
+  border-top-color: var(--vp-landing-footer-border);
+  background-color: var(--vp-landing-footer-bg);
+}
+
+#app .VPFooter .message,
+#app .VPFooter .copyright {
+  color: var(--vp-landing-footer-text);
+}
+
+#app .VPFooter a,
+#app .VPFooter a:hover {
+  color: var(--vp-landing-footer-text);
+}
+
+#app .VPFooter :is(a, button):focus-visible {
+  outline-color: var(--vp-landing-footer-text);
+}
+
+.dark .VPNav .VPNavBar::before,
+.dark .VPNav .VPNavBar.home::before,
+.dark .VPNav .VPNavBar.home.top::before,
+.dark .VPNav .VPNavBar.has-local-nav::before {
+  background-color: var(--vp-nav-bg-color);
+}
+
+.dark .VPNav .VPNavScreen {
+  background-color: var(--vp-nav-screen-bg-color);
+}
+
+/* The light build path shares the footer's violet surface. */
+.SpecimenShowcase {
+  border-color: var(--vp-landing-footer-border);
+}
+
+.SpecimenShowcase .landing-eyebrow {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--vp-landing-flow-subtitle);
+}
+
+.SpecimenShowcase .SpecimenShowcase-eyebrowDot {
+  background-color: var(--vp-landing-flow-subtitle);
+}
+
+.SpecimenShowcase .landing-section-title,
+.SpecimenShowcase .landing-section-lead,
+.SpecimenShowcase .BuildPathStep-title {
+  color: #ffffff;
+}
+
+.SpecimenShowcase .BuildPathStep-numeral,
+.SpecimenShowcase .BuildPathStep-kicker {
+  color: var(--vp-landing-flow-subtitle);
+}
+
+.SpecimenShowcase .BuildPathStep-kicker-pill {
+  border-color: rgba(244, 240, 255, 0.42);
+  background-color: rgba(31, 18, 76, 0.22);
+  color: var(--vp-landing-flow-subtitle);
+  font-weight: 600;
+}
+
+.SpecimenShowcase .BuildPathStep-description {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.SpecimenShowcase .BuildPathStep-action.text,
+.SpecimenShowcase .BuildPathStep-more .LandingAction {
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background-color: #6d4aff;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.SpecimenShowcase .BuildPathStep-action.text {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--vp-landing-radius-sm);
+}
+
+.SpecimenShowcase .BuildPathStep-more .LandingAction {
+  min-height: 2rem;
+  padding: 0.35rem 0.7rem;
+  border: 2px solid #5d477e;
+  border-radius: 999px;
+  background-color: #46356b;
+  color: #ffffff;
+}
+
+.SpecimenShowcase .BuildPathStep-action.text:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  background-color: #5b3df5;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.SpecimenShowcase .BuildPathStep-more .LandingAction:hover {
+  border-color: #8a6bb5;
+  background-color: #574184;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.SpecimenShowcase .BuildPathStep-action:focus-visible,
+.SpecimenShowcase .BuildPathStep-more .LandingAction:focus-visible {
+  outline-color: #ffffff;
+}
+
+html:not(.dark) .SpecimenShowcase .BuildPathStep-action:focus-visible,
+html:not(.dark) .SpecimenShowcase .BuildPathStep-more .LandingAction:focus-visible {
+  outline-color: #ffffff;
+}
+
+.SpecimenShowcase .BuildPathStep-rail::before {
+  border-color: #46356b;
+  background-color: var(--vp-landing-flow-accent);
+}
+
+.SpecimenShowcase .BuildPathStep:not(:last-child) .BuildPathStep-rail::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.45) 0%,
+    rgba(255, 255, 255, 0.3) 55%,
+    transparent 100%
+  );
+}
+
+html:not(.dark) .SpecimenShowcase .BuildPathStep-visual {
+  box-shadow: 0 18px 34px rgba(27, 13, 70, 0.28);
+}
+
+html:not(.dark) .SpecimenShowcase .BuildPathStep-action,
+html:not(.dark) .SpecimenShowcase .BuildPathStep-more .LandingAction {
+  box-shadow: 0 8px 18px rgba(27, 13, 70, 0.24);
+}
+
+html:not(.dark) .SpecimenShowcase .BuildPathStep-action:hover,
+html:not(.dark) .SpecimenShowcase .BuildPathStep-more .LandingAction:hover {
+  box-shadow: 0 10px 22px rgba(27, 13, 70, 0.32);
+}
+
+@media (max-width: 39.999rem) {
+  html:not(.dark) .SpecimenShowcase .BuildPathStep-article {
+    box-shadow: 0 18px 34px rgba(27, 13, 70, 0.28);
+  }
+}
+
+.dark .SpecimenShowcase {
+  border-color: var(--vp-landing-border);
+}
+
+.dark .SpecimenShowcase .SpecimenShowcase-eyebrowDot {
+  background-color: var(--vp-landing-accent-text);
+}
+
+.dark .SpecimenShowcase .landing-section-title,
+.dark .SpecimenShowcase .BuildPathStep-title {
+  color: var(--vp-landing-text);
+}
+
+.dark .SpecimenShowcase .landing-section-lead,
+.dark .SpecimenShowcase .BuildPathStep-description {
+  color: var(--vp-landing-text-muted);
+}
+
+.dark .SpecimenShowcase .BuildPathStep-numeral,
+.dark .SpecimenShowcase .BuildPathStep-kicker {
+  color: var(--vp-landing-accent-text);
+}
+
+.dark .SpecimenShowcase .BuildPathStep-kicker-pill {
+  border-color: var(--vp-landing-accent-border);
+  background-color: var(--vp-landing-surface-raised);
+  color: var(--vp-landing-flow-subtitle);
+}
+
+.dark .SpecimenShowcase .BuildPathStep-action.text {
+  border-color: rgba(255, 255, 255, 0.28);
+  background-color: var(--vp-landing-accent);
+  color: #ffffff;
+}
+
+.dark .SpecimenShowcase .BuildPathStep-action.text:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  background-color: var(--vp-landing-accent-hover);
+  color: #ffffff;
+}
+
+.dark .SpecimenShowcase .BuildPathStep-more .LandingAction {
+  border-color: #5d477e;
+  background-color: #46356b;
+  color: #ffffff;
+}
+
+.dark .SpecimenShowcase .BuildPathStep-more .LandingAction:hover {
+  border-color: #8a6bb5;
+  background-color: #574184;
+  color: #ffffff;
+}
+
+.dark .SpecimenShowcase .BuildPathStep-rail::before {
+  border-color: var(--vp-landing-accent-border);
+  background-color: var(--vp-landing-accent-soft);
+}
+
+.dark .SpecimenShowcase .BuildPathStep:not(:last-child) .BuildPathStep-rail::after {
+  background: linear-gradient(
+    180deg,
+    var(--vp-landing-border-strong) 0%,
+    var(--vp-landing-border-strong) 55%,
+    transparent 100%
+  );
+}
+
+.dark .SpecimenCallout--warning {
+  border-color: #8a6d2f;
+  background-color: #3b311d;
+  color: #fff2cc;
+}
+
+.dark .SpecimenCallout--warning .SpecimenCallout-code {
+  background-color: #2b2417;
+  color: #ffe8a3;
+}
+
+.dark .SpecimenCallout--tip {
+  border-color: #70539f;
+  background-color: #3a2a55;
+  color: #f1ebff;
+}
+
+.dark .SpecimenCallout--tip .SpecimenCallout-code {
+  background-color: #2b2041;
+  color: #f1ebff;
+}
+
+/* Docs surfaces stay distinct from the page chrome in both modes. */
+.VPContent {
+  background-color: var(--vp-c-bg);
+}
+
+.vp-doc {
+  background-color: var(--vp-landing-surface);
 }
 
 /* Docs typography and rhythm */
@@ -306,10 +603,10 @@ html:not(.dark) .vp-doc .shiki span {
   background-color: var(--vp-landing-accent-soft);
   font-family: var(--vp-font-family-mono);
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.5;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--vp-landing-accent-text);
 }
 
@@ -319,12 +616,12 @@ html:not(.dark) .vp-doc .shiki span {
 
 @media (min-width: 60rem) {
   .landing-section-header {
-    margin-bottom: 2.75rem;
+    margin-bottom: 2.5rem;
   }
 }
 
 .landing-section-title {
-  margin-top: 0.9rem;
+  margin-top: 0.75rem;
   font-size: clamp(1.65rem, 3.2vw, 2.4rem);
   font-weight: 700;
   line-height: 1.1;
@@ -334,10 +631,10 @@ html:not(.dark) .vp-doc .shiki span {
 }
 
 .landing-section-lead {
-  margin-top: 0.8rem;
-  max-inline-size: 58ch;
+  margin-top: 0.75rem;
+  max-inline-size: 52ch;
   font-size: clamp(1rem, 1.1vw, 1.0625rem);
-  line-height: 1.7;
+  line-height: 1.8;
   color: var(--vp-landing-text-muted);
   text-wrap: pretty;
 }
@@ -455,9 +752,14 @@ html:not(.dark) .vp-doc .shiki span {
 }
 
 .LandingAction.primary,
+.LandingAction.outline {
+  min-height: 2.75rem;
+}
+
+.LandingAction.primary,
 .LandingAction.outline,
 .LandingAction.stage {
-  padding-inline: 1.1rem;
+  padding-inline: 1.25rem;
 }
 
 .LandingAction.primary {
@@ -540,12 +842,14 @@ html:not(.dark) .vp-doc .shiki span {
 
 .VPLanding :is(a, button):focus-visible,
 .VPLanding :is(summary, input, select, textarea):focus-visible,
+.ProposalLanding :is(a, button):focus-visible,
+.ProposalLanding :is(summary, input, select, textarea):focus-visible,
 .VPNav :is(a, button):focus-visible,
 .VPNavScreen :is(a, button):focus-visible,
 .vp-doc :is(a, button):focus-visible,
 .vp-doc :is(summary, input, select, textarea):focus-visible {
   outline: 2px solid var(--vp-landing-focus);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

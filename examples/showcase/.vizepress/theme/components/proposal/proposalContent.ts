@@ -52,7 +52,7 @@ export const heroCopy = {
     secondary: { label: 'Live demo', href: '/guide/vue#props-and-slots' },
     repo: { label: 'GitHub', href: REPO_URL, external: true },
   },
-  meta: 'MIT · STATIC HTML OUTPUT · VUE 3 ISLANDS',
+  meta: 'MIT · Static HTML output · Vue 3 islands',
   visual: {
     ariaLabel: 'Live Counter preview',
     cueLabel: 'Live component',
