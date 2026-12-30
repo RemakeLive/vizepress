@@ -1,8 +1,4 @@
-import {
-  REPO_URL,
-  SITE_RELEASE_LABEL,
-  SITE_VERSION,
-} from '../../../site-info'
+import { REPO_URL, SITE_VERSION } from '../../../site-info'
 
 export interface ProposalLink {
   label: string
@@ -310,6 +306,12 @@ export const migrationLines: DiffLine[] = [
 
 export const migrationCommand = 'npx --no-install vitepress build docs'
 
+const closingFacts: { label: string; href?: string }[] = [
+  { label: 'Static HTML output' },
+  { label: 'MIT license' },
+  { label: 'Node 22.18+' },
+]
+
 export const closingSection = {
   title: 'Ship docs your readers can poke.',
   text: 'Every page is static HTML until a reader needs the example. Then the example comes alive.',
@@ -318,15 +320,7 @@ export const closingSection = {
     migration: { label: 'Migration guide', href: '/guide/migration' },
     reference: { label: 'Reference', href: '/reference' },
   },
-  facts: [
-    { label: 'Static HTML output' },
-    { label: 'MIT license' },
-    { label: 'Node 22.18+' },
-    {
-      label: `Alpha 1 · ${SITE_RELEASE_LABEL}`,
-      href: `${REPO_URL}/releases/tag/${SITE_RELEASE_LABEL}`,
-    },
-  ],
+  facts: closingFacts,
 } satisfies {
   title: string
   text: string
