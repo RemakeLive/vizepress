@@ -10,6 +10,12 @@ function onScroll() {
 function toTop() {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  // This control hides at the top, so return focus to the main content.
+  const content = document.getElementById('VPContent')
+  if (content && !content.hasAttribute('tabindex')) {
+    content.setAttribute('tabindex', '-1')
+  }
+  content?.focus({ preventScroll: true })
 }
 
 onMounted(() => {

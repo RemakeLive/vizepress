@@ -19,7 +19,7 @@ try {
   for await (const file of glob([
     'src/**/*.vue',
     'examples/*/components/**/*.vue',
-    'examples/*/.vizepress/theme/**/*.vue',
+    'examples/showcase/.vizepress/theme/**/*.vue',
     '__tests__/e2e/**/*.vue',
     '__tests__/e2e/.vitepress/theme/components/*.vue',
   ])) {

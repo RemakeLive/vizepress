@@ -32,8 +32,10 @@ async function writeClipboard(text: string): Promise<boolean> {
   } catch {
     // Fall through to the selection-based fallback below.
   }
+  const previousFocus = document.activeElement
+  let area: HTMLTextAreaElement | undefined
   try {
-    const area = document.createElement('textarea')
+    area = document.createElement('textarea')
     area.value = text
     area.setAttribute('readonly', '')
     area.style.position = 'fixed'
@@ -41,11 +43,14 @@ async function writeClipboard(text: string): Promise<boolean> {
     area.style.left = '-9999px'
     document.body.appendChild(area)
     area.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(area)
-    return ok
+    return document.execCommand('copy')
   } catch {
     return false
+  } finally {
+    area?.remove()
+    if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus({ preventScroll: true })
+    }
   }
 }
 

@@ -157,6 +157,15 @@ const live = liveSpecimen
   font-weight: 500;
 }
 
+/* The example is always on a dark stage, including in light mode. */
+.SpecimenLive :deep(.LandingAction.text) {
+  color: var(--vp-stage-accent-text);
+}
+
+.SpecimenLive :deep(.LandingAction.text:hover) {
+  color: var(--vp-stage-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .SpecimenLive-run :deep(.stepper button) {
     transition: none;

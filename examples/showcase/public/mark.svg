@@ -1,4 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-<path fill="#7762ff" d="M1 5h15l9 21L34 5h13L28 44h-7z"/>
-<path fill="#23c9ac" d="M20 5h25L24 22z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="VizePress">
+  <defs>
+    <linearGradient id="vizepress-page" x1="7" y1="4" x2="41" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6d4aff"/>
+      <stop offset="1" stop-color="#4a2edb"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M11 4h18.5L41 15.5V40a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4Z"
+    fill="url(#vizepress-page)"
+    stroke="#b7a6ff"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M29.5 5.5V13a2.5 2.5 0 0 0 2.5 2.5h7.5"
+    stroke="#b7a6ff"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
+  <path
+    d="m18.5 25-4.5 4.5 4.5 4.5m11-9 4.5 4.5-4.5 4.5"
+    stroke="#5fe3d0"
+    stroke-width="3.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    fill="none"
+  />
 </svg>

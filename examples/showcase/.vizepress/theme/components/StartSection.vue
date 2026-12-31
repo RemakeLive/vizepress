@@ -128,10 +128,10 @@ const panels = paths.map((path, index) => ({
   flex-direction: column;
   min-width: 0;
   padding: 1.25rem;
-  border: 1px solid var(--vp-landing-border);
+  border: 1px solid var(--vp-landing-border-strong);
   border-top: 2px solid var(--vp-landing-accent-border);
   border-radius: var(--vp-landing-radius);
-  background-color: var(--vp-landing-surface);
+  background-color: var(--vp-landing-start-card-bg);
   transition: border-color 0.2s;
 }
 

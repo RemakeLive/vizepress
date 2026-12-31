@@ -28,6 +28,15 @@ import LandingAction from './LandingAction.vue'
             {{ heroContent.actions.secondary.label }}
           </LandingAction>
         </div>
+        <div class="LandingHero-migration">
+          <LandingAction
+            class="LandingHero-migrationLink"
+            :href="heroContent.actions.migration.href"
+            variant="text"
+          >
+            {{ heroContent.actions.migration.label }}
+          </LandingAction>
+        </div>
         <InstallSnippet class="LandingHero-install" />
       </div>
 
@@ -100,9 +109,34 @@ import LandingAction from './LandingAction.vue'
   margin-top: 1.5rem;
 }
 
+.LandingHero-migration {
+  max-inline-size: 100%;
+  margin-top: 1rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--vp-landing-accent-border);
+}
+
+.LandingHero-migration .LandingHero-migrationLink {
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--vp-landing-accent-text);
+  text-decoration: underline;
+  text-decoration-color: var(--vp-landing-accent-border);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-align: start;
+  white-space: normal;
+  text-wrap: pretty;
+}
+
+.LandingHero-migration .LandingHero-migrationLink:hover {
+  text-decoration-color: currentColor;
+}
+
 .LandingHero-install {
   max-inline-size: 26rem;
-  margin-top: 1rem;
+  margin-top: 1.15rem;
 }
 
 .LandingHero-visual {

@@ -24,7 +24,7 @@ const specimenByStep: Record<string, Component> = {
     aria-labelledby="landing-specimens-title"
   >
     <div class="landing-container">
-      <header class="landing-section-header">
+      <header class="SpecimenShowcase-header landing-section-header">
         <p class="landing-eyebrow">
           <span class="SpecimenShowcase-eyebrowDot" aria-hidden="true" />
           {{ buildPath.eyebrow }}
@@ -50,24 +50,28 @@ const specimenByStep: Record<string, Component> = {
 
 <style scoped>
 .SpecimenShowcase {
-  padding-block: 3.25rem;
-  border-block: 1px solid var(--vp-landing-border);
-  background: var(--vp-landing-section-demo-gradient);
+  padding-block: 3.5rem;
+  border-block: 1px solid var(--vp-landing-showcase-border);
+  background: var(--vp-landing-showcase-bg);
+}
+
+.SpecimenShowcase-header {
+  margin-bottom: 2.25rem;
 }
 
 .SpecimenShowcase-eyebrowDot {
   flex: none;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background-color: var(--vp-landing-accent-text);
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--vp-landing-radius-marker);
+  background-color: var(--vp-landing-showcase-accent-dot);
 }
 
 .SpecimenShowcase-steps {
-  --build-path-gap: 0.9rem;
+  --build-path-gap: 1.75rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.9rem;
+  gap: 1.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -75,7 +79,11 @@ const specimenByStep: Record<string, Component> = {
 
 @media (min-width: 40rem) {
   .SpecimenShowcase {
-    padding-block: 4rem;
+    padding-block: 4.25rem;
+  }
+
+  .SpecimenShowcase-header {
+    margin-bottom: 2.5rem;
   }
 
   .SpecimenShowcase-steps {
@@ -86,12 +94,16 @@ const specimenByStep: Record<string, Component> = {
 
 @media (min-width: 60rem) {
   .SpecimenShowcase {
-    padding-block: 4.75rem;
+    padding-block: 5rem;
+  }
+
+  .SpecimenShowcase-header {
+    margin-bottom: 2.75rem;
   }
 
   .SpecimenShowcase-steps {
-    --build-path-gap: 2.75rem;
-    gap: 2.75rem;
+    --build-path-gap: 2.5rem;
+    gap: 2.5rem;
   }
 }
 </style>

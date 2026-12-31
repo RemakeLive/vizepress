@@ -6,6 +6,8 @@ import { exportsSpecimen } from '../landing'
 const content = exportsSpecimen
 const files = content.files
 const active = ref(0)
+const paused = ref(false)
+const tabElements: (HTMLButtonElement | null)[] = []
 let timer: ReturnType<typeof setInterval> | undefined
 
 const activeFile = computed(() => files[active.value] ?? files[0])
@@ -19,7 +21,11 @@ function stop() {
 
 function start() {
   stop()
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  if (
+    paused.value ||
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return
   timer = setInterval(() => {
     active.value = (active.value + 1) % files.length
   }, 5000)
@@ -27,7 +33,41 @@ function start() {
 
 function select(index: number) {
   active.value = index
+  paused.value = true
+  stop()
+}
+
+function pause() {
+  paused.value = true
+  stop()
+}
+
+function resumeOnFocusOut(event: FocusEvent) {
+  if (
+    event.currentTarget instanceof HTMLElement &&
+    event.relatedTarget instanceof Node &&
+    event.currentTarget.contains(event.relatedTarget)
+  )
+    return
+  paused.value = false
   start()
+}
+
+function setTabElement(element: unknown, index: number) {
+  if (element instanceof HTMLButtonElement) tabElements[index] = element
+}
+
+function onTabKeydown(event: KeyboardEvent, index: number) {
+  let next: number | undefined
+  if (event.key === 'ArrowRight') next = (index + 1) % files.length
+  else if (event.key === 'ArrowLeft')
+    next = (index - 1 + files.length) % files.length
+  else if (event.key === 'Home') next = 0
+  else if (event.key === 'End') next = files.length - 1
+  if (next === undefined) return
+  event.preventDefault()
+  select(next)
+  tabElements[next]?.focus()
 }
 
 onMounted(() => {
@@ -42,8 +82,8 @@ onBeforeUnmount(stop)
     class="SpecimenExports"
     @mouseenter="stop"
     @mouseleave="start"
-    @focusin="stop"
-    @focusout="start"
+    @focusin="pause"
+    @focusout="resumeOnFocusOut"
   >
     <div
       id="exports-slide-panel"
@@ -62,18 +102,22 @@ onBeforeUnmount(stop)
       class="SpecimenExports-tabs"
       role="tablist"
       aria-label="Exported files"
+      aria-orientation="horizontal"
     >
       <button
         v-for="(file, index) in files"
         :id="`exports-slide-tab-${index}`"
         :key="file.name"
+        :ref="element => setTabElement(element, index)"
         type="button"
         role="tab"
         class="SpecimenExports-tab"
         :class="{ 'SpecimenExports-tab--active': index === active }"
         :aria-selected="index === active"
+        :tabindex="index === active ? 0 : -1"
         aria-controls="exports-slide-panel"
         @click="select(index)"
+        @keydown="onTabKeydown($event, index)"
       >
         {{ file.name }}
       </button>

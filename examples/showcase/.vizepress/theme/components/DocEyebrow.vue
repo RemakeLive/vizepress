@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useData, useRoute } from '@remakelive/vizepress'
+import { useData, useRoute, withBase } from '@remakelive/vizepress'
 import { computed } from 'vue'
 
 interface SidebarNode {
@@ -17,7 +17,8 @@ function sectionForPath(
 ): string | undefined {
   if (!nodes) return undefined
   for (const node of nodes) {
-    if (node.items?.some((child) => child.link === path)) return node.text
+    if (node.items?.some((child) => child.link && withBase(child.link) === path))
+      return node.text
     const nested = sectionForPath(node.items, path)
     if (nested) return nested
   }
