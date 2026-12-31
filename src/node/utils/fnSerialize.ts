@@ -36,11 +36,10 @@ export function serializeFunctions(
     }, {} as any)
   } else if (typeof value === 'function') {
     let serialized = value.toString()
-    if (
-      key &&
-      (serialized.startsWith(key) || serialized.startsWith('async ' + key))
-    ) {
-      serialized = serialized.replace(key, 'function')
+    const prefix = serialized.startsWith('async ') ? 'async ' : ''
+    if (key && serialized.startsWith(prefix + key)) {
+      const rest = serialized.slice(prefix.length + key.length)
+      if (rest.trimStart().startsWith('(')) serialized = prefix + 'function' + rest
     }
     return `_vp-fn_${fns.push(`(${serialized})`) - 1}`
   } else {
