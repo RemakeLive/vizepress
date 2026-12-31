@@ -10,7 +10,7 @@ import { sourcePath } from '../src/node/utils/sourcePath.ts'
 test('a dynamic placeholder requires one nonempty segment', () => {
   assert.equal(routeParam({ slug: 'café-2.0' }, 'slug'), 'café-2.0')
   assert.throws(() => routeParam({}, 'slug'), /parameter: slug/)
-  for (const slug of ['', '.', 'guide/start', 'guide\\start']) {
+  for (const slug of ['', '.', 'guide/start', 'guide\\start', 'a\nb', 'a\tb', 'a\rb', 'a\x1fb', 'a\x7fb']) {
     assert.throws(() => routeParam({ slug }, 'slug'), /parameter: slug/)
   }
 })
