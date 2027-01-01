@@ -206,6 +206,33 @@ try {
       })
       await keyboard(page, origin + (process.env.VIZEPRESS_BASE ?? '/'))
       assert.deepEqual(errors, [])
+
+      // The exports specimen must stay on the manually selected file even
+      // when motion is allowed and focus/pointer leave the widget.
+      const motion = await browser.newPage({
+        colorScheme: 'light',
+        reducedMotion: 'no-preference',
+        viewport: { width: 1400, height: 900 },
+      })
+      try {
+        await open(motion, origin + (process.env.VIZEPRESS_BASE ?? '/'))
+        const specimen = motion.locator('.SpecimenExports')
+        const tab = specimen.getByRole('tab', { name: 'search.json' })
+        await tab.click()
+        await specimen.evaluate((el) => {
+          const active = document.activeElement
+          if (active instanceof HTMLElement) active.blur()
+          el.dispatchEvent(new MouseEvent('mouseleave'))
+        })
+        await motion.waitForTimeout(5500)
+        assert.equal(
+          await specimen.locator('.SpecimenExports-name').textContent(),
+          'search.json',
+        )
+        assert.equal(await tab.getAttribute('aria-selected'), 'true')
+      } finally {
+        await motion.close()
+      }
       console.log(
         'Passed keyboard, accessibility and hydration checks in',
         engine.name(),

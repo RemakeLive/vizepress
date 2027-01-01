@@ -5,7 +5,7 @@ import Counter from '../components/Counter.vue'
 import Stepper from '../components/Stepper.vue'
 </script>
 
-VizePress renders Markdown to static HTML and only hydrates the Vue components you embed. A guide can therefore show a working example beside the instructions that explain it, while the rest of the page stays static HTML.
+VizePress renders every page to static HTML ahead of time. On the client the app hydrates that markup, and the Vue components you embed become interactive. A guide can therefore show a working example beside the instructions that explain it.
 
 Import a component in a `<script setup>` block and place it anywhere in the page.
 

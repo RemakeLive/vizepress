@@ -220,7 +220,7 @@ export const buildPath = {
       kicker: '<Stepper :initial="3">',
       title: 'Show it live.',
       description:
-        "A Vue component written into the page hydrates in place while the rest stays static HTML. Props, slots and the component's own source sit side by side.",
+        "Every page ships as static HTML; the app hydrates it in the browser, so a Vue component written into the page becomes interactive in place. Props, slots and the component's own source sit side by side.",
       action: {
         label: 'Vue components',
         href: '/guide/vue#props-and-slots',
@@ -433,5 +433,5 @@ Run \`npx --no-install vizepress init docs\`.
 :::`,
     },
   ],
-  note: 'Off by default. Turn it on when your sources are public; search: false keeps drafts out.',
+  note: 'Off by default. Turn it on when your sources are public; use srcExclude to keep drafts out of the build.',
 }

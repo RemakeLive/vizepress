@@ -1,56 +1,17 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 
 import { exportsSpecimen } from '../landing'
 
 const content = exportsSpecimen
 const files = content.files
 const active = ref(0)
-const paused = ref(false)
 const tabElements: (HTMLButtonElement | null)[] = []
-let timer: ReturnType<typeof setInterval> | undefined
 
 const activeFile = computed(() => files[active.value] ?? files[0])
 
-function stop() {
-  if (timer) {
-    clearInterval(timer)
-    timer = undefined
-  }
-}
-
-function start() {
-  stop()
-  if (
-    paused.value ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-    return
-  timer = setInterval(() => {
-    active.value = (active.value + 1) % files.length
-  }, 5000)
-}
-
 function select(index: number) {
   active.value = index
-  paused.value = true
-  stop()
-}
-
-function pause() {
-  paused.value = true
-  stop()
-}
-
-function resumeOnFocusOut(event: FocusEvent) {
-  if (
-    event.currentTarget instanceof HTMLElement &&
-    event.relatedTarget instanceof Node &&
-    event.currentTarget.contains(event.relatedTarget)
-  )
-    return
-  paused.value = false
-  start()
 }
 
 function setTabElement(element: unknown, index: number) {
@@ -69,22 +30,10 @@ function onTabKeydown(event: KeyboardEvent, index: number) {
   select(next)
   tabElements[next]?.focus()
 }
-
-onMounted(() => {
-  start()
-})
-
-onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div
-    class="SpecimenExports"
-    @mouseenter="stop"
-    @mouseleave="start"
-    @focusin="pause"
-    @focusout="resumeOnFocusOut"
-  >
+  <div class="SpecimenExports">
     <div
       id="exports-slide-panel"
       class="SpecimenExports-slide"

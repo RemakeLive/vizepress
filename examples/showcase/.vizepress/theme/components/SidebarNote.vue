@@ -6,8 +6,8 @@ import { withBase } from '@remakelive/vizepress'
   <div class="SidebarNote">
     <p class="SidebarNote-title">Static HTML. Live where it counts.</p>
     <p class="SidebarNote-text">
-      Every page ships as plain HTML. Only the examples a reader can touch
-      hydrate in the browser.
+      Every page ships as plain HTML; the app hydrates it in the browser
+      so embedded examples stay interactive.
     </p>
     <a class="SidebarNote-link" :href="withBase('/guide/vue#props-and-slots')">
       Try a live component
