@@ -1,6 +1,9 @@
 name: Issue claims
 
 on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+  workflow_dispatch: # Preview only, no changes to issues
   issues:
     types: [opened, reopened, assigned, unassigned]
   issue_comment:
@@ -19,6 +22,9 @@ jobs:
   claim:
     name: Process issue claim
     if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
       github.event_name == 'issues' ||
       (github.event_name == 'issue_comment' &&
        github.event.issue.state == 'open' &&
@@ -39,32 +45,10 @@ jobs:
     outputs:
       scaffold-issue: ${{ steps.process.outputs.scaffold-issue }}
     steps:
-      - name: Checkout trusted claim script
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          sparse-checkout: scripts/issue-claims.ts
-          sparse-checkout-cone-mode: false
-
-      - name: Compile claim handler
-        run: |
-          mkdir -p "$RUNNER_TEMP/claim-script"
-          npm exec --yes --package typescript@7.1.0-beta -- tsc scripts/issue-claims.ts \
-            --ignoreConfig --outDir "$RUNNER_TEMP/claim-script" \
-            --target es2023 --module es2022 --moduleResolution bundler \
-            --strict --skipLibCheck --noUncheckedIndexedAccess \
-            --exactOptionalPropertyTypes --noEmitOnError
-
-      - name: Process claim
+      # See the pinned action's issue-claims/README.md for the 48-hour policy.
+      - name: Process claims
         id: process
-        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7.0.1
-        with:
-          retries: 3
-          script: |
-            const { handleClaims } = await import('${{ runner.temp }}/claim-script/issue-claims.js')
-            const result = await handleClaims(context.payload, github)
-            core.setOutput('scaffold-issue', result.scaffoldIssue ? String(result.scaffoldIssue) : '')
+        uses: RemakeLive/.github/issue-claims@688ab0fe5c61d6f328a11aaf55d60d92562a8ace
 
   scaffold:
     name: Prepare claimed issue branch
