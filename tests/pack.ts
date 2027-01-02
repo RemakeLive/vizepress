@@ -55,11 +55,16 @@ try {
     })
     if (legacy) {
       await rename(resolve(root, '.vizepress'), resolve(root, configDir))
-      for (const file of ['.vitepress/config.ts', '.vitepress/theme/index.ts']) {
-        const path = resolve(root, file)
+      const legacyRoot = resolve(root, configDir)
+      for (const file of await readdir(legacyRoot, { recursive: true })) {
+        if (!/\.(ts|vue)$/.test(file)) continue
+        const path = resolve(legacyRoot, file)
         await writeFile(
           path,
-          (await readFile(path, 'utf8')).replaceAll('@remakelive/vizepress', 'vitepress'),
+          (await readFile(path, 'utf8')).replaceAll(
+            "from '@remakelive/vizepress",
+            "from 'vitepress",
+          ),
         )
       }
       const configPath = resolve(root, '.vitepress/config.ts')
@@ -402,16 +407,19 @@ const { page } = useData()
       }
       if (configured) {
         assert.equal((await read('index.html')).includes('chunks/metadata.'), !legacy)
-        await page.locator('.VPHero img').first().waitFor()
+        await page.locator('.LandingHero img').first().waitFor()
         assert.ok(
           await page
-            .locator('.VPHero img')
+            .locator('.LandingHero img')
             .first()
             .evaluate((img) => img instanceof HTMLImageElement && img.naturalWidth > 0),
         )
         await page.getByText('Get started', { exact: true }).click()
         await page.waitForURL(url + 'guide/start')
-        await page.getByText('Vue components', { exact: true }).first().click()
+        await page
+          .locator('.VPSidebar')
+          .getByRole('link', { name: 'Vue components and live demos' })
+          .click()
         await page.waitForURL(url + 'guide/vue')
         await page.getByRole('button', { name: 'Add one' }).click()
         await page.getByText('Count: 4').waitFor()

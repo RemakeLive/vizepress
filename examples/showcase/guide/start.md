@@ -1,6 +1,6 @@
 # Getting started
 
-Build a small handbook with a home page, a setup guide and local search. If you already have a site, start with the [migration guide](./migration.md).
+VizePress turns a folder of Markdown into a static documentation site with a home page, guides and local search. This guide takes an empty directory to a built site you can preview. Already have a VitePress site? Start with the [migration guide](./migration.md).
 
 ## Install the archive
 
@@ -79,4 +79,4 @@ npx --no-install vizepress preview docs
 
 Check `docs/.vizepress/dist/` and reload a nested URL in the preview. For a site mounted under a subpath, set the same [base path](./configuration.md#base-paths) in development and production.
 
-Next, try [writing Markdown](./markdown.md) or [embedding a Vue component](./vue.md).
+Next, customize the site in [Site configuration](./configuration.md), try [writing Markdown](./markdown.md), or embed a [live Vue component](./vue.md). You can also read the [CLI and API reference](../reference.md).
