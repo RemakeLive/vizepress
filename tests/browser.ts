@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { chromium, firefox, webkit, type Page } from 'playwright'
 import type axe from 'axe-core'
+import { markdownPages } from '../examples/showcase/.vizepress/markdown-index.ts'
 
 declare global {
   interface Window {
@@ -12,7 +13,7 @@ declare global {
   }
 }
 
-const { previewSite }: typeof import('../src/index.ts') = await import(
+const { devSite, previewSite }: typeof import('../src/index.ts') = await import(
   pathToFileURL(resolve('dist/index.js')).href
 )
 const browsers = [chromium, firefox, webkit]
@@ -175,11 +176,66 @@ for (const file of files.filter((file) => file.endsWith('.lean.js'))) {
   assert.ok(!lean.includes('__VD_BLOCK_') && !full.includes('__VD_BLOCK_'), file)
 }
 
-const server = await previewSite({ root: resolve('examples/showcase'), port: 0 })
+const root = resolve('examples/showcase')
+const base = process.env.VIZEPRESS_BASE ?? '/'
+
+async function markdownDownloads(site: string) {
+  const index = new URL('llms.md', site)
+  const response = await fetch(index)
+  assert.equal(response.status, 200)
+  assert.match(response.headers.get('content-type') ?? '', /^text\/markdown/)
+  const links = [...(await response.text()).matchAll(/^- \[([^\]]+)\]\(([^)]+)\)/gm)]
+  assert.equal(links.length, 6)
+  const files = new Map(
+    markdownPages.map((page) => [site + 'markdown/' + page.file, page]),
+  )
+  for (const [, label, href] of links) {
+    const url = new URL(href!, index)
+    const entry = files.get(url.href)
+    assert.ok(entry, url.href)
+    assert.equal(label, entry.title)
+    files.delete(url.href)
+    const download = await fetch(url)
+    assert.equal(download.status, 200, entry.file)
+    assert.match(download.headers.get('content-type') ?? '', /^text\/markdown/, entry.file)
+    assert.equal(
+      await download.text(),
+      await readFile(resolve(root, entry.file), 'utf8'),
+      entry.file,
+    )
+  }
+  assert.equal(files.size, 0)
+}
+
+async function scrollTable(page: Page, site: string) {
+  for (const zoom of [1, 2]) {
+    await page.setViewportSize({ width: 320 * zoom, height: 640 })
+    await open(page, site + 'reference')
+    await page.addStyleTag({ content: `html { zoom: ${zoom} }` })
+    const table = page.locator('.vp-doc table').last()
+    await table.focus()
+    assert.ok(await table.evaluate((el) => el.scrollWidth > el.clientWidth))
+    await page.keyboard.press('ArrowRight')
+    await page.waitForFunction(() => (document.activeElement?.scrollLeft ?? 0) > 0)
+    assert.ok(await table.evaluate((el) => el.scrollLeft > 0))
+  }
+}
+
+const dev = await devSite({ root, port: 0 })
+try {
+  const address = dev.httpServer?.address()
+  assert.ok(address && typeof address !== 'string')
+  await markdownDownloads('http://127.0.0.1:' + address.port + base)
+} finally {
+  await dev.close()
+}
+
+const server = await previewSite({ root, port: 0 })
 try {
   const address = server.httpServer.address()
   assert.ok(address && typeof address !== 'string')
   const origin = 'http://127.0.0.1:' + address.port
+  await markdownDownloads(origin + base)
   for (const engine of selected) {
     const browser = await engine.launch()
     try {
@@ -204,7 +260,8 @@ try {
       page.on('console', (message) => {
         if (/hydration/i.test(message.text())) errors.push(message.text())
       })
-      await keyboard(page, origin + (process.env.VIZEPRESS_BASE ?? '/'))
+      await keyboard(page, origin + base)
+      await scrollTable(page, origin + base)
       assert.deepEqual(errors, [])
 
       // The exports specimen must stay on the manually selected file even

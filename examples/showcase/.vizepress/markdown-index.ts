@@ -1,10 +1,15 @@
-// Served locally in development. Production regenerates llms.md from the docs.
-export const markdownIndex = `# VizePress
+// These six public sources back both the development index and its downloads.
+// The production build generates its own index and files via markdownExports.
+export const markdownPages = [
+  { title: 'Getting started', file: 'guide/start.md' },
+  { title: 'Site configuration', file: 'guide/configuration.md' },
+  { title: 'Writing Markdown', file: 'guide/markdown.md' },
+  { title: 'Vue components', file: 'guide/vue.md' },
+  { title: 'Migrating from VitePress', file: 'guide/migration.md' },
+  { title: 'CLI and API', file: 'reference.md' },
+]
 
-- [Getting started](markdown/guide/start.md)
-- [Site configuration](markdown/guide/configuration.md)
-- [Writing Markdown](markdown/guide/markdown.md)
-- [Vue components](markdown/guide/vue.md)
-- [Migrating from VitePress](markdown/guide/migration.md)
-- [CLI and API](markdown/reference.md)
-`
+export const markdownIndex =
+  '# VizePress\n\n' +
+  markdownPages.map(({ title, file }) => `- [${title}](markdown/${file})`).join('\n') +
+  '\n'

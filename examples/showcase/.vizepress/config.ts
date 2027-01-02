@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { defineConfig } from '@remakelive/vizepress'
 import { REPO_URL } from './site-info.ts'
-import { markdownIndex } from './markdown-index.ts'
+import { markdownIndex, markdownPages } from './markdown-index.ts'
 import { insertStaticNavigation } from './static-navigation.ts'
 
 const base = process.env.VIZEPRESS_BASE ?? '/'
@@ -18,13 +20,24 @@ export default defineConfig({
       {
         name: 'showcase-markdown-index-dev',
         configureServer(server) {
+          const base = server.config.base
+          const downloads = new Map(
+            markdownPages.map(({ file }) => [
+              base + 'markdown/' + file,
+              resolve(server.config.root, file),
+            ]),
+          )
           server.middlewares.use((request, response, next) => {
             if (request.method !== 'GET' && request.method !== 'HEAD') return next()
             const url = new URL(request.url ?? '/', 'http://localhost')
-            const indexPath = new URL(server.config.base + 'llms.md', 'http://localhost').pathname
-            if (url.pathname !== indexPath) return next()
-            response.setHeader('Content-Type', 'text/markdown; charset=utf-8')
-            response.end(markdownIndex)
+            const send = (body: string) => {
+              response.setHeader('Content-Type', 'text/markdown; charset=utf-8')
+              response.end(body)
+            }
+            if (url.pathname === base + 'llms.md') return send(markdownIndex)
+            const file = downloads.get(url.pathname)
+            if (!file) return next()
+            readFile(file, 'utf8').then(send, next)
           })
         },
       },

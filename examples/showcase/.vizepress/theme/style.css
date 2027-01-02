@@ -699,7 +699,6 @@ html:not(.dark) .SpecimenShowcase {
   border-spacing: 0;
   border: 1px solid var(--vp-c-divider);
   border-radius: var(--vp-landing-radius);
-  overflow: hidden;
   font-size: 0.875rem;
 }
 
